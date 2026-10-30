@@ -1,0 +1,6 @@
+User-Agent: *
+Allow: /
+Disallow: /dashboard
+
+Host: https://insource-eg.com
+Sitemap: https://insource-eg.com/sitemap.xml

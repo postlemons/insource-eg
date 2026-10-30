@@ -1,0 +1,316 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+
+<main id="main-content" class="flex-grow">
+  <!-- FRAMED ROUNDED HERO STAGE -->
+  <section class="px-3 pt-3 sm:px-6 sm:pt-4">
+    <div class="relative max-w-[1380px] mx-auto min-h-[60vh] rounded-[28px] sm:rounded-[36px] overflow-hidden flex items-center bg-[#0c1510] text-white border border-white/10 shadow-2xl">
+      <div class="absolute inset-0 z-0">
+        <img
+          src="<%= data.hero.image.src %>"
+          alt="<%= data.hero.image.alt %>"
+          fetchpriority="high"
+          class="w-full h-full object-cover object-center scale-105"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-[#0a120d]/95 via-[#0d1812]/85 to-[#0a120d]/60"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0a120d]/90 via-transparent to-[#0a120d]/35"></div>
+      </div>
+
+      <div class="relative z-10 max-w-6xl mx-auto px-6 sm:px-12 py-16 lg:py-24 w-full">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-white/60 mb-6">
+            <a href="/" class="hover:text-[#95eb4b] transition-colors">HOME</a>
+            <span>/</span>
+            <span class="text-[#95eb4b] font-bold">OUR LEAD GEN ENGINE</span>
+          </div>
+
+          <div class="hero-eyebrow block mb-4">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#95eb4b]/15 border border-[#95eb4b]/30 text-[#95eb4b] font-mono text-xs font-extrabold uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]"></span>
+              <span>07-STAGE PIPELINE ARCHITECTURE</span>
+            </span>
+          </div>
+
+          <h1 class="hero-h1 font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight leading-[0.98] text-white">
+            <%= data.hero.headline %>
+          </h1>
+
+          <p class="hero-desc mt-5 font-serif italic text-base sm:text-xl text-white/85 leading-relaxed max-w-2xl">
+            <%= data.hero.description %>
+          </p>
+
+          <div class="hero-ctas mt-8">
+            <a
+              href="<%= data.hero.cta.href %>"
+              class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 hover:scale-[1.02]"
+            >
+              <span><%= data.hero.cta.text %></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STICKY LEFT-HAND PROGRESS INDICATOR (01-07) + 7 ROUNDED FEATURE STAGE CARDS -->
+  <section class="py-20 lg:py-28 px-4 sm:px-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Sticky Left Progress Column -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-24 rounded-[28px] bg-[#101c16] text-white border border-white/10 p-6 sm:p-8 shadow-xl">
+          <div class="flex items-center justify-between pb-4 mb-6 border-b border-white/10">
+            <span class="font-mono text-xs uppercase tracking-widest text-[#95eb4b] tabular-nums">WORKFLOW INDEX</span>
+            <span class="font-mono text-xs uppercase tracking-widest text-white/50 tabular-nums">01 — 07</span>
+          </div>
+
+          <div class="relative pl-4">
+            <div class="absolute left-0 top-1 bottom-1 w-[2px] bg-white/10 overflow-hidden rounded-full">
+              <div class="pipeline-progress-line w-full bg-[#95eb4b] h-0"></div>
+            </div>
+
+            <ul class="space-y-3">
+              <% data.stages.forEach(function(stage) { %>
+                <li class="stage-nav-item" data-stage="<%= stage.number %>">
+                  <a href="#stage-<%= stage.number %>" class="group py-1.5 px-3 rounded-xl hover:bg-white/5 block transition-colors">
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-[#95eb4b] tabular-nums block">
+                      STAGE <%= stage.number %>
+                    </span>
+                    <span class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-white group-hover:text-[#95eb4b] transition-colors">
+                      <%= stage.title %>
+                    </span>
+                  </a>
+                </li>
+              <% }); %>
+            </ul>
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-white/10">
+            <a
+              href="/contact"
+              class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-white font-extrabold text-xs uppercase tracking-wider transition-all"
+            >
+              <span><%= data.bottomCta.button.text %></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </aside>
+
+        <!-- Right 7 Rounded Feature-Promoting Stage Cards -->
+        <%
+          const leadStagePills = [
+            ['TAM Mapping', '✓ Buying Intent Signals', 'Sector Benchmark'],
+            ['Firmographics', '✓ Verified ICP Lock', 'Tech Stack Filter'],
+            ['Org Chart Map', '✓ Direct Dial & Email', 'C-Suite Verified'],
+            ['Contextual Copy', '✓ Zero Generic Blasts', 'Pain-Led Triggers'],
+            ['Executive Email', '✓ LinkedIn + Voice', 'Multi-Touch Cadence'],
+            ['Live Discovery', '✓ 100% BANT Vetted', 'Authority Confirmed'],
+            ['Pre-Call Dossier', '✓ Calendar Locked', 'Warm Handoff']
+          ];
+        %>
+        <div class="lg:col-span-8 space-y-6">
+          <% data.stages.forEach(function(stage, idx) { 
+               const pills = leadStagePills[idx % leadStagePills.length];
+          %>
+            <article
+              id="stage-<%= stage.number %>"
+              class="group insource-card rounded-[28px] bg-base-100 border border-base-content/10 p-3.5 sm:p-4 shadow-sm hover:shadow-xl transition-all duration-300 scroll-mt-28"
+            >
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                <figure class="md:col-span-5 relative min-h-[220px] rounded-[20px] overflow-hidden bg-[#0c1510]">
+                  <img
+                    src="<%= stage.image %>"
+                    alt="<%= stage.imageAlt %>"
+                    loading="lazy"
+                    class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                  />
+                  <div class="absolute inset-0 bg-gradient-to-t from-[#0b120e]/90 via-[#0b120e]/35 to-transparent"></div>
+                  <div class="absolute top-3.5 left-3.5">
+                    <span class="px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-xs font-extrabold uppercase tracking-wider tabular-nums">
+                      STAGE <%= stage.number %>
+                    </span>
+                  </div>
+                </figure>
+
+                <div class="md:col-span-7 p-3 sm:p-5 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between pb-3 mb-3 border-b border-base-content/10">
+                      <span class="font-mono text-xs uppercase tracking-widest text-base-content/55 tabular-nums">
+                        SEQUENCE // <%= stage.number %> OF 07
+                      </span>
+                      <span class="card-arrow w-7 h-7 rounded-full bg-base-200 flex items-center justify-center text-xs font-bold text-secondary">↗</span>
+                    </div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight leading-tight text-base-content">
+                      <%= stage.title %>
+                    </h2>
+                    <p class="mt-3 text-sm sm:text-base text-base-content/75 leading-relaxed">
+                      <%= stage.description %>
+                    </p>
+                  </div>
+
+                  <!-- Tactile Feature Promotion Pills -->
+                  <div class="mt-5 pt-4 border-t border-dashed border-base-content/15 flex flex-wrap items-center gap-1.5">
+                    <% pills.forEach(function(p) { %>
+                      <% if (p.indexOf('✓') === 0) { %>
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#2563eb] text-white text-[11px] font-bold">
+                          <span><%= p %></span>
+                        </span>
+                      <% } else { %>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-base-200 text-base-content/75 text-[11px] font-semibold">
+                          <%= p %>
+                        </span>
+                      <% } %>
+                    <% }); %>
+                  </div>
+                </div>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLEEK ARCHITECTURAL SPLIT QUALITY SLA SECTION -->
+  <section class="py-12 lg:py-20 px-3 sm:px-6">
+    <%
+      const slaVerificationTags = ['ICP MATCH', 'DECISION AUTHORITY', 'BANT CONFIRMED', 'CRM DOSSIER'];
+      const slaRejectionTags = ['GATE 01 · REJECTED', 'GATE 02 · REJECTED', 'GATE 03 · REJECTED', 'GATE 04 · REJECTED'];
+    %>
+    <div class="max-w-[1380px] mx-auto">
+      <div class="relative rounded-[28px] sm:rounded-[38px] bg-[#0d1611] text-white border border-white/10 overflow-hidden shadow-2xl">
+        <div aria-hidden="true" class="pointer-events-none absolute -top-28 right-1/4 w-96 h-96 rounded-full bg-[#95eb4b]/10 blur-[110px]"></div>
+
+        <div class="relative z-10 px-6 pt-8 pb-7 sm:px-12 sm:pt-12 sm:pb-10 border-b border-white/10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#95eb4b]/15 border border-[#95eb4b]/30 text-[#95eb4b] text-[11px] font-mono font-extrabold uppercase tracking-[0.14em] mb-3.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]"></span>
+              <span><%= data.qualitySla.eyebrow %></span>
+            </div>
+
+            <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold uppercase tracking-tight leading-[1.02] text-white">
+              <%= data.qualitySla.headline %>
+            </h2>
+
+            <p class="mt-3 font-serif italic text-sm sm:text-lg lg:text-xl text-white/70 leading-relaxed">
+              <%= data.qualitySla.description %>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+            <div class="px-4 py-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
+              <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-white/45">Unqualified Billing</span>
+              <span class="font-display text-lg sm:text-xl font-extrabold text-white tabular-nums">$0.00</span>
+            </div>
+            <div class="px-4 py-2.5 rounded-2xl bg-[#95eb4b]/15 border border-[#95eb4b]/35">
+              <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#95eb4b]">Delivery Standard</span>
+              <span class="font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums">100% BANT</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12">
+          <div class="lg:col-span-5 p-6 sm:p-10 lg:p-12 border-b lg:border-b-0 lg:border-r border-white/10 bg-black/25 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/25 text-red-300 font-mono text-[10.5px] font-extrabold uppercase tracking-wider">
+                  <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                  <span>Filtered Out</span>
+                </span>
+                <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-white/35">Disqualified at Gate</span>
+              </div>
+
+              <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-white/85 mb-6">
+                <%= data.qualitySla.negativeTitle %>
+              </h3>
+
+              <ul class="divide-y divide-white/8 border-y border-white/8">
+                <% data.qualitySla.negativeItems.forEach(function(item, idx) { %>
+                  <li class="sla-row py-4 flex items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                      <span class="w-5 h-5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 flex items-center justify-center font-mono text-[11px] font-bold shrink-0 mt-0.5">
+                        ✕
+                      </span>
+                      <span class="text-sm sm:text-[15px] text-white/55 line-through decoration-white/25 leading-snug">
+                        <%= item %>
+                      </span>
+                    </div>
+                    <span class="hidden sm:inline-block font-mono text-[10px] font-bold uppercase tracking-wider text-white/30 shrink-0">
+                      <%= slaRejectionTags[idx % slaRejectionTags.length] %>
+                    </span>
+                  </li>
+                <% }); %>
+              </ul>
+            </div>
+
+            <div class="mt-6 pt-4 flex items-center justify-between text-xs text-white/45 font-mono">
+              <span>AUTOMATIC GATE REJECTION</span>
+              <span>NEVER HANDED TO SALES</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 bg-gradient-to-br from-[#132219] via-[#101c15] to-[#0d1611] relative flex flex-col justify-between">
+            <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#95eb4b] via-[#95eb4b]/50 to-transparent"></div>
+
+            <div>
+              <div class="flex items-center justify-between gap-3 mb-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[10.5px] font-extrabold uppercase tracking-wider shadow-xs">
+                  <span>✓ 100% BANT Vetted</span>
+                </span>
+                <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#95eb4b]">SLA Guaranteed</span>
+              </div>
+
+              <h3 class="font-display text-xl sm:text-2xl lg:text-[1.7rem] font-extrabold uppercase tracking-tight text-white mb-6">
+                <%= data.qualitySla.positiveTitle %>
+              </h3>
+
+              <ul class="divide-y divide-white/10 border-y border-white/10">
+                <% data.qualitySla.positiveItems.forEach(function(item, idx) { %>
+                  <li class="sla-row py-4 sm:py-4.5 flex items-center justify-between gap-4 hover:bg-white/[0.02] -mx-3 px-3 rounded-xl transition-colors">
+                    <div class="flex items-start gap-3.5 min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-[#95eb4b] text-[#0b120e] flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5 shadow-xs">
+                        ✓
+                      </span>
+                      <span class="text-sm sm:text-base lg:text-[16.5px] text-white font-bold leading-snug">
+                        <%= item %>
+                      </span>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-md bg-[#95eb4b]/12 border border-[#95eb4b]/25 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#95eb4b] shrink-0">
+                      <%= slaVerificationTags[idx % slaVerificationTags.length] %>
+                    </span>
+                  </li>
+                <% }); %>
+              </ul>
+            </div>
+
+            <div class="mt-6 pt-4 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+              <span class="inline-flex items-center gap-2 text-white/80 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-[#95eb4b]"></span>
+                <span>AUDITED BY QA BEFORE CALENDAR HANDOFF</span>
+              </span>
+              <span class="text-[#95eb4b] font-extrabold uppercase tracking-wider">
+                SLA ACTIVE
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Callout inside Stage -->
+        <div class="relative z-10 px-6 py-8 sm:px-12 sm:py-10 border-t border-white/10 bg-black/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <h2 class="font-display text-2xl sm:text-4xl font-extrabold uppercase tracking-tight leading-tight text-white">
+            <%= data.bottomCta.headline %>
+          </h2>
+          <a
+            href="<%= data.bottomCta.button.href %>"
+            class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all shrink-0"
+          >
+            <span><%= data.bottomCta.button.text %></span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

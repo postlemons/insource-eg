@@ -1,0 +1,299 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme=insource-dark], [data-theme=insource-dark] *));
+
+/* 1. Custom Logo Font (ONLY used for the "insourcE" wordmark) */
+@font-face {
+    font-family: "InsourceLogo";
+    src: url("/assets/_next/static/media/insource-s.p.356im7s17x643.woff") format("woff");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* 2. Primary Display & UI Sans Font: Manrope */
+@font-face {
+    font-family: "Manrope";
+    src: url("/assets/_next/static/media/a343f882a40d2cc9-s.p.1sj6eobyi31rd.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Manrope";
+    src: url("/assets/_next/static/media/6ab0db14f70d8ed6-s.13hnt-xgp82zk.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* 3. Editorial Accent Serif Font: Source Serif 4 */
+@font-face {
+    font-family: "Source Serif 4";
+    src: url("/assets/_next/static/media/68d403cf9f2c68c5-s.p.20at88_q9f_kt.woff2") format("woff2");
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Source Serif 4";
+    src: url("/assets/_next/static/media/292081311a6a8abc-s.1t-2a-g4m3ypx.woff2") format("woff2");
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@theme {
+    --font-logo: "InsourceLogo", "Manrope", sans-serif;
+    --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+    --font-mono: "Manrope", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Authentic 1:1 Insource Brand Logo & Wordmark Grammar */
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.55rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.brand-icon {
+    height: 1.3em;
+    width: auto;
+    object-fit: contain;
+    display: block;
+    filter: invert(1) brightness(1.05);
+    transition: filter 0.35s ease, transform 0.35s ease;
+}
+
+#insource-mega-caret {
+   
+    border-radius: 14px 14px 0px 14px;
+}
+
+[data-theme="winter"] .brand-icon:not(.brand-icon-always-light) {
+    filter: none;
+}
+
+.brand-icon-always-light {
+    filter: invert(1) brightness(1.05) !important;
+}
+
+.brand-wordmark {
+    font-family: var(--font-logo);
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 1em;
+    font-weight: 400;
+    line-height: 1;
+    display: inline-block;
+}
+
+.brand-wordmark-e {
+    font-size: 0.8em;
+}
+
+
+
+@plugin "daisyui" {
+    themes: insource-dark --default --prefersdark, winter;
+}
+
+/* Insource Signature Dark Forest + #95eb4b Green Theme */
+@plugin "daisyui/theme" {
+    name: "insource-dark";
+    default: true;
+    prefersdark: true;
+    color-scheme: dark;
+    --color-base-100: #0b110e;
+    --color-base-200: #121c17;
+    --color-base-300: #1b2a22;
+    --color-base-content: #f5f8f3;
+    --color-primary: #95eb4b;
+    --color-primary-content: #0b120e;
+    --color-secondary: #95eb4b;
+    --color-secondary-content: #0b120e;
+    --color-accent: #95eb4b;
+    --color-accent-content: #0b120e;
+    --color-neutral: #16241c;
+    --color-neutral-content: #a3b8ad;
+    --color-info: #95eb4b;
+    --color-info-content: #0b120e;
+    --color-success: #95eb4b;
+    --color-success-content: #0b120e;
+    --color-warning: #f59e0b;
+    --color-warning-content: #0b110e;
+    --color-error: #ef4444;
+    --color-error-content: #ffffff;
+    --radius-selector: 1rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1.25rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+/* Insource Warm Alabaster & #95eb4b Green Light Theme */
+@plugin "daisyui/theme" {
+    name: "winter";
+    default: false;
+    prefersdark: false;
+    color-scheme: light;
+    --color-base-100: #fbfcfb;
+    --color-base-200: #f2f6f0;
+    --color-base-300: #e3ebe0;
+    --color-base-content: #1b2620;
+    --color-primary: #95eb4b;
+    --color-primary-content: #0b120e;
+    --color-secondary: #95eb4b;
+    --color-secondary-content: #0b120e;
+    --color-accent: #95eb4b;
+    --color-accent-content: #0b120e;
+    --color-neutral: #233927;
+    --color-neutral-content: #f5f8f3;
+    --color-info: #95eb4b;
+    --color-info-content: #0b120e;
+    --color-success: #95eb4b;
+    --color-success-content: #0b120e;
+    --color-warning: #d97706;
+    --color-warning-content: #ffffff;
+    --color-error: #dc2626;
+    --color-error-content: #ffffff;
+    --radius-selector: 1rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1.25rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+/* Animated Mouse Scroll Wheel Indicator (from original mobile hero) */
+@keyframes scroll-wheel {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.scroll-wheel-dot {
+    animation: scroll-wheel 1.6s cubic-bezier(0.2, 1, 0.3, 1) infinite;
+}
+
+@keyframes marquee-left {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@keyframes marquee-right {
+    0% {
+        transform: translate3d(-50%, 0, 0);
+    }
+
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+@utility marquee-track-left {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+    animation: marquee-left 48s linear infinite;
+}
+
+@utility marquee-track-right {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+    animation: marquee-right 48s linear infinite;
+}
+
+@utility cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 640px;
+}
+
+@utility swiss-border {
+    @apply border-base-content/10;
+}
+
+@utility char-reveal {
+    @apply inline-block overflow-hidden align-bottom;
+}
+
+@utility line-mask {
+    @apply block overflow-hidden;
+}
+
+/* Multi-stop cosine-eased vertical mask for natural, gradual card header fades */
+.card-media-fade {
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        rgba(0, 0, 0, 0.99) 10%,
+        rgba(0, 0, 0, 0.95) 22%,
+        rgba(0, 0, 0, 0.87) 34%,
+        rgba(0, 0, 0, 0.75) 46%,
+        rgba(0, 0, 0, 0.60) 58%,
+        rgba(0, 0, 0, 0.43) 69%,
+        rgba(0, 0, 0, 0.27) 79%,
+        rgba(0, 0, 0, 0.13) 88%,
+        rgba(0, 0, 0, 0.04) 95%,
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        rgba(0, 0, 0, 0.99) 10%,
+        rgba(0, 0, 0, 0.95) 22%,
+        rgba(0, 0, 0, 0.87) 34%,
+        rgba(0, 0, 0, 0.75) 46%,
+        rgba(0, 0, 0, 0.60) 58%,
+        rgba(0, 0, 0, 0.43) 69%,
+        rgba(0, 0, 0, 0.27) 79%,
+        rgba(0, 0, 0, 0.13) 88%,
+        rgba(0, 0, 0, 0.04) 95%,
+        transparent 100%
+    );
+}
+
+@source "../../views";
+@source "../";
