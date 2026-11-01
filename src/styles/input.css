@@ -246,6 +246,33 @@ html.lenis body {
     animation: marquee-right 48s linear infinite;
 }
 
+.marquee-track-left:hover,
+.marquee-track-right:hover {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marquee-track-left,
+    .marquee-track-right {
+        animation: none !important;
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fadeIn {
+    animation: fadeIn 0.35s ease-out forwards;
+}
+
 @utility cv-auto {
     content-visibility: auto;
     contain-intrinsic-size: auto 640px;

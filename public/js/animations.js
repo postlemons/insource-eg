@@ -52,24 +52,95 @@
 
   function initServicePillarShowcase() {
     var drawer = document.getElementById('pillars-auto-drawer');
-    var track = document.getElementById('pillars-drawer-track');
+    var slides = drawer ? drawer.querySelectorAll('[data-service-slide]') : [];
     var dots = document.querySelectorAll('[data-service-dot]');
     var counterEl = document.getElementById('pillars-slide-counter');
-    if (!drawer || !track || !dots.length) return;
+    var progressBar = document.getElementById('pillars-progress-bar');
+    var btnPrev = document.getElementById('pillars-btn-prev');
+    var btnNext = document.getElementById('pillars-btn-next');
+    var shelfPrev = document.getElementById('pillars-shelf-prev');
+    var shelfNext = document.getElementById('pillars-shelf-next');
+    var shelfPrevImg = document.getElementById('pillars-shelf-prev-img');
+    var shelfPrevNum = document.getElementById('pillars-shelf-prev-num');
+    var shelfPrevTitle = document.getElementById('pillars-shelf-prev-title');
+    var shelfNextImg = document.getElementById('pillars-shelf-next-img');
+    var shelfNextNum = document.getElementById('pillars-shelf-next-num');
+    var shelfNextTitle = document.getElementById('pillars-shelf-next-title');
+
+    if (!drawer || !slides.length || !dots.length) return;
 
     var totalSlides = dots.length;
     var currentIndex = 0;
-    var autoTimer = null;
     var intervalMs = 4500;
+    var animFrameId = null;
+    var lastTickTime = null;
+    var elapsed = 0;
+    var isPaused = false;
+
+    var motionQuery = window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    var prefersReducedMotion = motionQuery ? motionQuery.matches : false;
+
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', function (e) {
+        prefersReducedMotion = e.matches;
+        if (prefersReducedMotion) {
+          pauseAutoSlide();
+          if (progressBar) progressBar.style.width = '0%';
+        } else if (!isPaused) {
+          startAutoSlide();
+        }
+      });
+    }
+
+    var servicesData = [];
+    var dataEl = document.getElementById('pillars-services-data');
+    if (dataEl) {
+      try {
+        servicesData = JSON.parse(dataEl.textContent || '[]');
+      } catch (e) {}
+    }
+    if (!servicesData.length && drawer.hasAttribute('data-services')) {
+      try {
+        servicesData = JSON.parse(drawer.getAttribute('data-services') || '[]');
+      } catch (e) {}
+    }
 
     function formatSlideNum(n) {
       return n < 10 ? '0' + n : String(n);
     }
 
-    function goToSlide(index) {
-      currentIndex = ((index % totalSlides) + totalSlides) % totalSlides;
-      track.style.transform = 'translateX(-' + currentIndex * 100 + '%)';
+    function updateShelfPanels() {
+      if (!servicesData || servicesData.length < totalSlides) return;
+      var prevIdx = ((currentIndex - 1) % totalSlides + totalSlides) % totalSlides;
+      var nextIdx = (currentIndex + 1) % totalSlides;
 
+      var prevService = servicesData[prevIdx];
+      var nextService = servicesData[nextIdx];
+
+      if (shelfPrev && prevService) {
+        if (shelfPrevImg) shelfPrevImg.src = prevService.image;
+        if (shelfPrevNum) shelfPrevNum.textContent = prevService.number;
+        if (shelfPrevTitle) shelfPrevTitle.textContent = prevService.title;
+        shelfPrev.setAttribute(
+          'aria-label',
+          'Previous pillar: Pillar ' + prevService.number + ' ' + prevService.title
+        );
+      }
+
+      if (shelfNext && nextService) {
+        if (shelfNextImg) shelfNextImg.src = nextService.image;
+        if (shelfNextNum) shelfNextNum.textContent = nextService.number;
+        if (shelfNextTitle) shelfNextTitle.textContent = nextService.title;
+        shelfNext.setAttribute(
+          'aria-label',
+          'Next pillar: Pillar ' + nextService.number + ' ' + nextService.title
+        );
+      }
+    }
+
+    function updateDots() {
       dots.forEach(function (dot, idx) {
         if (idx === currentIndex) {
           dot.setAttribute('aria-selected', 'true');
@@ -91,39 +162,135 @@
           );
         }
       });
+    }
+
+    function goToSlide(index) {
+      var nextIndex = ((index % totalSlides) + totalSlides) % totalSlides;
+
+      slides.forEach(function (slide, idx) {
+        if (idx === nextIndex) {
+          slide.classList.remove('opacity-0', 'pointer-events-none', 'z-0');
+          slide.classList.add('opacity-100', 'pointer-events-auto', 'z-10');
+        } else {
+          slide.classList.remove('opacity-100', 'pointer-events-auto', 'z-10');
+          slide.classList.add('opacity-0', 'pointer-events-none', 'z-0');
+        }
+      });
+
+      currentIndex = nextIndex;
+      updateDots();
 
       if (counterEl) {
         counterEl.textContent =
           formatSlideNum(currentIndex + 1) + ' / ' + formatSlideNum(totalSlides);
       }
+
+      updateShelfPanels();
+      resetProgressAndTimer();
     }
 
-    function startAutoSlide() {
-      stopAutoSlide();
-      autoTimer = setInterval(function () {
+    function tick(timestamp) {
+      if (isPaused || prefersReducedMotion) {
+        animFrameId = null;
+        return;
+      }
+      if (lastTickTime === null) {
+        lastTickTime = timestamp;
+      }
+      var delta = timestamp - lastTickTime;
+      lastTickTime = timestamp;
+      elapsed += delta;
+
+      var progress = Math.min(Math.max(elapsed / intervalMs, 0), 1);
+      if (progressBar) {
+        progressBar.style.width = (progress * 100) + '%';
+      }
+
+      if (elapsed >= intervalMs) {
         goToSlide(currentIndex + 1);
-      }, intervalMs);
-    }
-
-    function stopAutoSlide() {
-      if (autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
+      } else {
+        animFrameId = requestAnimationFrame(tick);
       }
     }
 
+    function startAutoSlide() {
+      if (prefersReducedMotion) return;
+      isPaused = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      lastTickTime = null;
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function pauseAutoSlide() {
+      isPaused = true;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      lastTickTime = null;
+    }
+
+    function resetProgressAndTimer() {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      elapsed = 0;
+      lastTickTime = null;
+      if (progressBar) {
+        progressBar.style.width = '0%';
+      }
+      if (!isPaused && !prefersReducedMotion) {
+        startAutoSlide();
+      }
+    }
+
+    // Dot navigation
     dots.forEach(function (dot) {
       var idx = parseInt(dot.getAttribute('data-service-dot') || '0', 10);
       dot.addEventListener('click', function () {
         goToSlide(idx);
-        startAutoSlide();
       });
     });
 
-    drawer.addEventListener('mouseenter', stopAutoSlide, { passive: true });
+    // Prev / Next button navigation
+    if (btnPrev) {
+      btnPrev.addEventListener('click', function (e) {
+        e.stopPropagation();
+        goToSlide(currentIndex - 1);
+      });
+    }
+    if (btnNext) {
+      btnNext.addEventListener('click', function (e) {
+        e.stopPropagation();
+        goToSlide(currentIndex + 1);
+      });
+    }
+
+    // Shelf peeking panel click & keyboard navigation
+    function handleShelfAction(panel, delta) {
+      if (!panel) return;
+      panel.addEventListener('click', function () {
+        goToSlide(currentIndex + delta);
+      });
+      panel.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goToSlide(currentIndex + delta);
+        }
+      });
+    }
+    handleShelfAction(shelfPrev, -1);
+    handleShelfAction(shelfNext, 1);
+
+    // Hover pause and resume on outer drawer
+    drawer.addEventListener('mouseenter', pauseAutoSlide, { passive: true });
     drawer.addEventListener('mouseleave', startAutoSlide, { passive: true });
 
-    // Touch swipe support on mobile
+    // Touch swipe support on mobile (<768px)
     var touchStartX = 0;
     drawer.addEventListener(
       'touchstart',
@@ -131,7 +298,7 @@
         if (e.touches && e.touches.length > 0) {
           touchStartX = e.touches[0].clientX;
         }
-        stopAutoSlide();
+        pauseAutoSlide();
       },
       { passive: true }
     );
@@ -154,7 +321,14 @@
       { passive: true }
     );
 
-    startAutoSlide();
+    // Initial state
+    if (counterEl) {
+      counterEl.textContent =
+        formatSlideNum(currentIndex + 1) + ' / ' + formatSlideNum(totalSlides);
+    }
+    updateDots();
+    updateShelfPanels();
+    resetProgressAndTimer();
   }
 
   function initHeroTimeline() {
@@ -574,11 +748,48 @@
     );
   }
 
+  function initMobileIndustriesToggle() {
+    var toggleBtn = document.getElementById('industries-toggle-btn');
+    var toggleText = document.getElementById('industries-toggle-text');
+    var toggleIcon = document.getElementById('industries-toggle-icon');
+    var extraCards = document.querySelectorAll('[data-mobile-industry-card]');
+
+    if (!toggleBtn || !extraCards.length) return;
+
+    var isExpanded = false;
+
+    toggleBtn.addEventListener('click', function () {
+      isExpanded = !isExpanded;
+      toggleBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+      extraCards.forEach(function (card) {
+        var idx = parseInt(card.getAttribute('data-mobile-industry-card') || '0', 10);
+        if (idx >= 3) {
+          if (isExpanded) {
+            card.classList.remove('hidden');
+            card.classList.add('animate-fadeIn');
+          } else {
+            card.classList.add('hidden');
+            card.classList.remove('animate-fadeIn');
+          }
+        }
+      });
+
+      if (toggleText) {
+        toggleText.textContent = isExpanded ? 'Show Less' : 'Show More Industries';
+      }
+      if (toggleIcon) {
+        toggleIcon.textContent = isExpanded ? '↑' : '↓';
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeController();
     initNavbarMegaMenu();
     initSmoothScroll();
     initServicePillarShowcase();
+    initMobileIndustriesToggle();
     initHeroTimeline();
     initCardMicroInteractions();
     initStatCountersAndProgressLines();

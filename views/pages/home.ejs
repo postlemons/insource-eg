@@ -83,8 +83,8 @@
     </div>
   </section>
 
-  <!-- 03 // FOUR PILLARS OF OPERATIONAL SCALE (AUTO-SLIDING SPLIT DRAWER WITH SINGLE FADING PHOTO & DOTS) -->
-  <section class="py-12 sm:py-16 lg:py-24 px-3 sm:px-6 cv-auto">
+  <!-- 03 // FOUR PILLARS OF OPERATIONAL SCALE (FULL-WIDTH SHELF CAROUSEL WITH IN-PLACE CROSS-FADE & TOP PROGRESS BAR) -->
+  <section class="py-12 sm:py-16 lg:py-24 cv-auto w-full overflow-hidden">
     <%
       const pillarDrawerConfigs = [
         {
@@ -118,210 +118,376 @@
       ];
     %>
 
+    <%
+      const prevPillarInitial = data.coreServices[(data.coreServices.length - 1) % data.coreServices.length];
+      const nextPillarInitial = data.coreServices[1 % data.coreServices.length];
+    %>
     <div
       id="pillars-auto-drawer"
-      class="relative max-w-[1380px] mx-auto rounded-[26px] sm:rounded-[36px] bg-base-200/85 border border-base-content/10 overflow-hidden shadow-lg"
+      data-services="<%- JSON.stringify(data.coreServices.map(function(s) { return { title: s.title, number: s.number, image: s.image, href: s.href }; })).replace(/"/g, '&quot;') %>"
+      class="relative w-full flex items-stretch md:gap-3.5 lg:gap-4.5 px-3 sm:px-6 md:px-0"
     >
-      <!-- Sliding Horizontal Drawer Track (4 Full Split Slides) -->
+      <script type="application/json" id="pillars-services-data"><%- JSON.stringify(data.coreServices.map(function(s) { return { title: s.title, number: s.number, image: s.image, href: s.href }; })) %></script>
+
+      <!-- Left Architectural Shelf Panel (Previous Pillar, Flush Outer Left Corners, >=768px) -->
       <div
-        id="pillars-drawer-track"
-        class="flex w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        id="pillars-shelf-prev"
+        role="button"
+        tabindex="0"
+        aria-label="Previous pillar: Pillar <%= prevPillarInitial.number %> <%= prevPillarInitial.title %>"
+        class="hidden md:flex flex-col justify-between p-5 lg:p-7 md:w-[13%] lg:w-[15%] shrink-0 rounded-r-[28px] rounded-l-none bg-base-200/85 border-y border-r border-base-content/10 border-l-0 overflow-hidden relative cursor-pointer group select-none transition-all duration-300 hover:border-secondary/50 focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
       >
-        <% data.coreServices.forEach(function(service, idx) {
-             const cfg = pillarDrawerConfigs[idx] || pillarDrawerConfigs[0];
-        %>
-          <div
-            data-service-slide="<%= idx %>"
-            class="relative w-full shrink-0 flex flex-col lg:block lg:min-h-[540px] overflow-hidden"
-          >
-            <!-- Left Text Column -->
-            <div class="relative z-10 w-full lg:w-[52%] p-6 sm:p-10 lg:p-16 lg:pb-24 flex flex-col justify-center">
-              <div class="w-9 sm:w-10 h-1 bg-secondary mb-4 sm:mb-6"></div>
-              <div>
-                <span class="inline-block px-3 py-1 rounded-full bg-primary text-primary-content text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-3.5 sm:mb-4">
-                  <%= cfg.badge %>
-                </span>
-              </div>
-
-              <h2 class="font-display text-[2.15rem] sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight leading-[1.02] text-base-content">
-                <%= service.title %>
-              </h2>
-
-              <p class="mt-3.5 sm:mt-5 font-serif italic text-sm sm:text-lg text-base-content/75 leading-relaxed max-w-md">
-                <%= service.description %>
-              </p>
-
-              <!-- 2-Column Side-by-Side Stats on Phone & Desktop -->
-              <div class="mt-6 sm:mt-9 grid grid-cols-2 gap-4 sm:gap-10 max-w-sm">
-                <% cfg.stats.forEach(function(st) { %>
-                  <div>
-                    <span class="block font-display text-3xl sm:text-5xl font-extrabold text-base-content leading-none tabular-nums">
-                      <%= st.value %>
-                    </span>
-                    <span class="mt-1.5 sm:mt-2 block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-base-content/60 leading-snug">
-                      <%= st.label %>
-                    </span>
-                  </div>
-                <% }); %>
-              </div>
-
-              <div class="mt-6 sm:mt-8">
-                <a
-                  href="<%= service.href %>"
-                  class="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-base-content border-b-2 border-primary pb-1 hover:text-secondary transition-colors"
-                >
-                  <span>Explore <%= service.title %></span>
-                  <span aria-hidden="true">→</span>
-                </a>
-              </div>
-            </div>
-
-            <!-- Single Big Photograph with Fading Opacity from the Text Side -->
-            <div
-              class="relative lg:absolute lg:inset-y-0 lg:right-0 w-full lg:w-[62%] h-60 sm:h-80 lg:h-full -mt-2 lg:mt-0 select-none pointer-events-none max-lg:[mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.65)_28%,black_65%,black_100%)] lg:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.45)_25%,black_58%,black_100%)]"
-            >
-              <img
-                src="<%= service.image %>"
-                alt="<%= service.imageAlt %>"
-                width="1080"
-                height="720"
-                loading="lazy"
-                decoding="async"
-                class="w-full h-full object-cover object-center"
-              />
-              <!-- Subtle bottom vignette on mobile so the pagination dots remain crisp -->
-              <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent lg:from-black/30"></div>
-            </div>
-          </div>
-        <% }); %>
+        <div class="absolute inset-0 z-0 pointer-events-none">
+          <img
+            id="pillars-shelf-prev-img"
+            src="<%= prevPillarInitial.image %>"
+            alt=""
+            class="w-full h-full object-cover object-center opacity-30 group-hover:opacity-45 group-hover:scale-105 transition-all duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-r from-base-200/90 via-base-200/70 to-base-200/95"></div>
+        </div>
+        <div class="relative z-10 flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-base-content/60 group-hover:text-secondary transition-colors">
+          <span aria-hidden="true">←</span>
+          <span id="pillars-shelf-prev-num"><%= prevPillarInitial.number %></span>
+        </div>
+        <div class="relative z-10">
+          <span class="block text-[9px] font-extrabold uppercase tracking-widest text-base-content/50 mb-1">PREVIOUS</span>
+          <p id="pillars-shelf-prev-title" class="font-display font-bold text-xs lg:text-sm text-base-content/85 line-clamp-2 leading-snug group-hover:text-base-content transition-colors">
+            <%= prevPillarInitial.title %>
+          </p>
+        </div>
       </div>
 
-      <!-- Persistent Bottom-Left Pagination Dots & Auto-Slide Controls -->
+      <!-- Center Main Active Pillar Carousel Card -->
       <div
-        role="tablist"
-        aria-label="Core capability slides"
-        class="absolute bottom-4 left-6 sm:bottom-6 sm:left-10 lg:bottom-8 lg:left-16 z-20 inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1.5 lg:p-0 rounded-full bg-base-100/80 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border border-base-content/10 lg:border-transparent"
+        id="pillars-center-card"
+        class="flex-1 w-full min-w-0 relative rounded-[26px] sm:rounded-[36px] md:rounded-[28px] bg-base-200/85 border border-base-content/10 overflow-hidden shadow-lg flex flex-col justify-between"
       >
-        <% data.coreServices.forEach(function(service, idx) { %>
-          <button
-            type="button"
-            role="tab"
-            aria-label="Show Pillar <%= service.number %>: <%= service.title %>"
-            aria-selected="<%= idx === 0 ? 'true' : 'false' %>"
-            data-service-dot="<%= idx %>"
-            class="h-2 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer <%= idx === 0 ? 'w-7 sm:w-9 bg-secondary' : 'w-2 sm:w-2.5 bg-base-content/30 hover:bg-base-content/50' %>"
-          ></button>
-        <% }); %>
-        <span
-          id="pillars-slide-counter"
-          class="ml-1.5 sm:ml-2 font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-base-content/70 lg:text-base-content/55 tabular-nums"
+        <!-- Visible Progress Bar along Top Edge (>=768px) -->
+        <div class="hidden md:block absolute top-0 left-0 right-0 h-1 bg-base-content/10 overflow-hidden z-30" aria-hidden="true">
+          <div
+            id="pillars-progress-bar"
+            class="h-full bg-secondary origin-left transition-[width] duration-75"
+            style="width: 0%;"
+          ></div>
+        </div>
+
+        <!-- In-Place Fading Slides Container (Stationary, absolutely stacked slides) -->
+        <div id="pillars-drawer-track" class="relative w-full min-h-[580px] sm:min-h-[520px] lg:min-h-[550px]">
+          <% data.coreServices.forEach(function(service, idx) {
+               const cfg = pillarDrawerConfigs[idx] || pillarDrawerConfigs[0];
+          %>
+            <div
+              data-service-slide="<%= idx %>"
+              class="pillar-slide absolute inset-0 w-full h-full flex flex-col lg:block overflow-hidden transition-opacity duration-500 ease-in-out <%= idx === 0 ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none' %>"
+            >
+              <!-- Left Text Column -->
+              <div class="relative z-10 w-full lg:w-[52%] p-6 sm:p-10 lg:p-16 pb-20 sm:pb-24 lg:pb-24 flex flex-col justify-center">
+                <div class="w-9 sm:w-10 h-1 bg-secondary mb-4 sm:mb-6"></div>
+
+                <h2 class="font-display text-[2.15rem] sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight leading-[1.02] text-base-content">
+                  <%= service.title %>
+                </h2>
+
+                <p class="mt-3.5 sm:mt-5 font-serif italic text-sm sm:text-lg text-base-content/75 leading-relaxed max-w-md">
+                  <%= service.description %>
+                </p>
+
+                <!-- 2-Column Side-by-Side Stats on Phone & Desktop -->
+                <div class="mt-6 sm:mt-9 grid grid-cols-2 gap-4 sm:gap-10 max-w-sm">
+                  <% cfg.stats.forEach(function(st) { %>
+                    <div>
+                      <span class="block font-display text-3xl sm:text-5xl font-extrabold text-base-content leading-none tabular-nums">
+                        <%= st.value %>
+                      </span>
+                      <span class="mt-1.5 sm:mt-2 block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-base-content/60 leading-snug">
+                        <%= st.label %>
+                      </span>
+                    </div>
+                  <% }); %>
+                </div>
+
+                <div class="mt-6 sm:mt-8">
+                  <a
+                    href="<%= service.href %>"
+                    class="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-base-content border-b-2 border-primary pb-1 hover:text-secondary transition-colors"
+                  >
+                    <span>Explore <%= service.title %></span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Single Big Photograph with Fading Opacity from the Text Side -->
+              <div
+                class="relative lg:absolute lg:inset-y-0 lg:right-0 w-full lg:w-[62%] h-60 sm:h-80 lg:h-full -mt-2 lg:mt-0 select-none pointer-events-none max-lg:[mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.65)_28%,black_65%,black_100%)] lg:[mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.45)_25%,black_58%,black_100%)]"
+              >
+                <img
+                  src="<%= service.image %>"
+                  alt="<%= service.imageAlt %>"
+                  width="1080"
+                  height="720"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover object-center"
+                />
+                <!-- Subtle bottom vignette on mobile so the pagination dots remain crisp -->
+                <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent lg:from-black/30"></div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+
+        <!-- Persistent Bottom-Left Pagination Dots & Auto-Slide Controls -->
+        <div
+          class="absolute bottom-4 left-6 sm:bottom-6 sm:left-10 lg:bottom-8 lg:left-16 z-20 inline-flex items-center gap-2 sm:gap-2.5 px-3 py-1.5 lg:p-0 rounded-full bg-base-100/80 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border border-base-content/10 lg:border-transparent"
         >
-          01 / 04
-        </span>
+          <div role="tablist" aria-label="Core capability slides" class="inline-flex items-center gap-2 sm:gap-2.5">
+            <% data.coreServices.forEach(function(service, idx) { %>
+              <button
+                type="button"
+                role="tab"
+                aria-label="Show Pillar <%= service.number %>: <%= service.title %>"
+                aria-selected="<%= idx === 0 ? 'true' : 'false' %>"
+                data-service-dot="<%= idx %>"
+                class="h-2 sm:h-2.5 rounded-full transition-all duration-300 cursor-pointer <%= idx === 0 ? 'w-7 sm:w-9 bg-secondary' : 'w-2 sm:w-2.5 bg-base-content/30 hover:bg-base-content/50' %>"
+              ></button>
+            <% }); %>
+          </div>
+          <span
+            id="pillars-slide-counter"
+            class="ml-1.5 sm:ml-2 font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-base-content/70 lg:text-base-content/55 tabular-nums"
+          >
+            01 / 04
+          </span>
+
+          <!-- Prev/Next Manual Navigation Buttons (>=768px, wrapping 01-04) -->
+          <div class="hidden md:inline-flex items-center gap-1.5 ml-3 pl-3 border-l border-base-content/15">
+            <button
+              type="button"
+              id="pillars-btn-prev"
+              aria-label="Previous slide"
+              class="w-7 h-7 rounded-full flex items-center justify-center bg-base-100/70 hover:bg-base-100 text-base-content hover:text-secondary border border-base-content/15 hover:border-secondary/40 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="pillars-btn-next"
+              aria-label="Next slide"
+              class="w-7 h-7 rounded-full flex items-center justify-center bg-base-100/70 hover:bg-base-100 text-base-content hover:text-secondary border border-base-content/15 hover:border-secondary/40 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Architectural Shelf Panel (Next Pillar, Flush Outer Right Corners, >=768px) -->
+      <div
+        id="pillars-shelf-next"
+        role="button"
+        tabindex="0"
+        aria-label="Next pillar: Pillar <%= nextPillarInitial.number %> <%= nextPillarInitial.title %>"
+        class="hidden md:flex flex-col justify-between p-5 lg:p-7 md:w-[13%] lg:w-[15%] shrink-0 rounded-l-[28px] rounded-r-none bg-base-200/85 border-y border-l border-base-content/10 border-r-0 overflow-hidden relative cursor-pointer group select-none transition-all duration-300 hover:border-secondary/50 focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+      >
+        <div class="absolute inset-0 z-0 pointer-events-none">
+          <img
+            id="pillars-shelf-next-img"
+            src="<%= nextPillarInitial.image %>"
+            alt=""
+            class="w-full h-full object-cover object-center opacity-30 group-hover:opacity-45 group-hover:scale-105 transition-all duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-l from-base-200/90 via-base-200/70 to-base-200/95"></div>
+        </div>
+        <div class="relative z-10 flex items-center justify-end gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-base-content/60 group-hover:text-secondary transition-colors">
+          <span id="pillars-shelf-next-num"><%= nextPillarInitial.number %></span>
+          <span aria-hidden="true">→</span>
+        </div>
+        <div class="relative z-10 text-right">
+          <span class="block text-[9px] font-extrabold uppercase tracking-widest text-base-content/50 mb-1">NEXT</span>
+          <p id="pillars-shelf-next-title" class="font-display font-bold text-xs lg:text-sm text-base-content/85 line-clamp-2 leading-snug group-hover:text-base-content transition-colors">
+            <%= nextPillarInitial.title %>
+          </p>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 04 // TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS (CLAY-STYLE FEATURE-PROMOTING CARDS) -->
-  <section class="py-20 lg:py-28 px-4 sm:px-6 bg-base-200/45 cv-auto">
-    <div class="max-w-6xl mx-auto">
-      <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-        <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-secondary mb-3">
-          <%= data.featuredIndustries.eyebrow %>
-        </span>
-        <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content">
-          <%= data.featuredIndustries.headline %>
-        </h2>
-        <p class="mt-4 font-serif italic text-base sm:text-xl text-base-content/75 leading-relaxed">
-          <%= data.featuredIndustries.description %>
-        </p>
+  <!-- 04 // TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS (CONTINUOUS DESKTOP STRIP & 3-CARD MOBILE SHOW MORE) -->
+  <section class="py-20 lg:py-28 bg-base-200/45 cv-auto w-full overflow-hidden">
+    <!-- Header -->
+    <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-14 px-4 sm:px-6">
+      <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-secondary mb-3">
+        <%= data.featuredIndustries.eyebrow %>
+      </span>
+      <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content">
+        <%= data.featuredIndustries.headline %>
+      </h2>
+      <p class="mt-4 font-serif italic text-base sm:text-xl text-base-content/75 leading-relaxed">
+        <%= data.featuredIndustries.description %>
+      </p>
+    </div>
+
+    <%
+      const sectorFeatureMap = {
+        'healthcare-medical-aesthetics': {
+          bgGrad: 'from-[#dcd7f8] via-[#cfc8f4] to-[#e5e1fa]',
+          nodeLabel: 'Patient & Clinic Ops',
+          iconSvg: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />'
+        },
+        'medtech-digital-health': {
+          bgGrad: 'from-[#cce8de] via-[#bce0d3] to-[#d9f0e8]',
+          nodeLabel: 'Clinical Telemetry',
+          iconSvg: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />'
+        },
+        'telecom-contact-centers': {
+          bgGrad: 'from-[#d5e3f7] via-[#c5d8f3] to-[#e1ecfb]',
+          nodeLabel: 'Omnichannel Router',
+          iconSvg: '<path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />'
+        },
+        'b2b-tech-software': {
+          bgGrad: 'from-[#e4dcf8] via-[#d5cbf3] to-[#ede8fc]',
+          nodeLabel: 'Enterprise GTM Engine',
+          iconSvg: '<rect x="2" y="2" width="20" height="8" rx="2" stroke="currentColor" stroke-width="2.2" /><rect x="2" y="14" width="20" height="8" rx="2" stroke="currentColor" stroke-width="2.2" /><line x1="6" y1="6" x2="6.01" y2="6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /><line x1="6" y1="18" x2="6.01" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />'
+        },
+        'saas': {
+          bgGrad: 'from-[#d2ebd8] via-[#c1e3c9] to-[#e0f3e4]',
+          nodeLabel: 'Recurring Revenue Pod',
+          iconSvg: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />'
+        },
+        'erp-systems': {
+          bgGrad: 'from-[#f2e2ce] via-[#ead4b9] to-[#f7ecde]',
+          nodeLabel: 'ERP Architecture Pod',
+          iconSvg: '<ellipse cx="12" cy="5" rx="9" ry="3" stroke="currentColor" stroke-width="2.2" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" stroke="currentColor" stroke-width="2.2" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" stroke="currentColor" stroke-width="2.2" />'
+        },
+        'ai-cloud-services': {
+          bgGrad: 'from-[#dcd7f8] via-[#cfc8f4] to-[#e5e1fa]',
+          nodeLabel: 'Cognitive Cloud Ops',
+          iconSvg: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />'
+        },
+        'cybersecurity-agencies': {
+          bgGrad: 'from-[#cce8de] via-[#bce0d3] to-[#d9f0e8]',
+          nodeLabel: 'Threat Guard SLA',
+          iconSvg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />'
+        },
+        'it-consulting': {
+          bgGrad: 'from-[#d5e3f7] via-[#c5d8f3] to-[#e1ecfb]',
+          nodeLabel: 'Advisory & Modernization',
+          iconSvg: '<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.2" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />'
+        },
+        'fintech': {
+          bgGrad: 'from-[#d2ebd8] via-[#c1e3c9] to-[#e0f3e4]',
+          nodeLabel: 'Ledger & Compliance',
+          iconSvg: '<line x1="3" y1="21" x2="21" y2="21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /><line x1="4" y1="10" x2="20" y2="10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /><polygon points="12 3 2 10 22 10 12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><line x1="6" y1="10" x2="6" y2="21" stroke="currentColor" stroke-width="2.2" /><line x1="10" y1="10" x2="10" y2="21" stroke="currentColor" stroke-width="2.2" /><line x1="14" y1="10" x2="14" y2="21" stroke="currentColor" stroke-width="2.2" /><line x1="18" y1="10" x2="18" y2="21" stroke="currentColor" stroke-width="2.2" />'
+        },
+        'logistics-technology': {
+          bgGrad: 'from-[#f2e2ce] via-[#ead4b9] to-[#f7ecde]',
+          nodeLabel: 'Freight Telemetry Pod',
+          iconSvg: '<rect x="1" y="3" width="15" height="13" rx="1" stroke="currentColor" stroke-width="2.2" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><circle cx="5.5" cy="18.5" r="2.5" stroke="currentColor" stroke-width="2.2" /><circle cx="18.5" cy="18.5" r="2.5" stroke="currentColor" stroke-width="2.2" />'
+        },
+        'software-development': {
+          bgGrad: 'from-[#e4dcf8] via-[#d5cbf3] to-[#ede8fc]',
+          nodeLabel: 'Sprint Delivery Pod',
+          iconSvg: '<polyline points="16 18 22 12 16 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /><polyline points="8 6 2 12 8 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />'
+        }
+      };
+
+      function getSectorCfg(ind, idx) {
+        const slug = ind.slug || (ind.href ? ind.href.replace('/industries/', '') : '');
+        if (sectorFeatureMap[slug]) return sectorFeatureMap[slug];
+        const keys = Object.keys(sectorFeatureMap);
+        return sectorFeatureMap[keys[idx % keys.length]];
+      }
+    %>
+
+    <!-- Desktop & Tablet: Continuous Infinite Marquee Strip Across Page (>=768px) -->
+    <div id="industries-marquee-container" class="hidden md:block w-full overflow-hidden py-4 select-none">
+      <div class="industries-marquee-track marquee-track-left flex gap-6 hover:[animation-play-state:paused]">
+        <% for (let loop = 0; loop < 2; loop++) { %>
+          <% data.featuredIndustries.items.forEach(function(ind, idx) { 
+               const cfg = getSectorCfg(ind, idx);
+          %>
+            <a
+              href="<%= ind.href %>"
+              tabindex="<%= loop === 0 ? '0' : '-1' %>"
+              aria-hidden="<%= loop === 0 ? 'false' : 'true' %>"
+              class="w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-secondary/45 transition-all duration-300 hover:-translate-y-1.5"
+            >
+              <div>
+                <!-- Edge-to-Edge Flush Pastel Illustration with Gradual Multi-Stop Cosine Fade -->
+                <figure class="relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade">
+                  <div class="w-full h-full bg-gradient-to-b <%= cfg.bgGrad %> px-4 pt-4 pb-10 flex flex-col items-center">
+                    <!-- Top Row: Badge + Arrow Button -->
+                    <div class="w-full flex items-center justify-between flex-row-reverse">
+                      <span class="card-arrow w-7 h-7 rounded-full bg-white/90 text-[#0b120e] flex items-center justify-center text-xs font-bold shadow-xs group-hover:bg-[#0b120e] group-hover:text-[#95eb4b] transition-colors">
+                        ↗
+                      </span>
+                    </div>
+
+                    <!-- Electric Lime Pill Node -->
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#95eb4b] text-[#0b120e] shadow-md border border-black/10 mt-3.5 sm:mt-4">
+                      <span class="w-5 h-5 rounded-full bg-[#3f5714] text-[#95eb4b] flex items-center justify-center text-[10px] font-extrabold">
+                        ✦
+                      </span>
+                      <span class="text-xs font-extrabold tracking-tight text-[#0b120e]">
+                        <%= cfg.nodeLabel %>
+                      </span>
+                    </div>
+
+                    <!-- Dotted Vertical Connector Line -->
+                    <div class="h-3 sm:h-3.5 border-l-2 border-dashed border-[#0b120e]/30 my-0.5"></div>
+
+                    <!-- Central Circular Favicon Badge (Tailored Industry Icon) -->
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md border border-black/10 flex items-center justify-center text-[#0b120e] text-xs">
+                      <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0b120e]" viewBox="0 0 24 24" fill="none">
+                        <%- cfg.iconSvg %>
+                      </svg>
+                    </div>
+                  </div>
+                </figure>
+
+                <!-- Card Title & Description -->
+                <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
+                  <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-secondary transition-colors">
+                    <%= ind.title %>
+                  </h3>
+                  <p class="mt-2.5 text-xs sm:text-sm text-base-content/70 leading-relaxed line-clamp-3">
+                    <%= ind.description %>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Sleek Explore Button Underneath -->
+              <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-all duration-200">
+                  <span><%= ind.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
+                  <span class="card-arrow inline-block transition-transform duration-200">→</span>
+                </span>
+                <span class="font-mono text-[11px] font-bold text-base-content/40 group-hover:text-secondary transition-colors tabular-nums">
+                  <%= ind.number %>
+                </span>
+              </div>
+            </a>
+          <% }); %>
+        <% } %>
       </div>
+    </div>
 
-      <%
-        const sectorFeatureConfigs = [
-          {
-            bgGrad: 'from-[#dcd7f8] via-[#cfc8f4] to-[#e5e1fa]',
-            nodeLabel: 'Patient & Clinic Ops',
-            providers: ['Intake Desk', 'Recall Engine', 'EMR Sync'],
-            pills: [
-              { text: 'Appointment Triage', active: false },
-              { text: '98.4% Show Rate', active: true },
-              { text: 'SMS & Voice Recall', active: false },
-              { text: 'HIPAA Aligned', active: true },
-              { text: 'Post-Care Follow-Up', active: false }
-            ]
-          },
-          {
-            bgGrad: 'from-[#cce8de] via-[#bce0d3] to-[#d9f0e8]',
-            nodeLabel: 'Clinical Telemetry',
-            providers: ['Device Desk', 'Tier-1 Triage', '24/7 Pod'],
-            pills: [
-              { text: 'Device Onboarding', active: false },
-              { text: '< 18s Escalation SLA', active: true },
-              { text: 'Provider Helpdesk', active: false },
-              { text: 'Bilingual Care', active: true },
-              { text: 'Zero-Drop Routing', active: false }
-            ]
-          },
-          {
-            bgGrad: 'from-[#d5e3f7] via-[#c5d8f3] to-[#e1ecfb]',
-            nodeLabel: 'Omnichannel Router',
-            providers: ['Voice Queue', 'Live Chat', 'Retention'],
-            pills: [
-              { text: 'Surge Load Balancing', active: false },
-              { text: '+38% First-Contact Fix', active: true },
-              { text: 'Subscriber Save Desk', active: false },
-              { text: '99.2% Queue SLA', active: true },
-              { text: 'Social Escalation', active: false }
-            ]
-          },
-          {
-            bgGrad: 'from-[#e4dcf8] via-[#d5cbf3] to-[#ede8fc]',
-            nodeLabel: 'Enterprise GTM Engine',
-            providers: ['TAM Intel', 'SDR Pod', 'BANT Gate'],
-            pills: [
-              { text: 'Buying Committee Map', active: false },
-              { text: '100% BANT Verified', active: true },
-              { text: 'Multi-Thread Outbound', active: false },
-              { text: 'C-Suite Direct Dial', active: true },
-              { text: 'CRM Enrichment', active: false }
-            ]
-          },
-          {
-            bgGrad: 'from-[#d2ebd8] via-[#c1e3c9] to-[#e0f3e4]',
-            nodeLabel: 'Recurring Revenue Pod',
-            providers: ['Trial Desk', 'Expansion', 'CSAT Pod'],
-            pills: [
-              { text: 'Trial-to-Paid Nurture', active: false },
-              { text: '118% Net Retention', active: true },
-              { text: 'Churn Radar', active: false },
-              { text: 'Onboarding Playbook', active: true },
-              { text: 'Upsell Triggers', active: false }
-            ]
-          },
-          {
-            bgGrad: 'from-[#f2e2ce] via-[#ead4b9] to-[#f7ecde]',
-            nodeLabel: 'ERP Architecture Pod',
-            providers: ['Finance', 'Supply Chain', 'IT / CIO'],
-            pills: [
-              { text: 'Legacy Stack Audit', active: false },
-              { text: 'CFO & CIO Briefed', active: true },
-              { text: 'Multi-Module Discovery', active: false },
-              { text: 'Enterprise SQLs', active: true },
-              { text: 'RFP Qualification', active: false }
-            ]
-          }
-        ];
-      %>
-
-      <!-- 6-Card Clay-Style Feature-Promoting Grid (Matches media_1793381728107.png) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Mobile Phone: 3 Initial Cards + Show More Button (<768px) -->
+    <div id="industries-mobile-container" class="block md:hidden px-4 sm:px-6">
+      <div id="mobile-industries-list" class="flex flex-col gap-6">
         <% data.featuredIndustries.items.forEach(function(ind, idx) { 
-             const cfg = sectorFeatureConfigs[idx];
+             const cfg = getSectorCfg(ind, idx);
         %>
           <a
             href="<%= ind.href %>"
-            class="group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-secondary/45 transition-all duration-300 hover:-translate-y-1"
+            data-mobile-industry-card="<%= idx %>"
+            class="<%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-secondary/45 transition-all duration-300"
           >
             <div>
               <!-- Edge-to-Edge Flush Pastel Illustration with Gradual Multi-Stop Cosine Fade -->
@@ -347,17 +513,16 @@
                   <!-- Dotted Vertical Connector Line -->
                   <div class="h-3 sm:h-3.5 border-l-2 border-dashed border-[#0b120e]/30 my-0.5"></div>
 
-                  <!-- Central Circular Link Badge -->
-                  <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md border border-[#2563eb]/20 flex items-center justify-center text-[#2563eb] text-xs">
-                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  <!-- Central Circular Favicon Badge (Tailored Industry Icon) -->
+                  <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md border border-black/10 flex items-center justify-center text-[#0b120e] text-xs">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0b120e]" viewBox="0 0 24 24" fill="none">
+                      <%- cfg.iconSvg %>
                     </svg>
                   </div>
                 </div>
               </figure>
 
-              <!-- Card Title & Description (Positioned cleanly at the tail of the gradual fade) -->
+              <!-- Card Title & Description -->
               <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
                 <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-secondary transition-colors">
                   <%= ind.title %>
@@ -368,7 +533,7 @@
               </div>
             </div>
 
-            <!-- Sleek Explore Button Underneath (matching screenshot) -->
+            <!-- Sleek Explore Button Underneath -->
             <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
               <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-all duration-200">
                 <span><%= ind.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
@@ -382,15 +547,30 @@
         <% }); %>
       </div>
 
-      <div class="mt-12 text-center">
-        <a
-          href="<%= data.featuredIndustries.cta.href %>"
-          class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#0c1510] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 hover:scale-105 shadow-md"
-        >
-          <span><%= data.featuredIndustries.cta.text %></span>
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
+      <% if (data.featuredIndustries.items.length > 3) { %>
+        <div class="mt-8 text-center">
+          <button
+            type="button"
+            id="industries-toggle-btn"
+            aria-expanded="false"
+            class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-base-200 hover:bg-[#95eb4b] text-base-content hover:text-[#0b120e] border border-base-content/15 font-bold text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-sm active:scale-95"
+          >
+            <span id="industries-toggle-text">Show More Industries</span>
+            <span id="industries-toggle-icon" class="transition-transform duration-200 font-mono text-sm">↓</span>
+          </button>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Main All-Industries CTA -->
+    <div class="mt-12 text-center px-4">
+      <a
+        href="<%= data.featuredIndustries.cta.href %>"
+        class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#0c1510] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 hover:scale-105 shadow-md"
+      >
+        <span><%= data.featuredIndustries.cta.text %></span>
+        <span aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
 

@@ -823,7 +823,7 @@ export function getHomePageData(): HomePageData {
       description:
         indSec?.paragraphs[0] ||
         'Operational flows, outreach models, and customer journeys built around the realities of your vertical.',
-      items: allIndustries.slice(0, 6),
+      items: allIndustries,
       cta: indSec?.buttons[6] || { text: 'EXPLORE ALL INDUSTRIES', href: '/industries' },
     },
     qualitySla: getQualitySlaData(),
