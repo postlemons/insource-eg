@@ -127,6 +127,15 @@ export class CDPPage {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
+  public async screenshot(options: { clip?: { x: number; y: number; width: number; height: number; scale?: number } } = {}): Promise<Buffer> {
+    const params: Record<string, any> = { format: 'png', captureBeyondViewport: true };
+    if (options.clip) {
+      params.clip = { ...options.clip, scale: options.clip.scale || 1 };
+    }
+    const res = await this.send<{ data: string }>('Page.captureScreenshot', params);
+    return Buffer.from(res.data, 'base64');
+  }
+
   public close(): void {
     try {
       this.ws.close();

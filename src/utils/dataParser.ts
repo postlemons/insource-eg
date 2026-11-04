@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { SectorFeatureConfig, getSectorFeature } from './industryCards';
 
 export interface RawHeading {
   tag: string;
@@ -72,6 +73,7 @@ export interface IndustryCardItem {
   imageAlt: string;
   ctaText: string;
   wide: boolean;
+  feature?: SectorFeatureConfig;
 }
 
 export interface LeadGenStageItem {
@@ -545,6 +547,7 @@ export function getIndustriesHubData(): IndustriesHubData {
       imageAlt: img?.alt || h.text,
       ctaText: 'EXPLORE ↗',
       wide: idx === 0 || idx === 5 || idx === 10,
+      feature: getSectorFeature(slug, idx),
     };
   });
 

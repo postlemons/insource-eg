@@ -53,121 +53,31 @@
         </div>
       </div>
 
-      <%
-        const sectorFeatureConfigs = [
-          {
-            bgGrad: 'from-[#dcd7f8] to-[#e6e2fb]',
-            badge: 'PATIENT BOOKING & RETENTION',
-            nodeLabel: 'Patient & Clinic Ops',
-          },
-          {
-            bgGrad: 'from-[#cce8de] to-[#daf1e9]',
-            badge: 'CLINICAL DEVICE TELEMETRY',
-            nodeLabel: 'Clinical Telemetry',
-          },
-          {
-            bgGrad: 'from-[#d5e3f7] to-[#e3eefc]',
-            badge: 'OMNICHANNEL SURGE ROUTING',
-            nodeLabel: 'Omnichannel Router',
-          },
-          {
-            bgGrad: 'from-[#dcd7f8] to-[#e6e2fb]',
-            badge: 'QUALIFIED ENTERPRISE PIPELINE',
-            nodeLabel: 'Enterprise GTM Engine',
-          },
-          {
-            bgGrad: 'from-[#cce8de] to-[#daf1e9]',
-            badge: 'SAAS REVENUE ACCELERATION',
-            nodeLabel: 'Recurring Revenue Pod',
-          },
-          {
-            bgGrad: 'from-[#f2e2ce] to-[#f8eee0]',
-            badge: 'ENTERPRISE BUYER ACQUISITION',
-            nodeLabel: 'ERP Architecture Pod',
-          },
-          {
-            bgGrad: 'from-[#d5e3f7] to-[#e3eefc]',
-            badge: 'HIGH-GROWTH INFRASTRUCTURE',
-            nodeLabel: 'AI & Cloud GTM Pod',
-          },
-          {
-            bgGrad: 'from-[#dcd7f8] to-[#e6e2fb]',
-            badge: 'ZERO-TRUST GTM PIPELINE',
-            nodeLabel: 'CISO & SecOps Engine',
-          },
-          {
-            bgGrad: 'from-[#cce8de] to-[#daf1e9]',
-            badge: 'ADVISORY DEALS & RFPS',
-            nodeLabel: 'Advisory Pipeline Pod',
-          },
-          {
-            bgGrad: 'from-[#f2e2ce] to-[#f8eee0]',
-            badge: 'COMPLIANCE & KYC OPERATIONS',
-            nodeLabel: 'FinTech & KYC Ops',
-          },
-          {
-            bgGrad: 'from-[#d2ebd8] to-[#e2f4e6]',
-            badge: 'CONTROL TOWER & DISPATCH',
-            nodeLabel: 'Fleet & Dispatch Pod',
-          },
-          {
-            bgGrad: 'from-[#e4dcf8] to-[#efeafd]',
-            badge: 'DEDICATED SQUAD SCOPING',
-            nodeLabel: 'DevSquad & Product Pod',
-          }
-        ];
-      %>
-
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
         <% data.industries.forEach(function(ind, idx) {
-             const cfg = sectorFeatureConfigs[idx % sectorFeatureConfigs.length];
+             const cfg = ind.feature;
         %>
           <a
             href="<%= ind.href %>"
             class="group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-secondary/45 transition-all duration-300 hover:-translate-y-1"
           >
             <div>
-              <!-- Edge-to-Edge Flush Pastel Illustration with Gradual Multi-Stop Cosine Fade -->
-              <figure class="relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade">
-                <div class="w-full h-full bg-gradient-to-b <%= cfg.bgGrad %> px-4 pt-4 pb-10 flex flex-col items-center">
-                  <!-- Top Row: Badge + Arrow Button -->
-                  <div class="w-full flex items-center justify-between">
-                    <span class="px-2.5 py-1 rounded-full bg-black/10 text-[#0b120e] font-mono text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-wider tabular-nums">
-                      <%= cfg.badge %>
-                    </span>
-                    <span class="card-arrow w-7 h-7 rounded-full bg-white/90 text-[#0b120e] flex items-center justify-center text-xs font-bold shadow-xs group-hover:bg-[#0b120e] group-hover:text-[#95eb4b] transition-colors">
-                      ↗
-                    </span>
-                  </div>
-
-                  <!-- Electric Lime Pill Node -->
-                  <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#95eb4b] text-[#0b120e] shadow-md border border-black/10 mt-3.5 sm:mt-4">
-                    <span class="w-5 h-5 rounded-full bg-[#3f5714] text-[#95eb4b] flex items-center justify-center text-[10px] font-extrabold">
-                      ✦
-                    </span>
-                    <span class="text-xs font-extrabold tracking-tight text-[#0b120e]">
-                      <%= cfg.nodeLabel %>
-                    </span>
-                  </div>
-
-                  <!-- Dotted Vertical Connector Line -->
-                  <div class="h-3 sm:h-3.5 border-l-2 border-dashed border-[#0b120e]/30 my-0.5"></div>
-
-                  <!-- Central Circular Link Badge -->
-                  <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white shadow-md border border-[#2563eb]/20 flex items-center justify-center text-[#2563eb] text-xs">
-                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                    </svg>
-                  </div>
-                </div>
-              </figure>
+              <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
 
               <!-- Card Title & Description (Positioned cleanly at the tail of the gradual fade) -->
               <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
-                <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-secondary transition-colors">
-                  <%= ind.title %>
-                </h3>
+                <div class="flex items-start gap-3">
+                  <% if (cfg && cfg.iconSvg) { %>
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
+                      <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
+                        <%- cfg.iconSvg %>
+                      </svg>
+                    </div>
+                  <% } %>
+                  <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-secondary transition-colors">
+                    <%= ind.title %>
+                  </h3>
+                </div>
                 <p class="mt-2.5 text-xs sm:text-sm text-base-content/70 leading-relaxed">
                   <%= ind.description %>
                 </p>
