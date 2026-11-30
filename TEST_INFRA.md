@@ -2,134 +2,95 @@
 
 ## 1. Overview & Architecture
 
-The Insource marketing site end-to-end (E2E) testing suite provides comprehensive, automated verification of all user requirements, acceptance criteria, layout guardrails, and accessibility standards specified in `ORIGINAL_REQUEST.md` and `PROJECT.md`.
-
-The harness operates directly on top of the live Node.js/Express development server (`http://localhost:3000`) and drives a headless Chromium instance using the native Chrome DevTools Protocol (CDP) over WebSockets.
+The Insource B2B marketing platform end-to-end (E2E) testing suite provides deterministic, zero-bloat verification across all 11 functional, bilingual, motion, CMS, webhook, analytics, and accessibility tiers defined in `ORIGINAL_REQUEST.md` and `PROJECT.md`.
 
 ### Core Architectural Principles
-1. **Zero External Test Framework Bloat**: No heavy external test runner dependencies (e.g. Jest, Cypress, Playwright CLI) are required in `package.json`. The suite runs natively in Node.js v26 using `tsx`, built-in WebSockets, and the local Chrome for Testing binary located at `/home/postlemons/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`.
-2. **Deterministic CDP Device & Media Emulation**: Viewports (1440px, 1024px, 768px, 375px) and media preferences (`prefers-reduced-motion: reduce`) are emulated deterministically via CDP commands (`Emulation.setDeviceMetricsOverride` and `Emulation.setEmulatedMedia`), testing real browser rendering, layout calculations, and CSS keyframe animations.
-3. **Four-Tier Modular Architecture**: Tests are categorized into 4 tiers, runnable as a full suite or selectively via CLI flags.
+
+1. **Managed Isolated Server Mode (Default)**:
+   - `scripts/run-e2e-tests.ts` runs `npm run build`, allocates an ephemeral loopback port on `127.0.0.1`, creates temporary `DATA_DIR` (SQLite `insource.sqlite`) and `UPLOADS_DIR` directories under `os.tmpdir()`, and spawns an isolated `node dist/server.js` child process.
+   - It exposes `restartServer()` and `resetData()` on `SuiteContext` so Tiers 6 and 9 deterministically verify real SQLite and `/uploads/*` persistence across full server restarts without touching any external dev server running on port `3000`.
+   - All child processes and temporary directories are cleaned up in a guaranteed `finally` block.
+2. **External Server Mode (`--external` or `BASE_URL=...`)**:
+   - Non-restart tiers (`1`–`5`, `7`, `8`, `10`, `11`) can optionally run against an already-running server via `--external` or `BASE_URL=http://localhost:3000`. Requesting restart-dependent tiers (`6` or `9`) in external mode fails fast with an explicit message.
+3. **Strict Loopback Network Isolation (Requirement R5)**:
+   - Tier 10 binds a local Node `http.createServer` strictly to `127.0.0.1:0` (`http://127.0.0.1:<port>/hook`) to test automated lead webhook delivery, HTTP `500` failure surfacing, and manual retry—never sending test traffic to external third-party URLs.
+   - All motion libraries (`anime.min.js`, `gsap.min.js`, `ScrollTrigger.min.js`, `lenis.min.js`) and Arabic webfonts (`.woff2`) are served locally from `public/`.
+   - Tier 11 verifies optional Umami and GA4 `<script>` tag injection onto public pages (and exclusion from `/admin`) via raw HTML inspection (`HttpClient`) without firing outbound Chromium requests to third-party analytics domains.
+4. **Native CDP v2 & Cookie-Jar `HttpClient`**:
+   - `tests/e2e/cdp.ts` drives headless Chromium over native WebSockets, enabling `Runtime`, `Log`, `Page`, `Network`, and `DOM` to capture uncaught runtime exceptions, `console.error`, failed network requests, and same-origin `5xx`/asset `404` responses alongside form/file helpers (`waitForLoad`, `waitForSelector`, `fill`, `select`, `uploadFile`, `clearSession`).
+   - `tests/e2e/httpClient.ts` provides a zero-dependency `node:http`/`node:https` client with cookie jar, non-redirecting `302` inspection, JSON helpers, and `multipart/form-data` upload support.
 
 ---
 
-## 2. Test Suite Execution & CLI Commands
+## 2. Admin Environment Setup & Credentials
 
-### Run Full E2E Test Suite (All Tiers 1–4)
+- **Default Development Credentials** (configurable via `.env` or environment variables):
+  - `ADMIN_USERNAME=admin`
+  - `ADMIN_PASSWORD=insource-admin-2026` (or `ADMIN_PASSWORD_HASH` scrypt hash)
+  - `SESSION_SECRET=<32+ byte secret>` (auto-generated into `<DATA_DIR>/.session-secret` in dev if omitted)
+  - `DATA_DIR=./data` (SQLite `insource.sqlite`)
+  - `UPLOADS_DIR=./public/uploads`
+
+---
+
+## 3. Test Suite Execution & CLI Commands
+
+### Run Full E2E Test Suite (All Tiers 1–11, Managed Isolated Server)
 ```bash
+npm run test:e2e
+# or directly:
 npx tsx scripts/run-e2e-tests.ts
 ```
 
-### Run Specific Tiers
+### Run Specific Tiers or Verbose Mode
 ```bash
-# Run Tier 1 only (Build, Routes, Assets)
-npx tsx scripts/run-e2e-tests.ts --tier=1
+# Run specific tier(s)
+npx tsx scripts/run-e2e-tests.ts --tier=6,7,8,9,10,11
 
-# Run Tier 2 only (Four Pillars Showcase)
-npx tsx scripts/run-e2e-tests.ts --tier=2
-
-# Run Tier 3 only (Industries Section & SVGs)
-npx tsx scripts/run-e2e-tests.ts --tier=3
-
-# Run Tier 4 only (Horizontal Overflow & Reduced Motion)
-npx tsx scripts/run-e2e-tests.ts --tier=4
-
-# Run multiple tiers (e.g., Tiers 1 and 2)
-npx tsx scripts/run-e2e-tests.ts --tier=1,2
-```
-
-### Verbose Mode
-```bash
+# Verbose details per test case
 npx tsx scripts/run-e2e-tests.ts --verbose
+
+# Run non-restart tiers against an external server
+npx tsx scripts/run-e2e-tests.ts --external --tier=1,2,3,4,5
 ```
 
 ---
 
-## 3. Four-Tier Coverage Breakdown
+## 4. Eleven-Tier Coverage Breakdown
 
-### Tier 1: Infrastructure, Build & Route Integrity
-- **Build Verification**: Executes `npm run build` (`tailwindcss` + `tsc`) and asserts exit code `0`.
-- **Route Validation (28 Routes)**: Sends HTTP requests to all 28 registered routes:
-  - 7 Hub routes: `/`, `/services`, `/industries`, `/lead-gen`, `/pricing`, `/implementation`, `/contact`
-  - 9 Service detail routes: `/services/digital-cx`, `/services/customer-care`, `/services/sales-growth`, `/services/strategy-tech`, `/services/technical-support`, `/services/digital-sales`, `/services/back-office-bpo`, `/services/social-media-brand-care`, `/services/business-strategy-analytics`
-  - 12 Industry detail routes: `/industries/healthcare-medical-aesthetics`, `/industries/medtech-digital-health`, `/industries/telecom-contact-centers`, `/industries/b2b-tech-software`, `/industries/saas`, `/industries/erp-systems`, `/industries/ai-cloud-services`, `/industries/cybersecurity-agencies`, `/industries/it-consulting`, `/industries/fintech`, `/industries/logistics-technology`, `/industries/software-development`
-- **SEO & Metadata**: Asserts `rel="canonical"`, JSON-LD `application/ld+json`, `og:image`, and `/logo-small.png` are present on all 28 routes, with 0 unsanitized `/_next/image` paths.
-- **Asset Integrity**: Asserts HTTP 200 on all 14 official `.webp` photos, brand icons, favicons, manifests, fonts, compiled CSS (`/css/style.css`), and animations script (`/js/animations.js`).
-- **Cache Busting**: Asserts cache-busting `?v=N` query strings on CSS and JS `<link>`/`<script>` tags.
-
-### Tier 2: Four Pillars Showcase Shelf & Mobile (R1, R2, R5)
-- **3-Panel Shelf Layout (≥768px, 1440px & 1024px)**:
-  - Center active slide `#pillars-drawer-track` flanked by left shelf `#pillars-shelf-prev` and right shelf `#pillars-shelf-next`.
-  - Visual geometry: Left shelf panel has rounded inner edge (`rounded-r-[28px]`) and flush square outer edge (`rounded-l-none`); right shelf panel has rounded inner edge (`rounded-l-[28px]`) and flush square outer edge (`rounded-r-none`).
-- **Side Shelf Interaction**:
-  - Clicking right shelf advances to next slide; clicking left shelf returns to previous slide.
-- **Progress Bar Indicator (≥768px)**:
-  - Presence of `#pillars-progress-bar`.
-  - Visible on desktop (`display !== 'none'`) and animates width over time.
-- **Prev/Next Manual Buttons & Wrapping**:
-  - Buttons `#pillars-btn-prev` and `#pillars-btn-next` have valid, accessible `aria-label`s.
-  - Circular wrap from slide 01 to 04 on Prev click, and from 04 to 01 on Next click.
-  - `#pillars-slide-counter` and dots stay synchronized during all transitions.
-- **Hover Pausing**:
-  - Hovering over `#pillars-auto-drawer` pauses auto-advance; mouseleave resumes.
-- **Phone Layout Integrity (<768px, 375px)**:
-  - Peeking side shelves and navigation buttons are hidden on mobile (`checkVisibility() === false`).
-  - Single photo with vertical fade mask, 2-column stats, dots, and counter intact.
-  - No horizontal page overflow at 375px.
-
-### Tier 3: Industries Section & Distinct SVGs (R3, R4, R5)
-- **Distinct Sector SVGs & Accent Adherence (R3)**:
-  - Zero legacy blue chain-link SVGs (`M10 13a5...`) remain in the markup.
-  - Zero `#2563eb` or unauthorized accent colors remain.
-  - Industry cards feature distinct, sector-relevant SVGs (medical cross for healthcare, signal tower for telecom, cloud for SaaS, cargo truck for logistics, etc.).
-  - `#95eb4b` is strictly the only accent color.
-- **Desktop Continuous Marquee Strip (≥768px, 1440px) (R4)**:
-  - Short heading above the strip (`eyebrow` + `headline`).
-  - Strip container (`#industries-marquee-container`) has `overflow-hidden`.
-  - Strip track (`.industries-marquee-track`) animates with continuous CSS marquee loop.
-  - Sequence is duplicated (e.g. 2 x 12 cards) for seamless gapless looping.
-  - Hovering pauses marquee animation (`animation-play-state: paused`).
-- **Phone 3 + "Show More" Toggle (<768px, 375px) (R4)**:
-  - Exactly 3 cards visible initially on phone.
-  - Toggle button `#industries-toggle-btn` with `aria-expanded="false"`.
-  - Clicking toggle expands remaining cards (`aria-expanded="true"`), button updates to "Show less" (or hides).
-  - Clicking again collapses back to 3 cards.
-
-### Tier 4: Cross-Cutting, Viewport Overflow & Accessibility (R5)
-- **Horizontal Page Overflow Verification**:
-  - Evaluates `document.documentElement.scrollWidth <= window.innerWidth` across 8 viewport/theme configurations:
-    1. 1440px Desktop, theme `insource-dark`
-    2. 1440px Desktop, theme `winter`
-    3. 1024px Tablet, theme `insource-dark`
-    4. 1024px Tablet, theme `winter`
-    5. 768px Tablet, theme `insource-dark`
-    6. 768px Tablet, theme `winter`
-    7. 375px Mobile, theme `insource-dark`
-    8. 375px Mobile, theme `winter`
-- **Reduced-Motion Compliance (`prefers-reduced-motion: reduce`)**:
-  - Emulates `prefers-reduced-motion: reduce` in Chromium.
-  - Asserts pillar slider does NOT auto-advance (slider remains on slide 01 past 4.5s interval).
-  - Asserts continuous marquee strip animation is disabled or halted.
-- **Theme Switcher & Token Contrast**:
-  - Toggles `document.documentElement.setAttribute('data-theme', ...)` between `insource-dark` and `winter`.
-  - Asserts body background transitions from dark forest (`#0b110e`) to light alabaster (`#fbfcfb`).
-  - Confirms high-contrast typography and sole brand accent `#95eb4b`.
+- **Tier 1 (`tier1-routes.ts`)**: `npm run build` verification, HTTP `200` across all 26 extracted public routes, canonical/JSON-LD/`og:image` checks, and static/image/font asset integrity.
+- **Tier 2 (`tier2-pillars.ts`)**: Four Pillars dual-image staggered showcase, interactive tabs, progress bar animation, hover pause, and `375px` mobile responsiveness.
+- **Tier 3 (`tier3-industries.ts`)**: Distinct sector SVGs, `#95eb4b` sole accent discipline, desktop marquee pause-on-hover, and `375px` mobile 3-card + "Show more" toggle.
+- **Tier 4 (`tier4-overflow-reduced-motion.ts`)**: 8-state EN viewport × theme overflow checks, `prefers-reduced-motion: reduce` auto-advance halt, and `insource-dark` ↔ `winter` token switching.
+- **Tier 5 (`tier5-lead-gen-workflow.ts`)**: 7-stage Lead-Gen sticky scroll-stacking, pastel luminance `> 0.65`, navbar clearance, 8-state overflow, and reduced-motion `transform: none`.
+- **Tier 6 (`tier6-blog.ts`)**: `/blog`, `/ar/blog`, and all 4 seeded `/blog/:slug` & `/ar/blog/:slug` articles (`BlogPosting` JSON-LD, category/search filter, dual themes, zero overflow), creating & publishing a bilingual post via `/admin`, `restartServer()` persistence verification, and draft/unpublish 404 gating.
+- **Tier 7 (`tier7-bilingual-rtl.ts`)**: Desktop (`#insource-lang-toggle`) & mobile (`#insource-lang-toggle-mobile`) EN ↔ AR switching, open-redirect guard (`/lang/ar?redirect=//evil...`), Arabic RTL navigation/headings/pricing/contact form labels & placeholders, `hreflang`/`og:locale`/`/sitemap.xml`, and the **16-state overflow matrix** (`375/768/1024/1440` × `en/ar` × `insource-dark/winter`).
+- **Tier 8 (`tier8-motion-graphics.ts`)**: Local vendored motion stack (`0` errors, `0` external CDNs), `1440px` GPU choreography across Hero, Metrics Staircase, Four Pillars, SLA S-curve + `scaleY` spine, Roadmap `scaleX`, Company Stack, and Blog `#blog-reading-progress` (`scaleX` + RTL origin), `375px` mobile coarse-pointer guardrails (no `Lenis`, no `blur()`), and `prefers-reduced-motion: reduce` visibility.
+- **Tier 9 (`tier9-admin-cms.ts`)**: Unauthenticated `302`/`401` and CSRF `403` enforcement, invalid/valid `#admin-login-form` flows, editing EN & AR `home.hero` copy + valid PNG upload (`#admin-media-file-input`) + `homeHeroImage` assignment, public `/` & `/ar` verification, `restartServer()` persistence, and clean override reset.
+- **Tier 10 (`tier10-contact-webhook.ts`)**: Local `127.0.0.1:0` mock HTTP webhook server, `/contact` (EN) & `/ar/contact` (AR) browser submissions, `/admin` Inbox locale/timestamp/status/`Synced` verification, `Replied`/`Archived` status persistence, status & Arabic search filters, UTF-8 BOM CSV export, and mock HTTP `500` `Failed` surfacing + manual `[data-lead-retry-btn]` recovery.
+- **Tier 11 (`tier11-analytics.ts`)**: Real EN/AR pageview + `/contact` conversion delta verification in `#admin-tab-analytics` (total views, EN/AR split %, top pages, conversions), optional Umami & GA4 tag injection on public HTML (and exclusion from `/admin`), and clean tag removal when cleared.
 
 ---
 
-## 4. Test Harness Directory Layout
+## 5. Directory Layout
 
 ```
 tests/e2e/
-├── cdp.ts                            # Headless Chromium & Chrome DevTools Protocol client
-├── types.ts                          # Test result interfaces & suite types
-├── tier1-routes.ts                   # Tier 1 tests (Build, 28 Routes, SEO & Assets)
-├── tier2-pillars.ts                  # Tier 2 tests (Four Pillars Shelf & Phone)
-├── tier3-industries.ts               # Tier 3 tests (Industries SVGs & Continuous Strip)
-└── tier4-overflow-reduced-motion.ts  # Tier 4 tests (Overflow, Reduced Motion & Themes)
+├── cdp.ts                            # Headless Chromium CDP v2 client & error/form/upload helpers
+├── httpClient.ts                     # Zero-dep HTTP client (cookie jar, 302 inspection, multipart)
+├── types.ts                          # SuiteContext, CapturedBrowserError & result types
+├── tier1-routes.ts                   # Tier 1: Build, 26 Extracted Routes, SEO & Assets
+├── tier2-pillars.ts                  # Tier 2: Four Pillars Showcase
+├── tier3-industries.ts               # Tier 3: Industries SVGs & Marquee/Mobile Toggle
+├── tier4-overflow-reduced-motion.ts  # Tier 4: EN Overflow, Reduced Motion & Themes
+├── tier5-lead-gen-workflow.ts        # Tier 5: 7-Stage Lead Gen Sticky Scroll-Stacking
+├── tier6-blog.ts                     # Tier 6: Bilingual Blog & Restart Persistence
+├── tier7-bilingual-rtl.ts            # Tier 7: EN/AR RTL Switching & 16-State Overflow Matrix
+├── tier8-motion-graphics.ts          # Tier 8: GPU Motion Choreography & Mobile/Reduced Motion
+├── tier9-admin-cms.ts                # Tier 9: Protected /admin CMS, Media Upload & Restart Persistence
+├── tier10-contact-webhook.ts         # Tier 10: Contact Inbox, CSV Export & Local Mock Webhook Sync
+└── tier11-analytics.ts               # Tier 11: Built-In Analytics & Umami/GA4 Tag Injection
 
 scripts/
-├── run-e2e-tests.ts                  # Clean CLI runner for all tiers with report output
-├── verify-routes.ts                  # Route verification utility
-└── fetch-images.ts                   # Image fetch helper
+└── run-e2e-tests.ts                  # Managed isolated server & 11-tier E2E CLI runner
 ```

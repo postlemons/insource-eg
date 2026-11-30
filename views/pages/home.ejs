@@ -1,8 +1,25 @@
 <%- include('../partials/head') %>
 <%- include('../partials/navbar') %>
 
+<%
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
+  const rtlActive = currentLocale === 'ar';
+  const showcasePillars = ui.pillars.items;
+  const dateFormatter = new Intl.DateTimeFormat(rtlActive ? 'ar-EG' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+  function formatPostDate(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    return Number.isNaN(d.getTime()) ? '' : dateFormatter.format(d);
+  }
+%>
+
 <main id="main-content" class="flex-grow">
-  <!-- 01 // FULL-SCREEN SEAMLESS HERO STAGE (Edge-to-Edge, Borderless, One with Background) -->
+  <!-- 01 // FULL-SCREEN SEAMLESS HERO STAGE -->
   <section class="relative w-full min-h-[100dvh] -mt-[68px] sm:-mt-[74px] pt-[68px] sm:pt-[74px] overflow-hidden flex flex-col justify-between bg-base-100">
     <!-- Full-Bleed Background Hero Image Merging Seamlessly into Page Background -->
     <div class="absolute inset-0 z-0 pointer-events-none select-none">
@@ -26,19 +43,19 @@
         <%= data.hero.eyebrow %>
       </span>
 
-      <h1 class="hero-h1 font-display text-[2.55rem] sm:text-6xl md:text-7xl lg:text-[5.25rem] font-extrabold uppercase tracking-[-0.02em] leading-[0.95] text-white max-w-4xl">
+      <h1 class="hero-h1 font-display text-[2.55rem] sm:text-6xl md:text-7xl lg:text-[5.25rem] font-extrabold uppercase tracking-[-0.02em] leading-[0.95] text-white max-w-5xl">
         <%= data.hero.headline %>
       </h1>
 
-      <p class="hero-desc mt-6 font-serif italic text-base sm:text-xl md:text-[22px] text-white/85 max-w-2xl leading-[1.55] font-normal">
+      <p class="hero-desc mt-6 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-xl md:text-[22px] text-white/85 max-w-4xl leading-[1.55] font-normal">
         <%= data.hero.description %>
       </p>
 
-      <!-- Dual CTAs (Framed Lime Button + Underlined Pricing Link) -->
-      <div class="hero-ctas mt-9 flex flex-col sm:flex-col items-center justify-center gap-5 sm:gap-7 w-full sm:w-auto">
+      <!-- Dual CTAs -->
+      <div class="hero-ctas mt-9 flex flex-col items-center justify-center gap-5 sm:gap-7 w-full sm:w-auto">
         <a
           href="<%= data.hero.primaryCta.href %>"
-          class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-xl sm:rounded-full border border-[#95eb4b]/60 bg-primary/70 backdrop-blur-md text-white font-bold text-xs sm:text-sm uppercase tracking-wider hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] transition-all duration-200 hover:scale-[1.02]"
+          class="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-primary text-primary-content font-bold text-xs sm:text-sm uppercase tracking-wider hover:opacity-90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-[transform,opacity,box-shadow] cursor-pointer"
         >
           <span><%= data.hero.primaryCta.text %></span>
         </a>
@@ -52,139 +69,71 @@
       </div>
     </div>
 
-    <!-- Bottom Animated Mouse Scroll Indicator (Theme-Adaptive for Light & Dark Modes) -->
+    <!-- Bottom Animated Mouse Scroll Indicator -->
     <a
       href="#trust-metrics-bar"
       id="hero-scroll-indicator"
-      aria-label="Scroll down to explore"
-      class="relative z-10 pb-8 sm:pb-10 flex flex-col items-center justify-center gap-2 text-base-content dark:text-white/85 transition-all duration-300 ease-out opacity-100 translate-y-0 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded-xl"
+      aria-label="<%= ui.hero.scrollAria %>"
+      class="relative z-10 pb-8 sm:pb-10 flex flex-col items-center justify-center gap-2 text-base-content dark:text-white/85 transition-[opacity,transform] duration-300 ease-out opacity-100 translate-y-0 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
     >
       <div class="w-6 h-10 rounded-full border-2 border-[#0b120e]/85 dark:border-[#95eb4b] bg-[#95eb4b]/20 dark:bg-black/25 backdrop-blur-xs flex items-start justify-center p-1.5 shadow-xs group-hover:scale-105 transition-transform">
         <span class="w-1 h-2 rounded-full bg-[#0b120e] dark:bg-[#95eb4b] scroll-wheel-dot"></span>
       </div>
-      <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#0b120e] dark:text-[#95eb4b] group-hover:tracking-[0.25em] transition-all">EXPLORE</span>
+      <span class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#0b120e] dark:text-[#95eb4b] transition-colors"><%= ui.hero.scrollLabel %></span>
     </a>
   </section>
 
-  <!-- 02 // FLOATING ROUNDED TRUST & METRICS BAR -->
-  <section id="trust-metrics-bar" class="relative z-10 px-3 sm:px-6 mt-2 sm:mt-4">
-    <div class="max-w-[1380px] mx-auto rounded-[22px] sm:rounded-[28px] bg-base-200/90 border border-base-content/10 overflow-hidden shadow-sm reveal-fade-up">
-      <div class="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-base-content/10">
-        <% data.metrics.forEach(function(metric) { %>
-          <div class="p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
-            <strong
-              class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-none text-base-content tabular-nums stat-counter"
-              data-target="<%= metric.value %>"
-              data-suffix="<%= metric.suffix %>"
-            >
-              <%= metric.rawValue %>
-            </strong>
-            <span class="mt-2.5 text-xs sm:text-sm font-semibold uppercase tracking-wider text-base-content/70 leading-snug">
-              <%= metric.label %>
-            </span>
-          </div>
-        <% }); %>
-      </div>
+  <!-- 02 // FLOATING ROUNDED TRUST & METRICS BAR (SCROLL-DRIVEN ASCENDING STAIRCASE) -->
+  <section id="trust-metrics-bar" class="relative z-10 px-3 sm:px-6 mt-4 sm:mt-6 mb-8 sm:mb-12">
+    <div class="max-w-[1380px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 trust-metrics-grid reveal-fade-up">
+      <% data.metrics.forEach(function(metric, idx) { %>
+        <div
+          class="metric-card metric-card-<%= idx %> rounded-[20px] sm:rounded-[26px] bg-base-200/90 border border-base-content/10 p-5 sm:p-7 lg:p-8 flex flex-col justify-between shadow-xs transition-colors"
+        >
+          <strong
+            dir="ltr"
+            class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-none text-base-content tabular-nums stat-counter"
+            data-target="<%= metric.value %>"
+            data-suffix="<%= metric.suffix %>"
+          >
+            <%= metric.rawValue %>
+          </strong>
+          <span class="mt-3 text-xs sm:text-sm font-semibold uppercase tracking-wider text-base-content/75 leading-snug">
+            <%= metric.label %>
+          </span>
+        </div>
+      <% }); %>
     </div>
   </section>
 
-  <!-- 03 // FOUR PILLARS OF OPERATIONAL SCALE (DUAL-IMAGE STAGGERED SHOWCASE + AUTO-ADVANCING INTERACTIVE TAB LIST) -->
-  <section id="pillars-auto-drawer" class="relative py-16 sm:py-20 lg:py-28 cv-auto w-full overflow-hidden bg-base-100 dark:bg-[#0a0a0c] text-base-content border-y border-base-content/10 transition-colors duration-300">
+  <!-- 03 // FOUR PILLARS OF OPERATIONAL SCALE -->
+  <section id="pillars-auto-drawer" class="relative py-16 sm:py-20 lg:py-28 cv-auto w-full overflow-hidden bg-base-100 dark:bg-[#0b110e] text-base-content border-b border-base-content/10 transition-colors duration-300">
     <!-- Subtle top radial spotlight -->
-    <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[650px] sm:w-[850px] h-[320px] bg-secondary/15 dark:bg-[#95eb4b]/10 blur-[130px] rounded-full" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[650px] sm:w-[850px] h-[320px] bg-[#95eb4b]/15 dark:bg-[#95eb4b]/10 blur-[130px] rounded-full" aria-hidden="true"></div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      
       <!-- Section Centered Heading -->
       <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
-        <span class="inline-block font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-secondary mb-3">
-          SERVICES
+        <span class="inline-block font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#233927] dark:text-[#95eb4b] mb-3">
+          <%= ui.pillars.eyebrow %>
         </span>
-        <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-base-content leading-[1.05]">
-          Built for Operational Scale
+        <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-base-content leading-[1.05] text-balance">
+          <%= ui.pillars.headline %>
         </h2>
-        <p class="mt-4 font-serif italic text-base sm:text-lg text-base-content/75 max-w-2xl mx-auto leading-relaxed">
-          From high-velocity frontline customer care to outbound SDR pipeline acceleration, deploy modular operations engineered to compound growth.
+        <p class="mt-4 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-lg text-base-content/75 max-w-2xl mx-auto leading-relaxed">
+          <%= ui.pillars.description %>
         </p>
       </div>
 
-      <%
-        const showcasePillars = [
-          {
-            number: '01',
-            title: 'Digital CX',
-            badge: 'Sub-25s SLA',
-            description: 'Omnichannel customer engagement across chat, email, and social care with sub-25s SLAs and 99.4% resolution rates.',
-            statVal: '< 25s',
-            statLabel: 'First Response SLA',
-            statVal2: '99.4%',
-            statLabel2: 'Omnichannel Resolution',
-            href: '/services/digital-cx',
-            leftImg: '/images/showcase-digital-cx-left.webp',
-            leftAlt: 'Digital Experience Design and Operations',
-            rightImg: '/images/showcase-digital-cx-right.webp',
-            rightAlt: 'Digital CX Team Collaboration'
-          },
-          {
-            number: '02',
-            title: 'Customer Care',
-            badge: '94.8% CSAT',
-            description: '24/7 empathetic, multi-lingual frontline support maintaining 94.8%+ CSAT benchmarks across enterprise accounts.',
-            statVal: '94.8%',
-            statLabel: 'CSAT Benchmark',
-            statVal2: '24/7',
-            statLabel2: 'Multilingual Coverage',
-            href: '/services/customer-care',
-            leftImg: '/images/showcase-customer-care-left.webp',
-            leftAlt: 'Customer Care Support Specialist',
-            rightImg: '/images/showcase-customer-care-right.webp',
-            rightAlt: 'Customer Care Experience Counter'
-          },
-          {
-            number: '03',
-            title: 'Sales & Growth',
-            badge: '100% BANT Vetted',
-            description: 'Outbound SDR pods and pipeline acceleration delivering verified, budget-holding decision-maker conversations.',
-            statVal: '100%',
-            statLabel: 'BANT Vetted Meetings',
-            statVal2: '3.4x',
-            statLabel2: 'Pipeline Velocity',
-            href: '/services/sales-growth',
-            leftImg: '/images/showcase-sales-growth-left.webp',
-            leftAlt: 'Sales Pipeline and Revenue Growth Analytics',
-            rightImg: '/images/showcase-sales-growth-right.webp',
-            rightAlt: 'High-Growth Sales and Revenue Strategy Team'
-          },
-          {
-            number: '04',
-            title: 'Strategy & Tech',
-            badge: '14-Day Deployment',
-            description: 'Turnkey CRM configuration, intelligent omnichannel routing, and continuous QA governance deployed in 14 days.',
-            statVal: '14 Days',
-            statLabel: 'Pod Deployment',
-            statVal2: '99.8%',
-            statLabel2: 'Data & Audit Accuracy',
-            href: '/services/strategy-tech',
-            leftImg: '/images/showcase-strategy-tech-left.webp',
-            leftAlt: 'Strategy and Technology Infrastructure',
-            rightImg: '/images/showcase-strategy-tech-right.webp',
-            rightAlt: 'Systems Architecture and Software Engineering'
-          }
-        ];
-      %>
-
-      <!-- Two-Column Responsive Grid: Left Staggered Showcase (7 cols) + Right Interactive Tab List (5 cols) -->
+      <!-- Two-Column Responsive Grid: Dual-Image Staggered Showcase (7 cols) + Interactive Tab List (5 cols) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-center reveal-fade-up">
-        
-        <!-- Left Column (7 cols): Staggered Dual-Image Showcase -->
+        <!-- Start Column (7 cols): Staggered Dual-Image Showcase -->
         <div class="lg:col-span-7 grid grid-cols-2 gap-3.5 sm:gap-6 items-start">
-          
-          <!-- Card 1 (Higher, Left Frame) - Clean, sleek editorial photo with no dark gradient overlay -->
+          <!-- Card 1 (Higher Frame) -->
           <div
             id="left-card-frame"
-            class="relative aspect-[4/5] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-base-300 dark:bg-zinc-900 border border-base-content/10 dark:border-white/10 shadow-2xl transition-all duration-300"
+            class="relative aspect-[4/5] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-base-300 dark:bg-zinc-900 border border-base-content/10 dark:border-white/10 shadow-2xl transition-colors duration-300"
           >
-            <!-- Preloaded / Stacked Left Images for zero flicker crossfade -->
             <% showcasePillars.forEach(function(step, idx) { %>
               <img
                 src="<%= step.leftImg %>"
@@ -194,17 +143,16 @@
                 loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
                 decoding="async"
                 data-index="<%= idx %>"
-                class="showcase-img-left absolute inset-0 w-full h-full object-cover transition-all duration-500 ease-out <%= idx === 0 ? 'opacity-100 scale-100 z-10 pointer-events-auto' : 'opacity-0 scale-105 z-0 pointer-events-none' %>"
+                class="showcase-img-left absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-500 ease-out <%= idx === 0 ? 'opacity-100 scale-100 z-10 pointer-events-auto' : 'opacity-0 scale-105 z-0 pointer-events-none' %>"
               />
             <% }); %>
           </div>
 
-          <!-- Card 2 (Staggered Lower, Right Frame) - Clean, sleek editorial photo with no dark gradient overlay -->
+          <!-- Card 2 (Staggered Lower Frame - preserves mt-6 sm:mt-12 for Tier 2 stagger check) -->
           <div
             id="right-card-frame"
-            class="relative aspect-[4/5] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-base-300 dark:bg-zinc-900 border border-base-content/10 dark:border-white/10 shadow-2xl mt-6 sm:mt-12 transition-all duration-300"
+            class="relative aspect-[4/5] w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-base-300 dark:bg-zinc-900 border border-base-content/10 dark:border-white/10 shadow-2xl mt-6 sm:mt-12 transition-colors duration-300"
           >
-            <!-- Preloaded / Stacked Right Images -->
             <% showcasePillars.forEach(function(step, idx) { %>
               <img
                 src="<%= step.rightImg %>"
@@ -214,49 +162,48 @@
                 loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
                 decoding="async"
                 data-index="<%= idx %>"
-                class="showcase-img-right absolute inset-0 w-full h-full object-cover transition-all duration-500 ease-out <%= idx === 0 ? 'opacity-100 scale-100 z-10 pointer-events-auto' : 'opacity-0 scale-105 z-0 pointer-events-none' %>"
+                class="showcase-img-right absolute inset-0 w-full h-full object-cover transition-[opacity,transform] duration-500 ease-out <%= idx === 0 ? 'opacity-100 scale-100 z-10 pointer-events-auto' : 'opacity-0 scale-105 z-0 pointer-events-none' %>"
               />
             <% }); %>
           </div>
-
         </div>
 
-        <!-- Right Column (5 cols): Interactive Step List & CTAs -->
+        <!-- End Column (5 cols): Interactive Step List & CTAs -->
         <div class="lg:col-span-5 flex flex-col justify-center">
-          
           <!-- Header Bar with Navigation Controls & Circular Counter -->
           <div class="flex items-center justify-between pb-3.5 mb-2 border-b border-base-content/15">
-            <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-base-content/60">
-              OPERATIONAL PODS
+            <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-base-content/65">
+              <%= ui.pillars.drawerLabel %>
             </span>
 
             <div class="flex items-center gap-3">
               <span
                 id="pillars-slide-counter"
-                class="font-mono text-xs font-bold uppercase tracking-widest text-secondary tabular-nums"
+                dir="ltr"
+                class="font-mono text-xs font-bold uppercase tracking-widest text-[#233927] dark:text-[#95eb4b] tabular-nums"
               >
                 01 / 04
               </span>
 
               <!-- Manual Prev/Next Circular Buttons -->
-              <div class="inline-flex items-center gap-1.5 pl-3 border-l border-base-content/15">
+              <div class="inline-flex items-center gap-1.5 ps-3 border-s border-base-content/15">
                 <button
                   type="button"
                   id="pillars-btn-prev"
-                  aria-label="Previous pillar step"
-                  class="w-7 h-7 rounded-full flex items-center justify-center bg-base-200/80 hover:bg-base-200 text-base-content hover:text-secondary border border-base-content/15 hover:border-secondary/40 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+                  aria-label="<%= ui.pillars.prevAria %>"
+                  class="w-7 h-7 rounded-full flex items-center justify-center bg-base-200/80 hover:bg-base-200 text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] border border-base-content/15 hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#95eb4b] focus:outline-none"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="w-3.5 h-3.5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="15 18 9 12 15 6"></polyline>
                   </svg>
                 </button>
                 <button
                   type="button"
                   id="pillars-btn-next"
-                  aria-label="Next pillar step"
-                  class="w-7 h-7 rounded-full flex items-center justify-center bg-base-200/80 hover:bg-base-200 text-base-content hover:text-secondary border border-base-content/15 hover:border-secondary/40 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+                  aria-label="<%= ui.pillars.nextAria %>"
+                  class="w-7 h-7 rounded-full flex items-center justify-center bg-base-200/80 hover:bg-base-200 text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] border border-base-content/15 hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/40 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#95eb4b] focus:outline-none"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="w-3.5 h-3.5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="9 18 15 12 9 6"></polyline>
                   </svg>
                 </button>
@@ -268,15 +215,15 @@
           <div
             id="steps-container"
             role="tablist"
-            aria-label="Core operational pillars"
+            aria-label="<%= ui.pillars.tablistAria %>"
             class="flex flex-col"
           >
             <% showcasePillars.forEach(function(step, idx) { %>
               <div
                 data-index="<%= idx %>"
                 data-service-dot="<%= idx %>"
-                data-num="Pillar <%= step.number %>"
-                data-title="<%= step.title %> Operations"
+                data-num="<%= (rtlActive ? 'ركيزة ' : 'Pillar ') + step.number %>"
+                data-title="<%= step.title %>"
                 data-stat="<%= step.statVal %> · <%= step.statLabel %>"
                 data-desc="<%= step.description %>"
                 data-stat1-val="<%= step.statVal %>"
@@ -288,11 +235,10 @@
                 tabindex="0"
                 aria-selected="<%= idx === 0 ? 'true' : 'false' %>"
                 aria-controls="left-card-frame"
-                class="step-row group relative py-4 sm:py-5 border-b border-base-content/15 cursor-pointer flex items-baseline justify-between gap-3 select-none transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-secondary"
+                class="step-row group relative py-4 sm:py-5 border-b border-base-content/15 cursor-pointer flex items-baseline justify-between gap-3 select-none transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#95eb4b]"
               >
-                <!-- Title Row -->
                 <div class="flex items-baseline gap-3 sm:gap-4">
-                  <span class="step-num font-mono text-sm sm:text-base font-bold text-secondary">
+                  <span dir="ltr" class="step-num font-mono text-sm sm:text-base font-bold text-[#233927] dark:text-[#95eb4b] tabular-nums">
                     <%= step.number %>
                   </span>
                   <h3 class="step-title font-display text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight transition-colors duration-300 <%= idx === 0 ? 'text-base-content' : 'text-base-content/40 group-hover:text-base-content/75' %>">
@@ -300,108 +246,95 @@
                   </h3>
                 </div>
 
-
-                <!-- Animated Bottom Highlight / Progress Bar -->
+                <!-- Animated Bottom Highlight / Progress Bar (Preserves w-0 + style.width contract for Tier 2) -->
                 <div
-                  class="step-bar absolute bottom-0 left-0 h-[2px] bg-secondary w-0"
-                  <%= idx === 0 ? 'id="pillars-progress-bar"' : '' %>
+                  class="step-bar absolute bottom-0 start-0 h-[2px] bg-[#95eb4b] w-0"
+                  <%- idx === 0 ? 'id="pillars-progress-bar"' : '' %>
                 ></div>
               </div>
             <% }); %>
           </div>
 
-          <!-- Active Pillar Dedicated Overview & Metrics (Zero layout-shift container) -->
+          <!-- Active Pillar Dedicated Overview -->
           <div id="showcase-active-details" class="mt-5 pt-1 min-h-[88px] flex flex-col justify-between">
             <p id="showcase-active-desc" class="text-xs sm:text-sm text-base-content/75 leading-relaxed transition-opacity duration-300">
               <%= showcasePillars[0].description %>
             </p>
-            <%# <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono"> %>
-              <%## <a %>
-                <%## id="showcase-active-link" %>
-                <% if (false) { %><% if (false) { %>href="<%= showcasePillars[0].href %>"<% } %><% } %>
-                <%## class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-secondary hover:underline" %>
-              <%## > %>
-                <% if (false) { %><% if (false) { %><span>Explore <span id="showcase-link-title"><%= showcasePillars[0].title %></span></span><% } %><% } %>
-                <%## <span aria-hidden="true">→</span> %>
-              <%## </a> %>
-            <%# </div> %>
           </div>
 
-          <!-- Bottom CTAs -->
+          <!-- Bottom CTA -->
           <div class="flex flex-wrap items-center gap-4">
             <a
-              href="/services"
-              class="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-primary text-primary-content font-bold text-xs sm:text-sm uppercase tracking-wider hover:opacity-90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-all cursor-pointer"
+              href="<%= ui.pillars.ctaHref %>"
+              class="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-primary text-primary-content font-bold text-xs sm:text-sm uppercase tracking-wider hover:opacity-90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-[transform,opacity,box-shadow] cursor-pointer"
             >
-              <span>Explore All Services</span>
-              <span class="ml-2 font-mono" aria-hidden="true">→</span>
+              <span><%= ui.pillars.ctaText %></span>
+              <span class="ms-2 font-mono inline-block rtl:-scale-x-100" aria-hidden="true">→</span>
             </a>
           </div>
-
         </div>
-
       </div>
     </div>
   </section>
 
-  <!-- 04 // TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS (CONTINUOUS DESKTOP STRIP & 3-CARD MOBILE SHOW MORE) -->
+  <!-- 04 // TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS -->
   <section class="py-20 lg:py-28 bg-base-200/45 cv-auto w-full overflow-hidden">
     <!-- Header -->
     <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-14 px-4 sm:px-6 reveal-fade-up">
-      <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-secondary mb-3">
+      <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-3">
         <%= data.featuredIndustries.eyebrow %>
       </span>
-      <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content">
+      <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
         <%= data.featuredIndustries.headline %>
       </h2>
-      <p class="mt-4 font-serif italic text-base sm:text-xl text-base-content/75 leading-relaxed">
+      <p class="mt-4 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-xl text-base-content/75 leading-relaxed">
         <%= data.featuredIndustries.description %>
       </p>
     </div>
 
-    <!-- Desktop & Tablet: Continuous Infinite Marquee Strip Across Page (>=768px) -->
+    <!-- Desktop & Tablet: Continuous Infinite Marquee Strip (>=768px) -->
     <div id="industries-marquee-container" class="hidden md:block w-[92%] max-w-[1600px] mx-auto overflow-hidden py-4 select-none [-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)] [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)]">
       <div class="industries-marquee-track marquee-track-left flex gap-6 hover:[animation-play-state:paused]">
         <% for (let loop = 0; loop < 2; loop++) { %>
-          <% data.featuredIndustries.items.forEach(function(ind, idx) { 
+          <% data.featuredIndustries.items.forEach(function(ind) {
                const cfg = ind.feature;
           %>
             <a
               href="<%= ind.href %>"
               tabindex="<%= loop === 0 ? '0' : '-1' %>"
               aria-hidden="<%= loop === 0 ? 'false' : 'true' %>"
-              class="w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-secondary/45 transition-all duration-300 hover:-translate-y-1.5"
+              class="w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5"
             >
               <div>
                 <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
 
-                <!-- Card Title & Description -->
                 <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
                   <div class="flex items-start gap-3">
                     <% if (cfg && cfg.iconSvg) { %>
                       <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
-                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
+                        <svg aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
                           <%- cfg.iconSvg %>
                         </svg>
                       </div>
                     <% } %>
-                    <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-secondary transition-colors">
+                    <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
                       <%= ind.title %>
                     </h3>
                   </div>
-                  <p class="mt-2.5 text-xs sm:text-sm text-base-content/70 leading-relaxed line-clamp-3">
+                  <p class="mt-2.5 text-xs sm:text-sm text-base-content/75 leading-relaxed line-clamp-3">
                     <%= ind.description %>
                   </p>
                 </div>
               </div>
 
-              <!-- Sleek Explore Button Underneath -->
               <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
-                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-all duration-200">
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-colors duration-200">
                   <span><%= ind.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
-                  <span class="card-arrow inline-block transition-transform duration-200">→</span>
+                  <span class="card-arrow inline-block transition-transform duration-200">
+                    <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+                  </span>
                 </span>
-                <span class="font-mono text-[11px] font-bold text-base-content/40 group-hover:text-secondary transition-colors tabular-nums">
+                <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
                   <%= ind.number %>
                 </span>
               </div>
@@ -414,44 +347,44 @@
     <!-- Mobile Phone: 3 Initial Cards + Show More Button (<768px) -->
     <div id="industries-mobile-container" class="block md:hidden px-4 sm:px-6">
       <div id="mobile-industries-list" class="flex flex-col gap-6">
-        <% data.featuredIndustries.items.forEach(function(ind, idx) { 
+        <% data.featuredIndustries.items.forEach(function(ind, idx) {
              const cfg = ind.feature;
         %>
           <a
             href="<%= ind.href %>"
             data-mobile-industry-card="<%= idx %>"
-            class="<%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-secondary/45 transition-all duration-300"
+            class="<%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300"
           >
             <div>
-                <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
+              <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
 
-              <!-- Card Title & Description -->
               <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
                 <div class="flex items-start gap-3">
                   <% if (cfg && cfg.iconSvg) { %>
                     <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
-                      <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
+                      <svg aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
                         <%- cfg.iconSvg %>
                       </svg>
                     </div>
                   <% } %>
-                  <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-secondary transition-colors">
+                  <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
                     <%= ind.title %>
                   </h3>
                 </div>
-                <p class="mt-2.5 text-xs sm:text-sm text-base-content/70 leading-relaxed">
+                <p class="mt-2.5 text-xs sm:text-sm text-base-content/75 leading-relaxed">
                   <%= ind.description %>
                 </p>
               </div>
             </div>
 
-            <!-- Sleek Explore Button Underneath -->
             <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
-              <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-all duration-200">
+              <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-colors duration-200">
                 <span><%= ind.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
-                <span class="card-arrow inline-block transition-transform duration-200">→</span>
+                <span class="card-arrow inline-block transition-transform duration-200">
+                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+                </span>
               </span>
-              <span class="font-mono text-[11px] font-bold text-base-content/40 group-hover:text-secondary transition-colors tabular-nums">
+              <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
                 <%= ind.number %>
               </span>
             </div>
@@ -459,336 +392,72 @@
         <% }); %>
       </div>
 
-      <% if (data.featuredIndustries.items.length > 3) { %>
-        <div class="mt-8 text-center">
-          <button
-            type="button"
-            id="industries-toggle-btn"
-            aria-expanded="false"
-            class="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-base-200 hover:bg-[#95eb4b] text-base-content hover:text-[#0b120e] border border-base-content/15 font-bold text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-sm active:scale-95"
-          >
-            <span id="industries-toggle-text">Show More Industries</span>
-            <span id="industries-toggle-icon" class="transition-transform duration-200 font-mono text-sm">↓</span>
-          </button>
-        </div>
-      <% } %>
+      <div class="mt-8 text-center">
+        <button
+          type="button"
+          id="industries-toggle-btn"
+          aria-expanded="false"
+          data-show-more="<%= ui.industries.showMore %>"
+          data-show-less="<%= ui.industries.showLess %>"
+          class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-base-200 hover:bg-base-300 border border-base-content/15 text-base-content text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+        >
+          <span id="industries-toggle-text"><%= ui.industries.showMore %></span>
+          <span id="industries-toggle-icon" aria-hidden="true">↓</span>
+        </button>
+      </div>
     </div>
 
     <!-- Main All-Industries CTA -->
     <div class="mt-12 text-center px-4">
       <a
         href="<%= data.featuredIndustries.cta.href %>"
-        class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#0c1510] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 hover:scale-105 shadow-md"
+        class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-primary text-primary-content font-bold text-xs sm:text-sm uppercase tracking-wider hover:opacity-90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-[transform,opacity,box-shadow] cursor-pointer"
       >
         <span><%= data.featuredIndustries.cta.text %></span>
-        <span aria-hidden="true">→</span>
+        <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
       </a>
     </div>
   </section>
 
-  <!-- 05 // THE INSOURCE QUALITY SLA (SLEEK ARCHITECTURAL SPLIT VERIFICATION LEDGER) -->
-  <section class="py-16 lg:py-24 px-3 sm:px-6 cv-auto">
-    <%
-      const slaVerificationTags = ['ICP MATCH', 'DECISION AUTHORITY', 'BANT CONFIRMED', 'CRM DOSSIER'];
-      const slaRejectionTags = ['GATE 01 · REJECTED', 'GATE 02 · REJECTED', 'GATE 03 · REJECTED', 'GATE 04 · REJECTED'];
-    %>
-    <div class="max-w-[1380px] mx-auto reveal-fade-up">
-      <div class="relative rounded-[28px] sm:rounded-[38px] bg-[#0d1611] text-white border border-white/10 overflow-hidden shadow-2xl">
-        <!-- Subtle Ambient #95eb4b Glow -->
-        <div aria-hidden="true" class="pointer-events-none absolute -top-28 right-1/4 w-96 h-96 rounded-full bg-[#95eb4b]/10 blur-[110px]"></div>
+  <!-- 06 // OUR LEAD GEN ENGINE + QUALITY SLA (MERGED WORKFLOW WITH S-CURVE CONNECTOR) -->
+  <%- include('../partials/lead-gen-workflow', {
+    data: data,
+    isHome: true,
+    showEditorialHeader: true
+  }) %>
 
-        <!-- Top Editorial Split Header -->
-        <div class="relative z-10 px-6 pt-8 pb-7 sm:px-12 sm:pt-12 sm:pb-10 border-b border-white/10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div class="max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#95eb4b]/15 border border-[#95eb4b]/30 text-[#95eb4b] text-[11px] font-mono font-extrabold uppercase tracking-[0.14em] mb-3.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]"></span>
-              <span><%= data.qualitySla.eyebrow %></span>
-            </div>
-
-            <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold uppercase tracking-tight leading-[1.02] text-white">
-              <%= data.qualitySla.headline %>
-            </h2>
-
-            <p class="mt-3 font-serif italic text-sm sm:text-lg lg:text-xl text-white/70 leading-relaxed">
-              <%= data.qualitySla.description %>
-            </p>
-          </div>
-
-          <!-- Architectural SLA Stamp Metrics -->
-          <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-            <div class="px-4 py-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
-              <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-white/45">Unqualified Billing</span>
-              <span class="font-display text-lg sm:text-xl font-extrabold text-white tabular-nums">$0.00</span>
-            </div>
-            <div class="px-4 py-2.5 rounded-2xl bg-[#95eb4b]/15 border border-[#95eb4b]/35">
-              <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#95eb4b]">Delivery Standard</span>
-              <span class="font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums">100% BANT</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Split Architectural Verification Grid (No Clunky Nested Boxes) -->
-        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12">
-          <!-- Left Column: Filtered Out Noise (5 Cols) -->
-          <div class="lg:col-span-5 p-6 sm:p-10 lg:p-12 border-b lg:border-b-0 lg:border-r border-white/10 bg-black/25 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-3 mb-4">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/25 text-red-300 font-mono text-[10.5px] font-extrabold uppercase tracking-wider">
-                  <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
-                  <span>Filtered Out</span>
-                </span>
-                <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-white/35">Disqualified at Gate</span>
-              </div>
-
-              <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-white/85 mb-6">
-                <%= data.qualitySla.negativeTitle %>
-              </h3>
-
-              <ul class="divide-y divide-white/8 border-y border-white/8">
-                <% data.qualitySla.negativeItems.forEach(function(item, idx) { %>
-                  <li class="sla-row py-4 flex items-center justify-between gap-4 group">
-                    <div class="flex items-start gap-3.5 min-w-0">
-                      <span class="w-5 h-5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 flex items-center justify-center font-mono text-[11px] font-bold shrink-0 mt-0.5">
-                        ✕
-                      </span>
-                      <span class="text-sm sm:text-[15px] text-white/55 line-through decoration-white/25 leading-snug">
-                        <%= item %>
-                      </span>
-                    </div>
-                    <span class="hidden sm:inline-block font-mono text-[10px] font-bold uppercase tracking-wider text-white/30 shrink-0">
-                      <%= slaRejectionTags[idx % slaRejectionTags.length] %>
-                    </span>
-                  </li>
-                <% }); %>
-              </ul>
-            </div>
-
-            <div class="mt-6 pt-4 flex items-center justify-between text-xs text-white/45 font-mono">
-              <span>AUTOMATIC GATE REJECTION</span>
-              <span>NEVER HANDED TO SALES</span>
-            </div>
-          </div>
-
-          <!-- Right Column: Verified Insource Opportunity (7 Cols) -->
-          <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 bg-gradient-to-br from-[#132219] via-[#101c15] to-[#0d1611] relative flex flex-col justify-between">
-            <!-- Top Accent Hairline -->
-            <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#95eb4b] via-[#95eb4b]/50 to-transparent"></div>
-
-            <div>
-              <div class="flex items-center justify-between gap-3 mb-4">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[10.5px] font-extrabold uppercase tracking-wider shadow-xs">
-                  <span>✓ 100% BANT Vetted</span>
-                </span>
-                <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#95eb4b]">SLA Guaranteed</span>
-              </div>
-
-              <h3 class="font-display text-xl sm:text-2xl lg:text-[1.7rem] font-extrabold uppercase tracking-tight text-white mb-6">
-                <%= data.qualitySla.positiveTitle %>
-              </h3>
-
-              <ul class="divide-y divide-white/10 border-y border-white/10">
-                <% data.qualitySla.positiveItems.forEach(function(item, idx) { %>
-                  <li class="sla-row py-4 sm:py-4.5 flex items-center justify-between gap-4 group hover:bg-white/[0.02] -mx-3 px-3 rounded-xl transition-colors">
-                    <div class="flex items-start gap-3.5 min-w-0">
-                      <span class="w-6 h-6 rounded-full bg-[#95eb4b] text-[#0b120e] flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5 shadow-xs">
-                        ✓
-                      </span>
-                      <span class="text-sm sm:text-base lg:text-[16.5px] text-white font-bold leading-snug">
-                        <%= item %>
-                      </span>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-md bg-[#95eb4b]/12 border border-[#95eb4b]/25 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#95eb4b] shrink-0">
-                      <%= slaVerificationTags[idx % slaVerificationTags.length] %>
-                    </span>
-                  </li>
-                <% }); %>
-              </ul>
-            </div>
-
-            <div class="mt-6 pt-4 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-              <span class="inline-flex items-center gap-2 text-white/80 font-semibold">
-                <span class="w-2 h-2 rounded-full bg-[#95eb4b]"></span>
-                <span>AUDITED BY QA BEFORE CALENDAR HANDOFF</span>
-              </span>
-              <a href="/lead-gen" class="text-[#95eb4b] font-extrabold uppercase tracking-wider hover:underline">
-                INSPECT SLA PROTOCOL →
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 06 // OUR LEAD GEN ENGINE (ARCHITECTURAL 7-STAGE PIPELINE · BENTO GRID ON DESKTOP, SNAP CAROUSEL ON MOBILE) -->
-  <section class="py-16 sm:py-20 lg:py-28 px-3 sm:px-6 cv-auto">
-    <%
-      const leadGenStageMeta = [
-        { num: '01', tag: 'INTELLIGENCE', span: 'lg:col-span-3', footLeft: 'TAM & Intent Signals', footRight: 'Phase 01' },
-        { num: '02', tag: 'TARGETING', span: 'lg:col-span-3', footLeft: 'Firmographic Scoring', footRight: 'Phase 01' },
-        { num: '03', tag: 'ENRICHMENT', span: 'lg:col-span-3', footLeft: 'Verified Decision-Makers', footRight: 'Phase 01' },
-        { num: '04', tag: 'OUTBOUND', span: 'lg:col-span-3', footLeft: 'Contextual Copywriting', footRight: 'Phase 02' },
-        { num: '05', tag: 'CADENCE', span: 'lg:col-span-4', footLeft: 'Email · LinkedIn · Voice', footRight: 'Phase 02' },
-        { num: '06', tag: 'QUALIFICATION GATE', span: 'lg:col-span-4', footLeft: 'Conditional Gate · Unqualified filtered', footRight: '4-Point Audit', isGate: true },
-        { num: '07', tag: 'FINAL HANDOFF', span: 'md:col-span-2 lg:col-span-4', footLeft: 'insourcE BANT SLA', footRight: '100% Vetted', isFinal: true }
-      ];
-    %>
-    <div class="max-w-[1380px] mx-auto">
-      <div
-        id="leadgen-workflow-stage"
-        class="relative rounded-[28px] sm:rounded-[40px] bg-base-200/75 border border-base-content/10 px-5 py-10 sm:p-10 lg:p-14 overflow-hidden shadow-sm"
-      >
-        <!-- Subtle Ambient Glow in Top-Right & Bottom-Right -->
-        <div aria-hidden="true" class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-secondary/10 blur-3xl"></div>
-        <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 right-10 w-80 h-80 rounded-full bg-[#95eb4b]/10 blur-3xl"></div>
-
-        <!-- TOP EDITORIAL HEADER (Always First on Mobile & Desktop) -->
-        <div class="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 sm:pb-10 mb-7 sm:mb-10 border-b border-base-content/10 reveal-fade-up">
-          <div class="max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/15 border border-secondary/25 text-secondary text-[11px] font-mono font-extrabold uppercase tracking-[0.14em] mb-3.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-              <span><%= data.leadGenPreview.eyebrow %></span>
-            </div>
-
-            <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold uppercase tracking-tight leading-[1.02] text-base-content">
-              <%= data.leadGenPreview.headline %>
-            </h2>
-
-            <p class="mt-3.5 font-serif italic text-sm sm:text-lg lg:text-xl text-base-content/75 leading-relaxed max-w-xl">
-              <%= data.leadGenPreview.description %>
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between sm:justify-start lg:justify-end gap-3 shrink-0">
-            <a
-              href="<%= data.leadGenPreview.cta.href %>"
-              class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#82dc38] dark:hover:bg-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 hover:scale-[1.02] shadow-sm"
-            >
-              <span><%= data.leadGenPreview.cta.text %></span>
-              <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Mobile Swipe Indicator (Hidden on Tablet/Desktop) -->
-        <div class="relative z-10 flex md:hidden items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-base-content/50 mb-3 px-1">
-          <span>7-Stage Pipeline Sequence</span>
-          <span class="text-secondary">Swipe Stages 01 → 07</span>
-        </div>
-
-        <!-- 7-STAGE PIPELINE: Horizontal Snap Carousel on Phone (< md), 12-Col Architectural Bento Grid on Desktop -->
-        <div class="relative z-10 flex md:grid md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-3 md:pb-0 -mx-5 px-5 md:mx-0 md:px-0 reveal-stagger">
-          <% data.leadGenPreview.stages.slice(0, 7).forEach(function(stage, idx) {
-               const meta = leadGenStageMeta[idx] || leadGenStageMeta[0];
-          %>
-            <a
-              href="/lead-gen#stage-<%= meta.num %>"
-              class="w-[80vw] max-w-[310px] md:w-auto md:max-w-none shrink-0 snap-center <%= meta.span %> group insource-card rounded-[22px] bg-base-100 <%= meta.isFinal ? 'border-2 border-[#95eb4b]/60 dark:border-[#95eb4b]/55 shadow-[0_16px_40px_-12px_rgba(149,235,75,0.22)]' : (meta.isGate ? 'border border-secondary/35' : 'border border-base-content/10') %> hover:border-secondary/60 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                <!-- Stage Top Bar -->
-                <div class="px-4 py-2.5 <%= meta.isFinal ? 'bg-[#95eb4b]/15 border-b border-[#95eb4b]/25 text-base-content' : 'bg-base-200/65 border-b border-base-content/8 text-base-content/60' %> flex items-center justify-between text-[10.5px] font-mono font-extrabold uppercase tracking-wider">
-                  <span>STAGE <%= meta.num %> · <%= meta.tag %></span>
-                  <span class="card-arrow w-5 h-5 rounded-full <%= meta.isFinal ? 'bg-[#95eb4b] text-[#0b120e]' : 'bg-base-content/8 text-base-content/60 group-hover:bg-secondary group-hover:text-[#0b120e]' %> flex items-center justify-center text-[10px] transition-colors">↗</span>
-                </div>
-
-                <!-- Stage Body -->
-                <div class="p-5 sm:p-6 flex items-start gap-3.5">
-                  <div class="w-11 h-11 rounded-xl <%= meta.isFinal ? 'bg-[#95eb4b] text-[#0b120e]' : (meta.isGate ? 'bg-secondary text-[#0b120e]' : 'bg-base-200 border border-base-content/12 text-base-content group-hover:bg-secondary group-hover:text-[#0b120e] group-hover:border-secondary') %> font-mono font-extrabold text-sm flex items-center justify-center shadow-xs shrink-0 tabular-nums transition-colors">
-                    <%= meta.num %>
-                  </div>
-                  <div class="min-w-0">
-                    <h3 class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight leading-snug text-base-content group-hover:text-secondary transition-colors">
-                      <%= stage.title %>
-                    </h3>
-                    <p class="mt-1.5 text-xs sm:text-[13px] text-base-content/70 leading-relaxed">
-                      <%= stage.description %>
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Stage Footer Metadata -->
-              <div class="px-5 py-2.5 bg-base-200/45 border-t border-base-content/8 flex items-center justify-between text-[11px] font-semibold text-base-content/60">
-                <span class=" inline-flex items-center gap-1.5 truncate">
-                  <% if (meta.isFinal) { %>
-                    <span class="w-2 h-2 rounded-full bg-[#95eb4b] shrink-0"></span>
-                  <% } %>
-                  <span class="truncate"><%= meta.footLeft %></span>
-                </span>
-                <span class="font-mono font-bold text-secondary shrink-0 ml-2"><%= meta.footRight %></span>
-              </div>
-            </a>
-          <% }); %>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 07 // PREDICTABLE, SUBSCRIPTION-BASED PRICING (ROUNDED TIER CARDS) -->
-  <section class="py-20 lg:py-28 px-4 sm:px-6 bg-base-200/50 cv-auto">
+  <!-- 07 // IMPLEMENTATION ROADMAP (4-PHASE TIMELINE) -->
+  <section id="implementation-roadmap" class="py-20 lg:py-28 px-4 sm:px-6 cv-auto scroll-mt-24">
     <div class="max-w-6xl mx-auto">
       <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
-        <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-secondary mb-3">
-          <%= data.pricingPreview.eyebrow %>
-        </span>
-        <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content">
-          <%= data.pricingPreview.headline %>
+        <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
+          <%= data.roadmapPreview.headline %>
         </h2>
-        <p class="mt-4 font-serif italic text-base sm:text-xl text-base-content/75 leading-relaxed">
-          <%= data.pricingPreview.description %>
+        <p class="mt-4 text-base sm:text-lg text-base-content/75 leading-relaxed">
+          <%= data.roadmapPreview.description %>
         </p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch reveal-stagger">
-        <% data.pricingPreview.tiers.forEach(function(tier) { %>
+      <div class="w-full h-1 rounded-full bg-base-content/10 relative overflow-hidden mb-8">
+        <div class="roadmap-progress-line h-full w-full bg-[#95eb4b] origin-left rtl:origin-right scale-x-0 rounded-full"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 reveal-stagger">
+        <% data.roadmapPreview.phases.forEach(function(phase) { %>
           <article
-            class="rounded-[26px] p-8 sm:p-10 flex flex-col justify-between transition-all duration-300 <%= tier.recommended ? 'bg-[#16261c] text-white border-2 border-[#95eb4b] shadow-2xl lg:-translate-y-2' : 'bg-base-100 text-base-content border border-base-content/10 shadow-sm' %>"
+            id="phase-<%= phase.number %>"
+            class="insource-card rounded-[24px] bg-base-200/60 border border-base-content/10 p-7 flex flex-col justify-between scroll-mt-28"
           >
             <div>
-              <div class="flex items-center justify-between mb-6">
-                <h3 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                  <%= tier.name %>
-                </h3>
-                <% if (tier.recommended) { %>
-                  <span class="px-3.5 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] text-[11px] font-extrabold uppercase tracking-wider">
-                    Recommended
-                  </span>
-                <% } %>
-              </div>
-
-              <div class="pb-6 border-b <%= tier.recommended ? 'border-white/15' : 'border-base-content/10' %>">
-                <div class="flex items-baseline gap-1.5">
-                  <strong class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums">
-                    <%= tier.price %>
-                  </strong>
-                  <span class="text-xs font-bold uppercase tracking-wider opacity-65">
-                    <%= tier.period %>
-                  </span>
-                </div>
-                <p class="mt-2.5 text-sm font-bold <%= tier.recommended ? 'text-[#95eb4b]' : 'text-secondary' %>">
-                  <%= tier.quota %>
-                </p>
-              </div>
-
-              <ul class="mt-6 space-y-3.5">
-                <% tier.features.forEach(function(feat) { %>
-                  <li class="flex items-start gap-3 text-sm sm:text-base <%= tier.recommended ? 'text-white/90' : 'text-base-content/80' %>">
-                    <span class="font-extrabold <%= tier.recommended ? 'text-[#95eb4b]' : 'text-secondary' %>">✓</span>
-                    <span><%= feat %></span>
-                  </li>
-                <% }); %>
-              </ul>
-            </div>
-
-            <div class="mt-8 pt-6 border-t <%= tier.recommended ? 'border-white/15' : 'border-base-content/10' %>">
-              <a
-                href="/pricing"
-                class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full font-bold text-xs uppercase tracking-wider transition-all <%= tier.recommended ? 'bg-[#95eb4b] text-[#0b120e] hover:bg-white' : 'bg-base-200 text-base-content hover:bg-primary hover:text-primary-content' %>"
-              >
-                <span><%= data.pricingPreview.cta.text %></span>
-                <span aria-hidden="true">→</span>
-              </a>
+              <span dir="ltr" class="block font-display text-lg font-extrabold text-[#233927] dark:text-[#95eb4b] tabular-nums mb-3">
+                <%= phase.number %>.
+              </span>
+              <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-base-content">
+                <%= phase.title %>
+              </h3>
+              <p class="mt-3 text-sm text-base-content/75 leading-relaxed">
+                <%= phase.description %>
+              </p>
             </div>
           </article>
         <% }); %>
@@ -796,119 +465,44 @@
     </div>
   </section>
 
-  <!-- 08 // IMPLEMENTATION ROADMAP (4-PHASE ROUNDED TIMELINE) -->
-  <section class="py-20 lg:py-28 px-4 sm:px-6 cv-auto">
-    <div class="max-w-6xl mx-auto">
-      <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
-        <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-secondary mb-3">
-          <%= data.roadmapPreview.eyebrow %>
-        </span>
-        <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content">
-          <%= data.roadmapPreview.headline %>
-        </h2>
-        <p class="mt-4 font-serif italic text-base sm:text-xl text-base-content/75 leading-relaxed">
-          <%= data.roadmapPreview.description %>
-        </p>
-      </div>
-
-      <div class="w-full h-1 rounded-full bg-base-content/10 relative overflow-hidden mb-8">
-        <div class="roadmap-progress-line h-full bg-secondary w-0 rounded-full"></div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 reveal-stagger">
-        <% data.roadmapPreview.phases.forEach(function(phase) { %>
-          <a
-            href="/implementation#phase-<%= phase.number %>"
-            class="group insource-card rounded-[24px] bg-base-200/60 border border-base-content/10 p-7 flex flex-col justify-between hover:border-secondary transition-all duration-300 hover:-translate-y-1"
-          >
-            <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-secondary/15 text-secondary text-xs font-extrabold uppercase tracking-wider tabular-nums mb-4">
-                <%= phase.phaseLabel %>
-              </span>
-              <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-base-content group-hover:text-secondary transition-colors">
-                <%= phase.title %>
-              </h3>
-              <p class="mt-3 text-sm text-base-content/70 leading-relaxed">
-                <%= phase.description %>
-              </p>
-            </div>
-            <div class="mt-6 pt-4 border-t border-base-content/10 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-secondary">
-              <span>View Phase</span>
-              <span aria-hidden="true">→</span>
-            </div>
-          </a>
-        <% }); %>
-      </div>
-
-      <div class="mt-10 text-center">
-        <a
-          href="<%= data.roadmapPreview.cta.href %>"
-          class="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-base-content border-b-2 border-primary pb-1 hover:text-secondary transition-colors"
-        >
-          <span><%= data.roadmapPreview.cta.text %></span>
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- 09 // WHO WE ARE & OUR OPERATIONAL COMMITMENT (STICKY STACKING CARDS ON SCROLL) -->
-  <section id="company-cards-section" class="py-16 sm:py-24 lg:py-32 px-3 sm:px-6 relative overflow-visible">
+  <!-- 08 // WHO IS INSOURCE, WHY CHOOSE US & OPERATIONAL COMMITMENT (STICKY STACKING CARDS) -->
+  <section id="company-cards-section" class="py-16 sm:py-24 lg:py-28 px-3 sm:px-6 relative overflow-visible scroll-mt-20">
     <div class="max-w-[1380px] mx-auto">
-
-      <!-- Section Header -->
       <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
-        <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-secondary mb-3">
-          WHO WE ARE & WHY INSOURCE
-        </span>
-        <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold uppercase tracking-tight leading-[1.04] text-base-content">
-          OPERATIONAL EXCELLENCE<br class="hidden sm:inline"> BUILT FOR ENTERPRISE SCALE
+        <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold uppercase tracking-tight leading-[1.04] text-base-content text-balance">
+          <%= ui.company.sectionHeadline %>
         </h2>
-        <p class="mt-4 font-serif italic text-base sm:text-xl text-base-content/75 leading-relaxed">
-          Explore our foundation, operational advantage, and guaranteed delivery standards.
+        <p class="mt-4 text-base sm:text-lg text-base-content/75 leading-relaxed">
+          <%= ui.company.sectionDescription %>
         </p>
       </div>
 
-      <!-- The Stacking Cards Deck (Sticky Overlap with Progressive Scale on Scroll) -->
-      <div id="company-cards-stack" class="relative flex flex-col gap-10 sm:gap-14 pb-12 sm:pb-20">
-
+      <div id="company-cards-stack" class="relative flex flex-col gap-10 sm:gap-14 pb-8 sm:pb-12">
         <!-- CARD 1: WHO IS INSOURCE -->
         <article
           id="stack-card-1"
           data-stack-card="0"
-          class="stack-card sticky top-20 sm:top-24 rounded-[28px] sm:rounded-[40px] bg-[#0f1b14] dark:bg-[#0a140e] text-white border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.45)] overflow-hidden transition-all duration-300 will-change-transform"
+          class="stack-card sticky top-20 sm:top-24 rounded-[28px] sm:rounded-[36px] bg-[#0f1b14] dark:bg-[#0a140e] text-white border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.45)] overflow-hidden will-change-transform scroll-mt-24"
         >
-          <!-- Top Tab Header -->
-          <div class="px-6 sm:px-10 py-3.5 sm:py-4 bg-white/5 border-b border-white/10 flex items-center justify-between text-xs font-mono font-extrabold uppercase tracking-wider">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#95eb4b]"></span>
-              <span class="text-[#95eb4b]">01 / FOUNDATION & TALENT</span>
-            </div>
-            <span class="text-white/60 hidden sm:inline">ABOUT US · 200+ OPERATIONAL EXPERTS</span>
-          </div>
-
-          <!-- Card Content Grid -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-6 sm:p-10 lg:p-14">
-            <!-- Left Narrative -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-7 sm:p-11 lg:p-14">
             <div class="lg:col-span-5">
-              <span class="inline-block px-3 py-1 rounded-full bg-primary text-primary-content text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-4">
-                <%= data.whoIsInsource.badge %>
+              <span dir="ltr" class="block font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums mb-3">
+                01.
               </span>
-              <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white">
+              <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white whitespace-pre-line">
                 <%= data.whoIsInsource.headline %>
               </h3>
               <p class="mt-4 sm:mt-5 text-sm sm:text-base text-white/80 leading-relaxed font-normal">
                 <%= data.whoIsInsource.description %>
               </p>
 
-              <!-- Stats Strip -->
-              <div class="mt-6 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10">
+              <div class="mt-7 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10">
                 <% data.whoIsInsource.stats.forEach(function(st) { %>
                   <div>
-                    <span class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
+                    <span dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
                       <%= st.value %>
                     </span>
-                    <span class="mt-1.5 block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white/70">
+                    <span class="mt-1.5 block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/75">
                       <%= st.label %>
                     </span>
                   </div>
@@ -916,12 +510,11 @@
               </div>
             </div>
 
-            <!-- Right Visual Montage -->
             <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10">
                 <img
                   src="/images/showcase-digital-cx-right.webp"
-                  alt="Insource collaborative team"
+                  alt="<%= ui.company.card1.imageAlts[0] %>"
                   width="360"
                   height="480"
                   loading="lazy"
@@ -932,7 +525,7 @@
               <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 mt-3 sm:mt-6">
                 <img
                   src="/images/showcase-customer-care-left.webp"
-                  alt="Customer care support specialist"
+                  alt="<%= ui.company.card1.imageAlts[1] %>"
                   width="360"
                   height="480"
                   loading="lazy"
@@ -943,7 +536,7 @@
               <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 hidden sm:block">
                 <img
                   src="/images/showcase-strategy-tech-left.webp"
-                  alt="Engineering workstation"
+                  alt="<%= ui.company.card1.imageAlts[2] %>"
                   width="360"
                   height="480"
                   loading="lazy"
@@ -959,39 +552,27 @@
         <article
           id="stack-card-2"
           data-stack-card="1"
-          class="stack-card sticky top-24 sm:top-28 rounded-[28px] sm:rounded-[40px] bg-[#14231a] dark:bg-[#0e1a12] text-white border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden transition-all duration-300 will-change-transform"
+          class="stack-card sticky top-24 sm:top-28 rounded-[28px] sm:rounded-[36px] bg-[#14231a] dark:bg-[#0e1a12] text-white border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden will-change-transform scroll-mt-24"
         >
-          <!-- Top Tab Header -->
-          <div class="px-6 sm:px-10 py-3.5 sm:py-4 bg-white/5 border-b border-white/10 flex items-center justify-between text-xs font-mono font-extrabold uppercase tracking-wider">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#95eb4b]"></span>
-              <span class="text-[#95eb4b]">02 / THE INSOURCE ADVANTAGE</span>
-            </div>
-            <span class="text-white/60 hidden sm:inline">WHY CHOOSE US · AI & ANALYTICS AUGMENTED</span>
-          </div>
-
-          <!-- Card Content Grid -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-6 sm:p-10 lg:p-14">
-            <!-- Left Narrative -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-7 sm:p-11 lg:p-14">
             <div class="lg:col-span-5">
-              <span class="inline-block px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-4">
-                <%= data.whyChooseUs.badge %>
+              <span dir="ltr" class="block font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums mb-3">
+                02.
               </span>
-              <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white">
+              <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white whitespace-pre-line">
                 <%= data.whyChooseUs.headline %>
               </h3>
               <p class="mt-4 sm:mt-5 text-sm sm:text-base text-white/80 leading-relaxed font-normal">
                 <%= data.whyChooseUs.description %>
               </p>
 
-              <!-- Stats Strip -->
-              <div class="mt-6 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10">
+              <div class="mt-7 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10">
                 <% data.whyChooseUs.stats.forEach(function(st) { %>
                   <div>
-                    <span class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
+                    <span dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
                       <%= st.value %>
                     </span>
-                    <span class="mt-1.5 block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white/70">
+                    <span class="mt-1.5 block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/75">
                       <%= st.label %>
                     </span>
                   </div>
@@ -999,12 +580,11 @@
               </div>
             </div>
 
-            <!-- Right Visual Montage -->
             <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10">
                 <img
                   src="/images/showcase-sales-growth-right.webp"
-                  alt="High-growth sales team"
+                  alt="<%= ui.company.card2.imageAlts[0] %>"
                   width="360"
                   height="480"
                   loading="lazy"
@@ -1015,7 +595,7 @@
               <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 mt-3 sm:mt-6">
                 <img
                   src="/images/showcase-sales-growth-left.webp"
-                  alt="Live revenue metrics display"
+                  alt="<%= ui.company.card2.imageAlts[1] %>"
                   width="360"
                   height="480"
                   loading="lazy"
@@ -1026,7 +606,7 @@
               <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 hidden sm:block">
                 <img
                   src="/images/showcase-strategy-tech-right.webp"
-                  alt="Software architecture engineers"
+                  alt="<%= ui.company.card2.imageAlts[2] %>"
                   width="360"
                   height="480"
                   loading="lazy"
@@ -1042,130 +622,156 @@
         <article
           id="stack-card-3"
           data-stack-card="2"
-          class="stack-card sticky top-28 sm:top-32 rounded-[28px] sm:rounded-[40px] bg-[#182b20] dark:bg-[#122218] text-white border-2 border-[#95eb4b]/50 shadow-[0_28px_70px_rgba(149,235,75,0.22)] overflow-hidden transition-all duration-300 will-change-transform"
+          class="stack-card sticky top-28 sm:top-32 rounded-[28px] sm:rounded-[36px] bg-[#182b20] dark:bg-[#122218] text-white border-2 border-[#95eb4b]/50 shadow-[0_28px_70px_rgba(149,235,75,0.2)] overflow-hidden will-change-transform scroll-mt-24"
         >
-          <!-- Top Tab Header -->
-          <div class="px-6 sm:px-10 py-3.5 sm:py-4 bg-[#95eb4b]/12 border-b border-[#95eb4b]/20 flex items-center justify-between text-xs font-mono font-extrabold uppercase tracking-wider">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#95eb4b] animate-pulse"></span>
-              <span class="text-[#95eb4b]">03 / OPERATIONAL COMMITMENT & SCALE</span>
-            </div>
-            <span class="text-white/80 hidden sm:inline">GUARANTEED LAUNCH PROTOCOL · 14-DAY DEPLOYMENT</span>
-          </div>
-
-          <!-- Card Content Grid -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-6 sm:p-10 lg:p-14">
-            <!-- Left Narrative & Direct Action -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-7 sm:p-11 lg:p-14">
             <div class="lg:col-span-6">
-              <span class="inline-block px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-4">
-                CERTIFIED PARTNERSHIP
+              <span dir="ltr" class="block font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums mb-3">
+                <%= ui.company.card3.number %>
               </span>
-              <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white">
-                SCALE WITH<br class="hidden sm:inline"> ABSOLUTE CERTAINTY.
+              <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white whitespace-pre-line">
+                <%= ui.company.card3.headline %>
               </h3>
               <p class="mt-4 sm:mt-5 text-sm sm:text-base text-white/85 leading-relaxed font-normal">
-                Deploy modular, pre-trained operational squads directly into your organization in as little as 14 days. Backed by contractual SLAs, real-time analytics, and transparent executive governance.
+                <%= ui.company.card3.description %>
               </p>
 
-              <!-- Metrics -->
-              <div class="mt-6 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10">
-                <div>
-                  <span class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
-                    14 Days
-                  </span>
-                  <span class="mt-1.5 block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white/70">
-                    Pod Turnaround Time
-                  </span>
-                </div>
-                <div>
-                  <span class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
-                    99.8%
-                  </span>
-                  <span class="mt-1.5 block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white/70">
-                    SLA Compliance Benchmark
-                  </span>
-                </div>
+              <div class="mt-7 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10">
+                <% ui.company.card3.stats.forEach(function(st) { %>
+                  <div>
+                    <span dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums">
+                      <%= st.value %>
+                    </span>
+                    <span class="mt-1.5 block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/75">
+                      <%= st.label %>
+                    </span>
+                  </div>
+                <% }); %>
               </div>
 
-              <!-- Buttons -->
               <div class="mt-8 flex flex-wrap items-center gap-3.5">
                 <a
-                  href="/contact#insource-contact-form"
-                  class="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200 hover:scale-[1.02] shadow-lg shadow-[#95eb4b]/20"
+                  href="<%= lp %>/contact#insource-contact-form"
+                  class="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-200 hover:scale-[1.02] shadow-lg shadow-[#95eb4b]/20"
                 >
-                  <span>Book A Strategy Session</span>
-                  <span aria-hidden="true">→</span>
+                  <span><%= ui.company.card3.primaryCta %></span>
+                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
                 </a>
                 <a
-                  href="/services"
-                  class="inline-flex items-center gap-2 px-6 py-4 rounded-full bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-all duration-200"
+                  href="<%= lp %>/services"
+                  class="inline-flex items-center gap-2 px-6 py-4 rounded-full bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-colors duration-200"
                 >
-                  <span>Explore Capabilities</span>
-                  <span aria-hidden="true">→</span>
+                  <span><%= ui.company.card3.secondaryCta %></span>
+                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
                 </a>
               </div>
             </div>
 
-            <!-- Right SLA Guarantee Monolith -->
-            <div class="lg:col-span-6 bg-black/40 backdrop-blur-md rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col justify-between gap-6">
-              <div class="space-y-4">
-                <div class="flex items-start gap-3.5 pb-4 border-b border-white/10">
-                  <div class="w-8 h-8 rounded-full bg-[#95eb4b]/15 text-[#95eb4b] border border-[#95eb4b]/30 flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5">
-                    ✓
+            <div class="lg:col-span-6 bg-black/35 backdrop-blur-md rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col justify-between gap-5">
+              <div class="space-y-5">
+                <% ui.company.card3.commitments.forEach(function(comm, cIdx) { %>
+                  <div class="company-checklist-item flex items-start gap-3.5 <%= cIdx < ui.company.card3.commitments.length - 1 ? 'pb-4 border-b border-white/10' : '' %>">
+                    <div aria-hidden="true" class="w-7 h-7 rounded-full bg-[#95eb4b]/15 text-[#95eb4b] border border-[#95eb4b]/30 flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5">
+                      ✓
+                    </div>
+                    <div>
+                      <h4 class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-white">
+                        <%= comm.title %>
+                      </h4>
+                      <p class="text-xs sm:text-sm text-white/75 mt-1 leading-relaxed">
+                        <%= comm.description %>
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-white">
-                      Sub-25s Response SLA
-                    </h4>
-                    <p class="text-xs sm:text-sm text-white/70 mt-1 leading-relaxed">
-                      Omnichannel response coverage across customer care, tickets, and live chat.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex items-start gap-3.5 pb-4 border-b border-white/10">
-                  <div class="w-8 h-8 rounded-full bg-[#95eb4b]/15 text-[#95eb4b] border border-[#95eb4b]/30 flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5">
-                    ✓
-                  </div>
-                  <div>
-                    <h4 class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-white">
-                      100% BANT-Qualified Handoff
-                    </h4>
-                    <p class="text-xs sm:text-sm text-white/70 mt-1 leading-relaxed">
-                      Sales appointments routed with verified budget, authority, need, and timeline.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex items-start gap-3.5">
-                  <div class="w-8 h-8 rounded-full bg-[#95eb4b]/15 text-[#95eb4b] border border-[#95eb4b]/30 flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5">
-                    ✓
-                  </div>
-                  <div>
-                    <h4 class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-white">
-                      Zero Operational Drag
-                    </h4>
-                    <p class="text-xs sm:text-sm text-white/70 mt-1 leading-relaxed">
-                      Dedicated pod leads and continuous QA auditing without adding management overhead.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between text-[11px] font-mono text-white/60 pt-4 border-t border-white/10">
-                <span class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#95eb4b]"></span>
-                  <span>Insource SLA Protocol</span>
-                </span>
-                <span class="text-[#95eb4b] font-bold">100% Audited</span>
+                <% }); %>
               </div>
             </div>
           </div>
         </article>
-
       </div>
     </div>
   </section>
+
+  <!-- 09 // LATEST FIELD DISPATCHES (EDITORIAL BLOG PREVIEW) -->
+  <% if (typeof latestPosts !== 'undefined' && Array.isArray(latestPosts) && latestPosts.length > 0) { %>
+    <section id="latest-dispatches-section" class="py-16 sm:py-24 px-4 sm:px-6 bg-base-200/35 border-t border-base-content/10 cv-auto">
+      <div class="max-w-[1380px] mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 mb-10 border-b border-base-content/10 reveal-fade-up">
+          <div>
+            <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-2">
+              <%= ui.blog.latestSectionEyebrow %>
+            </span>
+            <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
+              <%= ui.blog.latestSectionHeadline %>
+            </h2>
+          </div>
+          <a
+            href="<%= lp %>/blog"
+            class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4 shrink-0"
+          >
+            <span><%= ui.blog.latestSectionCta %></span>
+            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-7 reveal-stagger">
+          <% latestPosts.forEach(function(post) {
+               const postIso = post.publishedAt || post.createdAt;
+          %>
+            <article class="blog-dispatch-card group flex flex-col justify-between pb-6 border-b border-base-content/12 hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/50 transition-colors">
+              <div>
+                <a
+                  href="<%= post.href %>"
+                  class="block aspect-[16/10] w-full rounded-[20px] overflow-hidden bg-base-200 border border-base-content/10 mb-5"
+                >
+                  <img
+                    src="<%= post.featuredImage %>"
+                    alt="<%= post.featuredImageAlt %>"
+                    width="800"
+                    height="500"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
+                </a>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70 mb-3">
+                  <span class="font-bold text-[#233927] dark:text-[#95eb4b]"><%= post.category %></span>
+                  <div class="flex items-center gap-3">
+                    <% if (postIso) { %>
+                      <time datetime="<%= postIso %>"><%= formatPostDate(postIso) %></time>
+                    <% } %>
+                    <span class="tabular-nums"><%= post.readingTimeMin %> <%= ui.blog.minRead %></span>
+                  </div>
+                </div>
+
+                <h3 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-[1.2] text-base-content text-balance">
+                  <a href="<%= post.href %>" class="hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors">
+                    <%= post.title %>
+                  </a>
+                </h3>
+
+                <p class="mt-3 text-sm text-base-content/75 leading-relaxed line-clamp-3">
+                  <%= post.excerpt %>
+                </p>
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-base-content/10 flex items-center justify-between gap-3 text-xs">
+                <span class="font-medium text-base-content/65 truncate"><%= post.authorName %></span>
+                <a
+                  href="<%= post.href %>"
+                  class="inline-flex items-center gap-1.5 font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4 shrink-0"
+                >
+                  <span><%= ui.blog.readMore %></span>
+                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+                </a>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      </div>
+    </section>
+  <% } %>
 </main>
 
 <%- include('../partials/footer') %>

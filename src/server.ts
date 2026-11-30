@@ -1,244 +1,168 @@
 import express from 'express';
-import type { Request, Response, NextFunction } from 'express';
-import fs from 'fs';
-import path from 'path';
+import type { NextFunction, Request, Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { closeDb, getDataDir, getUploadsDir, initDatabase, verifyDbHealthy } from './db/database';
+import { cookieParserMiddleware } from './middleware/cookies';
+import { localeAndLocalsMiddleware } from './middleware/locale';
+import { adminRouter } from './routes/admin';
+import { apiAdminRouter } from './routes/apiAdmin';
+import { createBlogRouter } from './routes/blog';
 import {
-  getNavigationLinks,
-  getFooterData,
-  getHomePageData,
-  getServicesHubData,
-  getIndustriesHubData,
-  getLeadGenData,
-  getPricingData,
-  getImplementationData,
-  getDetailPageData,
-  getContactPageData,
-  getSeoMetadata,
-} from './utils/dataParser';
+  createPublicRouter,
+  langSwitchHandler,
+  registerOgBannerRoutes,
+  robotsHandler,
+  sitemapHandler,
+} from './routes/public';
+import { AppError } from './types/cms';
+import type { Locale } from './types/cms';
+import { getUiDictionary } from './utils/dataParser';
 
-const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const parsedPort = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
+const PORT = Number.isFinite(parsedPort) && parsedPort >= 0 ? parsedPort : 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const OG_DIR = path.resolve(PUBLIC_DIR, 'images/og');
 
+fs.mkdirSync(getDataDir(), { recursive: true });
+fs.mkdirSync(getUploadsDir(), { recursive: true });
+initDatabase();
+
+const app = express();
+app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', path.resolve(process.cwd(), 'views'));
 
-app.use(express.static(PUBLIC_DIR));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// Serve original Next.js OpenGraph & Twitter 1200x630 banner routes 1:1
-function serveOgBanner(res: Response, filename: string): void {
-  const filePath = path.join(OG_DIR, filename);
-  if (fs.existsSync(filePath)) {
-    res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.sendFile(filePath);
-    return;
-  }
-  const fallback = path.join(OG_DIR, 'home-og.png');
-  res.setHeader('Content-Type', 'image/png');
-  res.sendFile(fallback);
-}
-
-app.get('/opengraph-image', (_req: Request, res: Response): void => {
-  serveOgBanner(res, 'home-og.png');
-});
-
-app.get('/twitter-image', (_req: Request, res: Response): void => {
-  serveOgBanner(res, 'home-twitter.png');
-});
-
-app.get('/services/:slug/opengraph-image', (req: Request, res: Response): void => {
-  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-  serveOgBanner(res, `services-${slug || 'digital-cx'}-og.png`);
-});
-
-app.get('/services/:slug/twitter-image', (req: Request, res: Response): void => {
-  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-  serveOgBanner(res, `services-${slug || 'digital-cx'}-twitter.png`);
-});
-
-app.get('/industries/:slug/opengraph-image', (req: Request, res: Response): void => {
-  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-  serveOgBanner(res, `industries-${slug || 'saas'}-og.png`);
-});
-
-app.get('/industries/:slug/twitter-image', (req: Request, res: Response): void => {
-  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-  serveOgBanner(res, `industries-${slug || 'saas'}-twitter.png`);
-});
-
-// Global template locals for shared partials (navbar, footer, head, SEO)
-app.use((req: Request, res: Response, next: NextFunction): void => {
-  const seo = getSeoMetadata(req.path);
-  res.locals.currentPath = req.path;
-  res.locals.navLinks = getNavigationLinks();
-  res.locals.footerData = getFooterData();
-  res.locals.seo = seo;
+// Baseline security headers
+app.use((_req: Request, res: Response, next: NextFunction): void => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Link', `<${seo.canonical}>; rel="canonical"`);
   next();
 });
 
-// 1. Flagship Landing Page (/)
-app.get('/', (req: Request, res: Response): void => {
-  const data = getHomePageData();
-  res.render('pages/home', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
-
-// 2. Services Hub (/services)
-app.get('/services', (req: Request, res: Response): void => {
-  const data = getServicesHubData();
-  res.render('pages/services-hub', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
-
-// 3. Dynamic Service Detail (/services/:slug) -> views/pages/detail.ejs
-app.get('/services/:slug', (req: Request, res: Response): void => {
-  const slugParam = req.params.slug;
-  const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam;
-  const routeKey = `/services/${slug || ''}`;
-  const data = getDetailPageData(routeKey);
-
-  if (!data) {
-    res.status(404).render('pages/404', {
-      title: 'Service Not Found | Insource',
-      currentPath: req.path,
-    });
+// 1. Health check (before static & locale middleware)
+app.get('/health', (_req: Request, res: Response): void => {
+  if (!verifyDbHealthy()) {
+    res.status(503).json({ ok: false });
     return;
   }
-
-  res.render('pages/detail', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
+  res.status(200).json({ ok: true });
 });
 
-// 4. Industries Hub (/industries)
-app.get('/industries', (req: Request, res: Response): void => {
-  const data = getIndustriesHubData();
-  res.render('pages/industries-hub', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
+// 2. Dynamic SEO routes BEFORE express.static(PUBLIC_DIR)
+app.get('/sitemap.xml', sitemapHandler);
+app.get('/robots.txt', robotsHandler);
 
-// 5. Dynamic Industry Detail (/industries/:slug) -> views/pages/detail.ejs
-app.get('/industries/:slug', (req: Request, res: Response): void => {
-  const slugParam = req.params.slug;
-  const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam;
-  const routeKey = `/industries/${slug || ''}`;
-  const data = getDetailPageData(routeKey);
+// 3. Uploaded media directory BEFORE PUBLIC_DIR
+app.use(
+  '/uploads',
+  express.static(getUploadsDir(), {
+    maxAge: '7d',
+    index: false,
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
 
-  if (!data) {
-    res.status(404).render('pages/404', {
-      title: 'Industry Not Found | Insource',
-      currentPath: req.path,
-    });
-    return;
-  }
+// 4. Static public assets
+app.use(express.static(PUBLIC_DIR));
 
-  res.render('pages/detail', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
+// 5. OpenGraph & Twitter 1200x630 banners
+registerOgBannerRoutes(app, OG_DIR);
 
-// 6. Lead Gen Engine (/lead-gen)
-app.get('/lead-gen', (req: Request, res: Response): void => {
-  const data = getLeadGenData();
-  res.render('pages/lead-gen', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
+// 6. Zero-dep cookie parser & body parsers (8mb JSON limit for base64 media uploads)
+app.use(cookieParserMiddleware);
+app.use(express.json({ limit: '8mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
-// 7. Pricing (/pricing)
-app.get('/pricing', (req: Request, res: Response): void => {
-  const data = getPricingData();
-  res.render('pages/pricing', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
+// 7. Global bilingual locale & template locals middleware
+app.use(localeAndLocalsMiddleware);
 
-// 8. Implementation (/implementation)
-app.get('/implementation', (req: Request, res: Response): void => {
-  const data = getImplementationData();
-  res.render('pages/implementation', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-  });
-});
+// 8. Language switcher
+app.get('/lang/:locale', langSwitchHandler);
 
-// 9. Contact Us (GET & POST /contact)
-app.get('/contact', (req: Request, res: Response): void => {
-  const data = getContactPageData();
-  res.render('pages/contact', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-    submitted: false,
-    submissionData: null,
-  });
-});
+// 9. Admin HTML & protected API routers
+app.use('/admin', adminRouter);
+app.use('/api/admin', apiAdminRouter);
 
-app.post('/contact', (req: Request, res: Response): void => {
-  const data = getContactPageData();
-  const body = req.body as Record<string, string | undefined>;
-  const submissionData = {
-    fullName: body.fullName || 'Enterprise Partner',
-    email: body.email || '',
-    company: body.company || '',
-    phone: body.phone || '',
-    focusArea: body.focusArea || 'Digital CX',
-    monthlyVolume: body.monthlyVolume || '',
-    message: body.message || '',
-    referenceId: `INS-${Date.now().toString(36).toUpperCase()}`,
-  };
+// 10. Bilingual Blog & Public routes
+app.use('/', createBlogRouter('en'));
+app.use('/ar', createBlogRouter('ar'));
+app.use('/', createPublicRouter('en'));
+app.use('/ar', createPublicRouter('ar'));
 
-  if (req.headers.accept && req.headers.accept.includes('application/json')) {
-    res.status(200).json({
-      ok: true,
-      message: 'Operational briefing received. An Insource architect will respond within 4 business hours.',
-      submission: submissionData,
-    });
-    return;
-  }
-
-  res.status(200).render('pages/contact', {
-    title: data.title,
-    currentPath: req.path,
-    data,
-    submitted: true,
-    submissionData,
-  });
-});
-
-// 404 Handler
+// 11. 404 Handler
 app.use((req: Request, res: Response): void => {
+  if (req.path.startsWith('/api/')) {
+    res.status(404).json({ ok: false, error: 'Not Found', code: 'NOT_FOUND' });
+    return;
+  }
+
+  const locale: Locale = res.locals.locale === 'ar' ? 'ar' : 'en';
+  const ui = getUiDictionary(locale);
   res.status(404).render('pages/404', {
-    title: 'Page Not Found | Insource',
-    currentPath: req.path,
+    title: ui.error404.pageTitle,
+    currentPath: typeof res.locals.currentPath === 'string' ? res.locals.currentPath : req.path,
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+// 12. 4-arg Express 5 Error Handler
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction): void => {
+  const isApi =
+    req.path.startsWith('/api/') ||
+    Boolean(req.headers.accept && req.headers.accept.includes('application/json'));
+
+  if (err instanceof AppError) {
+    if (isApi) {
+      res.status(err.statusCode).json({ ok: false, error: err.message, code: err.code });
+      return;
+    }
+    res.status(err.statusCode).send(err.message);
+    return;
+  }
+
+  const errObj = err as { type?: string; status?: number; statusCode?: number; message?: string };
+  if (errObj?.type === 'entity.too.large' || errObj?.status === 413 || errObj?.statusCode === 413) {
+    if (isApi) {
+      res.status(413).json({ ok: false, error: 'Payload too large.', code: 'PAYLOAD_TOO_LARGE' });
+      return;
+    }
+    res.status(413).send('Payload too large.');
+    return;
+  }
+
+  if (errObj?.type === 'entity.parse.failed' || (err instanceof SyntaxError && errObj?.status === 400)) {
+    if (isApi) {
+      res.status(400).json({ ok: false, error: 'Malformed JSON body.', code: 'BAD_JSON' });
+      return;
+    }
+    res.status(400).send('Malformed request body.');
+    return;
+  }
+
+  console.error('[server] Unhandled error:', err);
+  if (isApi) {
+    res.status(500).json({ ok: false, error: 'Internal Server Error', code: 'INTERNAL_ERROR' });
+    return;
+  }
+  res.status(500).send('Internal Server Error');
 });
+
+const server = app.listen(PORT, HOST, () => {
+  const addr = server.address();
+  const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
+  console.log(`Server running at http://localhost:${actualPort}`);
+});
+
+function gracefulShutdown(signal: string): void {
+  console.log(`[server] Received ${signal}, shutting down...`);
+  server.close(() => {
+    closeDb();
+    process.exit(0);
+  });
+}
+
+process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.once('SIGINT', () => gracefulShutdown('SIGINT'));

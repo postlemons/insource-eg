@@ -1,8 +1,11 @@
 <%
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
+  const homeHref = lp || '/';
   const footer = (typeof footerData !== 'undefined' && footerData) ? footerData : {
     ctaHeadline: 'READY TO BUILD\nAN UNSTOPPABLE PIPELINE?',
     ctaDescription: 'Get in touch with Insource today and deploy operations that deliver compound growth.',
-    ctaButton: { text: 'BOOK A STRATEGY SESSION NOW', href: '/contact' },
+    ctaButton: { text: 'Contact Us Now', href: lp + '/contact' },
     ctaImage: { src: '/images/partnership-cta.webp', alt: 'Partnership operations team' },
     reachLabel: 'HOW TO REACH US',
     address: '4 Emad El Din Kamel, Awel Abbas, Nasr City, Cairo, Egypt',
@@ -11,52 +14,78 @@
     phone: '+20 1029644933',
     phoneHref: 'tel:+201029644933',
     copyright: '© 2026 INSOURCE. ALL RIGHTS RESERVED.',
-    tagline: 'TRANSFORMING OPERATIONS INTO HIGH-MARGIN GROWTH ENGINES ACROSS THE GCC AND EGYPT.'
+    tagline: 'TRANSFORMING OPERATIONS INTO HIGH-MARGIN GROWTH ENGINES ACROSS THE GCC AND EGYPT.',
+    links: [
+      { text: 'Home', href: homeHref },
+      { text: 'Services', href: lp + '/services' },
+      { text: 'Industries', href: lp + '/industries' },
+      { text: 'Pricing', href: lp + '/pricing' },
+      { text: 'Company', href: homeHref + '#company-cards-section' },
+      { text: 'Blog', href: lp + '/blog' },
+      { text: 'Contact', href: lp + '/contact' }
+    ],
+    labels: {
+      hqAddressLabel: 'HQ Address',
+      corporateEmailLabel: 'Corporate Email',
+      directContactLabel: 'Direct Contact',
+      ctaNowText: 'Contact Us Now'
+    }
   };
+  const links = (typeof footerLinks !== 'undefined' && Array.isArray(footerLinks))
+    ? footerLinks
+    : (Array.isArray(footer.links) ? footer.links : []);
+  const labels = footer.labels || {
+    hqAddressLabel: 'HQ Address',
+    corporateEmailLabel: 'Corporate Email',
+    directContactLabel: 'Direct Contact',
+    ctaNowText: footer.ctaButton ? footer.ctaButton.text : 'Contact Us Now'
+  };
+  const ctaHref = (footer.ctaButton && footer.ctaButton.href ? footer.ctaButton.href : (lp + '/contact')) + '#insource-contact-form';
+  const ctaText = (footer.ctaButton && footer.ctaButton.text) ? footer.ctaButton.text : labels.ctaNowText;
 %>
 
-<!-- 1. Shelf-Style 3-Panel Green Banner Call to Action (Matches media_1793392989751.png) -->
-<section aria-label="Call to action" class="">
+<!-- 1. Shelf-Style 3-Panel Green Banner Call to Action -->
+<section aria-label="<%= currentLocale === 'ar' ? 'دعوة للتواصل' : 'Call to action' %>">
   <div>
     <div class="flex items-stretch gap-2.5 sm:gap-3.5 min-h-[320px] sm:min-h-[370px]">
-      <!-- Left Architectural Green Shelf Panel (Flush Outer Left Corners) -->
+      <!-- Start Architectural Green Shelf Panel (Flush Outer Start Corners, Rounded Inner End Corners) -->
       <div
         aria-hidden="true"
-        class="hidden md:block md:w-[14%] lg:w-[16%] shrink-0 rounded-r-[24px] sm:rounded-r-[28px] rounded-l-none bg-[#95eb4b]"
+        class="hidden md:block md:w-[14%] lg:w-[16%] shrink-0 rounded-e-[24px] sm:rounded-e-[28px] rounded-s-none bg-[#95eb4b]"
       ></div>
 
       <!-- Center Main Green CTA Banner -->
       <div class="flex-1 rounded-none md:rounded-[24px] sm:md:rounded-[28px] bg-[#95eb4b] text-[#0b120e] px-6 py-11 sm:px-12 sm:py-14 lg:px-16 lg:py-16 flex flex-col justify-center">
-        <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold uppercase tracking-tight leading-[1.02] text-[#0b120e] max-w-2xl">
+        <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold uppercase tracking-tight leading-[1.05] text-[#0b120e] max-w-2xl text-balance">
           <%= footer.ctaHeadline.replace(/\n/g, ' ') %>
         </h2>
 
-        <p class="mt-3.5 text-sm sm:text-base lg:text-[17px] text-[#0b120e]/75 max-w-lg leading-relaxed font-medium">
+        <p class="mt-3.5 text-sm sm:text-base lg:text-[17px] text-[#0b120e]/80 max-w-lg leading-relaxed font-medium">
           <%= footer.ctaDescription %>
         </p>
 
         <!-- Direct Action Button to Contact Us Page / Form -->
         <div class="mt-7 sm:mt-9">
           <a
-            href="/contact#insource-contact-form"
-            class="inline-flex items-center justify-center gap-3 px-7 py-4 rounded-2xl bg-white hover:bg-[#0b120e] text-[#0b120e] hover:text-white font-bold text-sm sm:text-[15px] tracking-tight shadow-xs border border-black/5 transition-all duration-200"
+            href="<%= ctaHref %>"
+            class="inline-flex items-center justify-center gap-3 px-7 py-4 rounded-2xl bg-white hover:bg-[#0b120e] text-[#0b120e] hover:text-white font-bold text-sm sm:text-[15px] tracking-tight shadow-xs border border-black/5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b120e]"
           >
-            <span>Contact Us Now</span>
-            <span aria-hidden="true">→</span>
+            <span><%= ctaText %></span>
+            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
           </a>
         </div>
       </div>
 
-      <!-- Right Architectural Green Shelf Panel (Flush Outer Right Corners) -->
+      <!-- End Architectural Green Shelf Panel (Flush Outer End Corners, Rounded Inner Start Corners) -->
       <div
         aria-hidden="true"
-        class="hidden md:block md:w-[14%] lg:w-[18%] shrink-0 rounded-l-[24px] sm:rounded-l-[28px] rounded-r-none bg-[#95eb4b]"
+        class="hidden md:block md:w-[14%] lg:w-[18%] shrink-0 rounded-s-[24px] sm:rounded-s-[28px] rounded-e-none bg-[#95eb4b]"
       ></div>
     </div>
   </div>
 </section>
 
-<!-- Simplified Executive Footer + Monumental Brand Wordmark (Discord / Google Style) -->
+<!-- Simplified Executive Footer + Monumental Brand Wordmark -->
 <footer role="contentinfo" class="mt-auto relative overflow-hidden bg-[#0a110d] text-white border-t border-white/10">
   <!-- Background Photography with Deep Forest Vignette -->
   <div class="absolute inset-0 z-0 pointer-events-none">
@@ -70,12 +99,11 @@
       class="w-full h-full object-cover object-center opacity-20"
     />
     <div class="absolute inset-0 bg-gradient-to-b from-[#0a110d]/90 via-[#0d1712]/95 to-[#080d0a]"></div>
-    <!-- Subtle Ambient Lime Glow at Bottom -->
     <div class="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[80vw] h-64 rounded-full bg-[#95eb4b]/10 blur-[110px]"></div>
   </div>
 
-  <div class="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 pt-14 sm:pt-16 pb-10">
-    <!-- 2. Simplified 3-Column Reach Bar (Matching Original Site) -->
+  <div class="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 pt-14 sm:pt-16 pb-5">
+    <!-- 2. Simplified 3-Column Reach Bar -->
     <div>
       <p class="text-xs font-extrabold uppercase tracking-widest text-[#95eb4b] mb-6">
         <%= footer.reachLabel %>
@@ -83,25 +111,27 @@
 
       <address class="not-italic grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 text-sm">
         <div>
-          <span class="block text-[11px] font-bold uppercase tracking-widest text-white/50 mb-1.5">HQ Address</span>
+          <span class="block text-[11px] font-bold uppercase tracking-widest text-white/55 mb-1.5"><%= labels.hqAddressLabel %></span>
           <p class="text-white/90 font-medium leading-snug"><%= footer.address %></p>
         </div>
 
         <div>
-          <span class="block text-[11px] font-bold uppercase tracking-widest text-white/50 mb-1.5">Corporate Email</span>
+          <span class="block text-[11px] font-bold uppercase tracking-widest text-white/55 mb-1.5"><%= labels.corporateEmailLabel %></span>
           <a
             href="<%= footer.emailHref %>"
-            class="text-white font-semibold underline decoration-[#95eb4b]/60 underline-offset-4 hover:text-[#95eb4b] transition-colors break-all"
+            dir="ltr"
+            class="inline-block text-white font-semibold underline decoration-[#95eb4b]/60 underline-offset-4 hover:text-[#95eb4b] transition-colors break-all"
           >
             <%= footer.email %>
           </a>
         </div>
 
         <div>
-          <span class="block text-[11px] font-bold uppercase tracking-widest text-white/50 mb-1.5">Direct Contact</span>
+          <span class="block text-[11px] font-bold uppercase tracking-widest text-white/55 mb-1.5"><%= labels.directContactLabel %></span>
           <a
             href="<%= footer.phoneHref %>"
-            class="text-white font-semibold underline decoration-[#95eb4b]/60 underline-offset-4 hover:text-[#95eb4b] transition-colors tabular-nums"
+            dir="ltr"
+            class="inline-block text-white font-semibold underline decoration-[#95eb4b]/60 underline-offset-4 hover:text-[#95eb4b] transition-colors tabular-nums"
           >
             <%= footer.phone %>
           </a>
@@ -109,29 +139,26 @@
       </address>
     </div>
 
-    <!-- 3. Minimal Navigation & Legal Row -->
-    <div class="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-white/55">
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-white/75">
-        <a href="/" class="hover:text-[#95eb4b] transition-colors">Home</a>
-        <a href="/services" class="hover:text-[#95eb4b] transition-colors">Services</a>
-        <a href="/industries" class="hover:text-[#95eb4b] transition-colors">Industries</a>
-        <a href="/lead-gen" class="hover:text-[#95eb4b] transition-colors">Lead Gen Engine</a>
-        <a href="/pricing" class="hover:text-[#95eb4b] transition-colors">Pricing</a>
-        <a href="/implementation" class="hover:text-[#95eb4b] transition-colors">Implementation</a>
-        <a href="/contact" class="hover:text-[#95eb4b] transition-colors">Contact</a>
+    <!-- 3. Minimal Navigation & Legal Row (Includes Blog) -->
+    <div class="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-white/60">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-white/80">
+        <% links.forEach(function(item) { %>
+          <a href="<%= item.href %>" class="hover:text-[#95eb4b] transition-colors"><%= item.text %></a>
+        <% }); %>
       </div>
 
       <p class="uppercase tracking-wider text-[11px]"><%= footer.copyright %></p>
     </div>
   </div>
 
-  <!-- 4. Monumental Edge-to-Edge Brand Signature (Discord / Google Style) -->
-  <div class="relative z-10 w-full overflow-hidden pt-auto sm:pb-4 select-none border-t border-white/5 bg-gradient-to-t from-black/40 to-transparent">
+  <!-- 4. Monumental Edge-to-Edge Brand Signature -->
+  <div class="relative z-10 w-full overflow-hidden sm:pb-4 select-none border-t border-white/5 bg-gradient-to-t from-black/40 to-transparent">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center scale-85">
       <a
-        href="/"
+        href="<%= homeHref %>"
+        dir="ltr"
         aria-label="Insource"
-        class="group inline-flex items-baseline justify-center gap-[0.28em] text-[15vw] sm:text-[13.5vw] lg:text-[175px] leading-[0.86] text-white/95 hover:text-white transition-all duration-500"
+        class="group inline-flex items-baseline justify-center gap-[0.28em] text-[15vw] sm:text-[13.5vw] lg:text-[175px] leading-[0.86] text-white/95 hover:text-white transition-opacity duration-300"
       >
         <img
           src="/logo.png"
@@ -142,11 +169,10 @@
           decoding="async"
           class="brand-icon brand-icon-always-light h-[1.12em] w-auto object-contain"
         />
-        <span class="brand-wordmark bg-gradient-to-b from-white via-white to-white/65 bg-clip-text text-transparent transition-all duration-500">
-          insource</span>
+        <span dir="ltr" translate="no" class="brand-wordmark bg-gradient-to-b from-white via-white to-white/65 bg-clip-text text-transparent">
+          insource
         </span>
       </a>
-
     </div>
   </div>
 </footer>

@@ -1,27 +1,73 @@
 <%
-  const activePath = typeof currentPath !== 'undefined' ? currentPath : '/';
-  const links = (typeof navLinks !== 'undefined' && Array.isArray(navLinks)) ? navLinks : [
-    { text: 'Home', href: '/' },
-    { text: 'Services', href: '/services' },
-    { text: 'Industries', href: '/industries' },
-    { text: 'Our Lead Gen Engine', href: '/lead-gen' },
-    { text: 'Pricing', href: '/pricing' },
-    { text: 'Implementation', href: '/implementation' },
-    { text: 'Contact Us', href: '/contact' }
-  ];
-  const contactLink = links.find(l => l.href === '/contact') || { text: 'Contact Us', href: '/contact' };
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
+  const homeHref = lp || '/';
+  const rawActivePath = typeof currentPath !== 'undefined' ? currentPath : '/';
+  const normalizedActivePath = rawActivePath.replace(/^\/ar(?=\/|$)/, '') || '/';
+
+  const uiNav = (typeof ui !== 'undefined' && ui && ui.navbar) ? ui.navbar : {
+    ariaLabel: 'Primary navigation',
+    homeAria: 'Insource Home',
+    logoAlt: 'Insource logo',
+    links: [
+      { key: 'home', text: 'Home', href: homeHref },
+      { key: 'services', text: 'Services', href: lp + '/services' },
+      { key: 'industries', text: 'Industries', href: lp + '/industries' },
+      { key: 'pricing', text: 'Pricing', href: lp + '/pricing' },
+      { key: 'company', text: 'Company', href: homeHref + '#company-cards-section' },
+      { key: 'blog', text: 'Blog', href: lp + '/blog' },
+      { key: 'contact', text: 'Contact Us', href: lp + '/contact' }
+    ],
+    megaNavItems: [
+      { key: 'services', text: 'Services', href: lp + '/services', megaId: 'services' },
+      { key: 'industries', text: 'Industries', href: lp + '/industries', megaId: 'industries' },
+      { key: 'pricing', text: 'Pricing', href: lp + '/pricing', megaId: 'pricing' },
+      { key: 'company', text: 'Company', href: homeHref + '#company-cards-section', megaId: 'implementation' }
+    ],
+    blogLink: { text: 'Blog', href: lp + '/blog' },
+    contactCta: 'Contact Us',
+    themeSwitchTitle: 'Switch Theme (Light Editorial / Dark Forest)',
+    themeSwitchAria: 'Toggle color theme',
+    langToggleLabel: currentLocale === 'ar' ? 'EN' : 'AR',
+    langToggleAria: currentLocale === 'ar' ? 'Switch language to English' : 'Switch language to Arabic',
+    mobileMenuOpenAria: 'Open navigation drawer',
+    mobileMenuCloseAria: 'Close navigation drawer',
+    mobileSectionLabel: 'NAVIGATION',
+    mobileCtaEyebrow: 'READY TO SCALE?',
+    mobileCtaText: 'Build your dedicated CX, sales, or technical operations pod across Egypt & the GCC.',
+    mobileCtaButton: 'Contact Us Now'
+  };
+
+  const uiMega = (typeof ui !== 'undefined' && ui && ui.megaMenu) ? ui.megaMenu : null;
+  const links = (typeof navLinks !== 'undefined' && Array.isArray(navLinks)) ? navLinks : uiNav.links;
+  const contactLink = links.find(function(l) {
+    return l.key === 'contact' || (l.href && l.href.endsWith('/contact'));
+  }) || { text: uiNav.contactCta, href: lp + '/contact' };
+
+  const targetLang = currentLocale === 'ar' ? 'en' : 'ar';
+  const langSwitchHref = typeof switchLocaleUrl === 'string' && switchLocaleUrl
+    ? switchLocaleUrl
+    : ('/lang/' + targetLang + '?redirect=' + encodeURIComponent(normalizedActivePath));
 
   function isNavActive(href) {
-    if (href === '/') return activePath === '/';
-    return activePath === href || activePath.startsWith(href + '/');
+    if (!href) return false;
+    const stripped = href.split('#')[0].replace(/^\/ar(?=\/|$)/, '') || '/';
+    if (href.indexOf('#') !== -1) return false;
+    if (stripped === '/') return normalizedActivePath === '/';
+    return normalizedActivePath === stripped || normalizedActivePath.indexOf(stripped + '/') === 0;
   }
 
-  const navItems = [
-    { text: 'Services', href: '/services', megaId: 'services' },
-    { text: 'Industries', href: '/industries', megaId: 'industries' },
-    { text: 'Pricing', href: '/pricing', megaId: 'pricing' },
-    { text: 'Company', href: '/implementation', megaId: 'implementation' }
-  ];
+  const serviceIconPaths = {
+    chat: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z',
+    heart: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
+    social: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z',
+    trend: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6',
+    cursor: 'M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122',
+    chart: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+    cog: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
+    cpu: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z',
+    doc: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
+  };
 %>
 <header
   role="banner"
@@ -32,33 +78,34 @@
     id="insource-navbar-shell"
     class="pointer-events-auto relative max-w-[1380px] mx-auto"
   >
-    <!-- Top Editorial Bar (Function Health + Clay.com Hybrid Aesthetic) -->
+    <!-- Top Editorial Bar -->
     <nav
-      aria-label="Primary navigation"
+      aria-label="<%= uiNav.ariaLabel %>"
       id="insource-navbar-bar"
-      class="relative z-20 h-[68px] sm:h-[74px] px-3.5 sm:px-8 rounded-b-[24px] bg-base-100 border-b border-x border-base-content/12 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.08)] flex items-center justify-between gap-2 sm:gap-6 transition-all duration-200"
+      class="relative z-20 h-[68px] sm:h-[74px] px-3.5 sm:px-8 rounded-b-[24px] bg-base-100 border-b border-x border-base-content/12 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.08)] flex items-center justify-between gap-2 sm:gap-6 transition-[background-color,border-color,box-shadow] duration-200"
     >
-      <!-- Left: Brand Logo + Desktop Navigation Links -->
+      <!-- Start: Brand Logo + Desktop Navigation Links -->
       <div class="flex items-center gap-6 xl:gap-11 min-w-0">
         <a
-          href="/"
-          aria-label="Insource Home"
+          href="<%= homeHref %>"
+          aria-label="<%= uiNav.homeAria %>"
+          dir="ltr"
           class="brand text-base-content hover:opacity-70 transition-opacity shrink-0"
         >
           <img
             src="/logo-small.png"
-            alt="Insource logo"
+            alt="<%= uiNav.logoAlt %>"
             width="128"
             height="155"
             decoding="async"
             class="brand-icon"
           />
-          <span class="brand-wordmark text-base-content">insource</span>
+          <span class="brand-wordmark text-base-content" dir="ltr" translate="no">insource</span>
         </a>
 
-        <!-- Center-Left Plain Typographic Nav Items with Hover Triggers -->
+        <!-- Desktop Nav Items (Mega-menu triggers + Blog link) -->
         <ul class="hidden lg:flex items-center gap-1 xl:gap-2" role="menubar">
-          <% navItems.forEach(function(item) {
+          <% uiNav.megaNavItems.forEach(function(item) {
                const active = isNavActive(item.href);
           %>
             <li role="none">
@@ -68,36 +115,63 @@
                 aria-haspopup="true"
                 aria-expanded="false"
                 data-mega-trigger="<%= item.megaId %>"
-                class="mega-nav-link relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= active ? 'text-secondary font-bold' : 'text-base-content hover:text-base-content/80' %>"
+                class="mega-nav-link relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= active ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
               >
                 <span><%= item.text %></span>
                 <% if (active) { %>
-                  <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#233927] dark:bg-[#95eb4b]"></span>
                 <% } %>
               </a>
             </li>
           <% }); %>
+
+          <% const blogActive = isNavActive(uiNav.blogLink.href); %>
+          <li role="none">
+            <a
+              href="<%= uiNav.blogLink.href %>"
+              role="menuitem"
+              class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= blogActive ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
+            >
+              <span><%= uiNav.blogLink.text %></span>
+              <% if (blogActive) { %>
+                <span class="w-1.5 h-1.5 rounded-full bg-[#233927] dark:bg-[#95eb4b]"></span>
+              <% } %>
+            </a>
+          </li>
         </ul>
       </div>
 
-      <!-- Right: Always-Visible Contact Us CTA + Centered Theme Switcher + Mobile Right Drawer -->
-      <div class="flex items-center gap-2 sm:gap-3.5 shrink-0">
+      <!-- End: Contact CTA + Language Switcher + Theme Switcher + Mobile Drawer -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
         <a
           href="<%= contactLink.href %>"
-          class="inline-flex items-center justify-center px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#82dc38] dark:hover:bg-white font-bold text-xs sm:text-[13px] tracking-tight transition-all duration-200 shadow-xs whitespace-nowrap"
+          class="hidden sm:inline-flex items-center justify-center px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#82dc38] dark:hover:bg-white font-bold text-xs sm:text-[13px] tracking-tight transition-[transform,opacity,background-color,color,box-shadow] duration-200 shadow-xs whitespace-nowrap"
         >
-          <%= contactLink.text %>
+          <%= uiNav.contactCta %>
         </a>
 
-        <!-- Theme Switcher Icon (Properly Centered inline-grid Swap) -->
+        <!-- Desktop / Tablet Language Toggle -->
+        <a
+          id="insource-lang-toggle"
+          href="<%= langSwitchHref %>"
+          hreflang="<%= targetLang %>"
+          lang="<%= targetLang %>"
+          aria-label="<%= uiNav.langToggleAria %>"
+          title="<%= uiNav.langToggleAria %>"
+          class="hidden sm:inline-flex items-center justify-center h-9 sm:h-10 px-3 sm:px-3.5 rounded-full bg-base-200/70 hover:bg-base-200 border border-base-content/12 text-xs font-extrabold tracking-wide text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors shrink-0 whitespace-nowrap"
+        >
+          <span><%= uiNav.langToggleLabel %></span>
+        </a>
+
+        <!-- Theme Switcher Icon -->
         <label
           class="swap swap-rotate inline-grid place-items-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-base-200/70 hover:bg-base-200 border border-base-content/12 cursor-pointer text-base-content/85 hover:text-base-content transition-colors shrink-0"
-          title="Switch Theme (Light Editorial / Dark Forest)"
-          aria-label="Toggle color theme"
+          title="<%= uiNav.themeSwitchTitle %>"
+          aria-label="<%= uiNav.themeSwitchAria %>"
         >
           <input type="checkbox" value="winter" class="theme-controller" id="insource-theme-toggle" />
-          <!-- Sun icon (shown in Dark Mode to switch to Light) -->
           <svg
+            aria-hidden="true"
             class="swap-off col-start-1 row-start-1 m-auto w-[18px] h-[18px] stroke-current fill-none"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
@@ -115,9 +189,9 @@
             <path d="m6.34 17.66-1.41 1.41" />
             <path d="m19.07 4.93-1.41 1.41" />
           </svg>
-          <!-- Moon icon (shown in Light Mode to switch to Dark) -->
           <svg
-            class="swap-on col-start-1 row-start-1 m-auto w-[18px] h-[18px] stroke-current fill-none text-secondary"
+            aria-hidden="true"
+            class="swap-on col-start-1 row-start-1 m-auto w-[18px] h-[18px] stroke-current fill-none text-[#233927] dark:text-[#95eb4b]"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             stroke-width="2"
@@ -128,7 +202,7 @@
           </svg>
         </label>
 
-        <!-- Mobile Right Drawer (daisyUI drawer-end) -->
+        <!-- Mobile End Drawer (daisyUI drawer-end) -->
         <div class="drawer drawer-end w-auto lg:hidden">
           <input id="insource-mobile-drawer" type="checkbox" class="drawer-toggle" />
           <div class="drawer-content flex items-center">
@@ -136,61 +210,74 @@
               for="insource-mobile-drawer"
               role="button"
               tabindex="0"
-              aria-label="Open navigation drawer"
+              aria-label="<%= uiNav.mobileMenuOpenAria %>"
               class="drawer-button w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-base-200/80 border border-base-content/12 flex flex-col items-end justify-center gap-1.5 px-2.5 cursor-pointer hover:bg-base-200 transition-colors"
             >
               <span class="block w-4 sm:w-5 h-[2px] bg-base-content transition-transform"></span>
-              <span class="block w-3 sm:w-3.5 h-[2px] bg-secondary transition-transform"></span>
+              <span class="block w-3 sm:w-3.5 h-[2px] bg-[#233927] dark:bg-[#95eb4b] transition-transform"></span>
             </label>
           </div>
 
           <div class="drawer-side z-[100]">
             <label
               for="insource-mobile-drawer"
-              aria-label="Close navigation drawer"
+              aria-label="<%= uiNav.mobileMenuCloseAria %>"
               class="drawer-overlay bg-black/60 backdrop-blur-xs"
             ></label>
 
-            <aside class="min-h-full w-[85vw] max-w-[360px] bg-base-100 text-base-content border-l border-base-content/12 shadow-2xl flex flex-col justify-between p-6 overflow-y-auto">
+            <aside class="min-h-full w-[85vw] max-w-[360px] bg-base-100 text-base-content border-s border-base-content/12 shadow-2xl flex flex-col justify-between p-6 overflow-y-auto">
               <div>
                 <!-- Drawer Top Header -->
-                <div class="flex items-center justify-between pb-5 mb-6 border-b border-base-content/10">
+                <div class="flex items-center justify-between pb-5 mb-5 border-b border-base-content/10">
                   <a
-                    href="/"
-                    aria-label="Insource Home"
+                    href="<%= homeHref %>"
+                    aria-label="<%= uiNav.homeAria %>"
+                    dir="ltr"
                     class="brand text-base-content hover:opacity-80 transition-opacity"
                   >
                     <img
                       src="/logo-small.png"
-                      alt="Insource logo"
+                      alt="<%= uiNav.logoAlt %>"
                       width="128"
                       height="155"
                       decoding="async"
                       class="brand-icon"
                     />
-                    <span class="brand-wordmark text-base-content">insource</span>
+                    <span class="brand-wordmark text-base-content" dir="ltr" translate="no">insource</span>
                   </a>
 
                   <label
                     for="insource-mobile-drawer"
                     role="button"
                     tabindex="0"
-                    aria-label="Close navigation drawer"
+                    aria-label="<%= uiNav.mobileMenuCloseAria %>"
                     class="w-9 h-9 rounded-full bg-base-200/80 hover:bg-base-200 border border-base-content/12 flex items-center justify-center cursor-pointer text-base-content/80 hover:text-base-content transition-colors"
                   >
-                    <svg class="w-4 h-4 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg aria-hidden="true" class="w-4 h-4 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M18 6 6 18" />
                       <path d="m6 6 12 12" />
                     </svg>
                   </label>
                 </div>
 
-                <!-- Drawer Section Label -->
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-base-content/45 mb-3 px-2">
-                  NAVIGATION
+                <!-- Drawer Section Label + Mobile Language Switcher -->
+                <div class="flex items-center justify-between gap-2 mb-3 px-2">
+                  <span class="text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-base-content/55">
+                    <%= uiNav.mobileSectionLabel %>
+                  </span>
+                  <a
+                    id="insource-lang-toggle-mobile"
+                    href="<%= langSwitchHref %>"
+                    hreflang="<%= targetLang %>"
+                    lang="<%= targetLang %>"
+                    aria-label="<%= uiNav.langToggleAria %>"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-base-200 hover:bg-[#95eb4b] text-xs font-extrabold text-base-content hover:text-[#0b120e] border border-base-content/12 transition-colors"
+                  >
+                    <span><%= currentLocale === 'ar' ? 'English · EN' : 'العربية · AR' %></span>
+                  </a>
                 </div>
 
-                <!-- Primary Navigation Links -->
+                <!-- Primary Navigation Links (Includes Blog) -->
                 <ul class="menu p-0 w-full space-y-1.5">
                   <% links.forEach(function(item) {
                        const active = isNavActive(item.href);
@@ -198,10 +285,10 @@
                     <li>
                       <a
                         href="<%= item.href %>"
-                        class="text-[15px] font-bold py-3 px-4 rounded-2xl flex items-center justify-between transition-all <%= active ? 'bg-[#95eb4b] text-[#0b120e]' : 'text-base-content/85 hover:text-base-content hover:bg-base-200/80' %>"
+                        class="text-[15px] font-bold py-3 px-4 rounded-2xl flex items-center justify-between transition-[transform,background-color,color] <%= active ? 'bg-[#95eb4b] text-[#0b120e]' : 'text-base-content/85 hover:text-base-content hover:bg-base-200/80' %>"
                       >
                         <span><%= item.text %></span>
-                        <span aria-hidden="true" class="text-xs opacity-70">→</span>
+                        <span aria-hidden="true" class="text-xs opacity-70 inline-block rtl:-scale-x-100">→</span>
                       </a>
                     </li>
                   <% }); %>
@@ -211,18 +298,18 @@
               <!-- Drawer Bottom CTA Block -->
               <div class="pt-6 mt-8 border-t border-base-content/10">
                 <div class="rounded-2xl bg-base-200/70 border border-base-content/10 p-4">
-                  <div class="text-xs font-extrabold uppercase tracking-wider text-secondary mb-1">
-                    READY TO SCALE?
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-[#233927] dark:text-[#95eb4b] mb-1">
+                    <%= uiNav.mobileCtaEyebrow %>
                   </div>
-                  <p class="text-xs text-base-content/70 leading-relaxed mb-4">
-                    Build your dedicated CX, sales, or technical operations pod across Egypt &amp; the GCC.
+                  <p class="text-xs text-base-content/75 leading-relaxed mb-4">
+                    <%= uiNav.mobileCtaText %>
                   </p>
                   <a
                     href="<%= contactLink.href %>#insource-contact-form"
                     class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#95eb4b] text-[#0b120e] hover:bg-[#82dc38] font-extrabold text-xs uppercase tracking-wider transition-colors shadow-xs"
                   >
-                    <span>Contact Us Now</span>
-                    <span aria-hidden="true">→</span>
+                    <span><%= uiNav.mobileCtaButton %></span>
+                    <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
                   </a>
                 </div>
               </div>
@@ -231,7 +318,7 @@
         </div>
       </div>
 
-      <!-- Upward Concave Cutout Notch on Bottom Edge of Navbar (Matches Clay 2nd Image) -->
+      <!-- Upward Concave Cutout Notch on Bottom Edge of Navbar (Keep left-64 because JS computes caret.style.left) -->
       <svg
         id="insource-mega-caret"
         aria-hidden="true"
@@ -240,14 +327,12 @@
         viewBox="0 0 36 12"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        class="hidden lg:block pointer-events-none absolute -bottom-[1px] left-64 w-[36px] h-[12px] opacity-0 transition-all duration-200 z-30"
+        class="hidden lg:block pointer-events-none absolute -bottom-[1px] left-64 w-[36px] h-[12px] opacity-0 transition-opacity duration-200 z-30"
       >
-        <!-- Solid fill that erases the straight bottom border & matches the tray gap color -->
         <path
           d="M0 12L0 11C9 11 12.5 1.5 18 1.5C23.5 1.5 27 11 36 11L36 12Z"
           fill="var(--color-base-200)"
         />
-        <!-- Continuous 1px border tracing the smooth upward S-curve arch -->
         <path
           d="M0 11C9 11 12.5 1.5 18 1.5C23.5 1.5 27 11 36 11"
           stroke="color-mix(in oklab, var(--color-base-content) 12%, transparent)"
@@ -257,639 +342,272 @@
       </svg>
     </nav>
 
+    <% if (uiMega) { %>
     <div
       id="insource-mega-drawer"
-      class="hidden lg:block absolute left-0 w-fit max-w-full top-full -mt-5 pt-7 px-2.5 pb-2.5 rounded-b-[32px] bg-base-200 border-x border-b border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.16)] z-10 opacity-0 pointer-events-none translate-y-1.5 transition-all duration-200 ease-out"
+      class="hidden lg:block absolute start-0 w-fit max-w-full top-full -mt-5 pt-7 px-2.5 pb-2.5 rounded-b-[32px] bg-base-200 border-x border-b border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.16)] z-10 opacity-0 pointer-events-none translate-y-1.5 transition-[opacity,transform] duration-200 ease-out"
     >
-      <!-- 1. SERVICES MEGA-MENU PANEL (Icon-Tile Columns + Right Featured Card) -->
+      <!-- 1. SERVICES MEGA-MENU PANEL (Unified Brand Accent #95eb4b / #233927, Zero Rainbow Colors) -->
       <div data-mega-panel="services" class="mega-panel hidden">
         <div class="flex items-stretch gap-3">
-          <!-- Left Main Card -->
           <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
             <div class="grid grid-cols-3 gap-6 xl:gap-8">
-              <!-- Col 1: Customer Experience & Care -->
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  CUSTOMER EXPERIENCE &amp; SALES
+              <% uiMega.services.cols.forEach(function(col) { %>
+                <div>
+                  <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                    <%= col.title %>
+                  </div>
+                  <ul class="space-y-2.5">
+                    <% col.items.forEach(function(item) {
+                         const svgPath = serviceIconPaths[item.iconKey] || serviceIconPaths.chat;
+                    %>
+                      <li>
+                        <a href="<%= item.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
+                          <span class="w-11 h-11 rounded-[13px] bg-base-200/90 dark:bg-[#16261c] border border-base-content/10 dark:border-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] group-hover/item:bg-[#95eb4b] group-hover/item:text-[#0b120e] flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-[transform,background-color,color]">
+                            <svg aria-hidden="true" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="<%= svgPath %>" />
+                            </svg>
+                          </span>
+                          <div>
+                            <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= item.title %></div>
+                          </div>
+                        </a>
+                      </li>
+                    <% }); %>
+                  </ul>
                 </div>
-                <ul class="space-y-2.5">
-                  <li>
-                    <a href="/services/digital-cx" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#2563eb]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Digital CX Solutions</div>
-                        <%# <div class="text-xs text-base-content/55">Omnichannel AI &amp; human routing</div> %>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/services/customer-care" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#95eb4b]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Customer Care Pods</div>
-                        <%# <div class="text-xs text-base-content/55">24/7 multilingual high-empathy care</div> %>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/services/social-media-brand-care" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#ec4899]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Sales &amp; Growth</div>
-                        <%# <div class="text-xs text-base-content/55">BANT-Qualified Meetings &amp; reputation</div> %>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 2: Revenue & Pipeline -->
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  REVENUE &amp; OUTBOUND
-                </div>
-                <ul class="space-y-2.5">
-                  <li>
-                    <a href="/services/sales-growth" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#f59e0b]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Sales &amp; Revenue Growth</div>
-                        <%# <div class="text-xs text-base-content/55">Full-cycle B2B outbound SDR pods</div> %>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/services/digital-sales" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#8b5cf6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Digital Sales &amp; Conversion</div>
-                        <%# <div class="text-xs text-base-content/55">High-velocity inbound &amp; upsell desks</div> %>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/services/business-strategy-analytics" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#06b6d4]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Strategy &amp; BI Analytics</div>
-                        <%# <div class="text-xs text-base-content/55">Telemetry &amp; revenue attribution</div> %>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 3: Technical & Back-Office -->
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  TECHNICAL &amp; BACK-OFFICE
-                </div>
-                <ul class="space-y-2.5">
-                  <li>
-                    <a href="/services/strategy-tech" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#14b8a6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Strategy &amp; Tech Enablement</div>
-                        <%# <div class="text-xs text-base-content/55">CRM, QA &amp; AI workflow integration</div> %>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/services/technical-support" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#3b82f6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Technical Support L1–L3</div>
-                        <%# <div class="text-xs text-base-content/55">SLA-backed troubleshooting</div> %>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/services/back-office-bpo" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 group-hover/item:scale-105 transition-transform">
-                        <svg class="w-5 h-5 text-[#eab308]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Back-Office BPO Ops</div>
-                        <%# <div class="text-xs text-base-content/55">Compliance, KYC &amp; data ops</div> %>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <% }); %>
             </div>
           </div>
-
-          <!-- Right Featured Spotlight Card (Matches Clay Reference) -->
-          <%# <a %>
-            <%# href="/services" %>
-            <%# class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-all" %>
-          <%# > %>
-            <%# <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200"> %>
-              <%# <img %>
-                <%# src="/images/service-digital-cx.webp" %>
-                <%# alt="Insource Managed Services" %>
-                <%# loading="lazy" %>
-                <%# class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500" %>
-              <%# /> %>
-            <%# </div> %>
-            <%# <div class="pt-4 px-2 pb-2"> %>
-              <%# <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/55"> %>
-                <%# CAPABILITY CATALOG — 09 PODS %>
-              <%# </div> %>
-              <%# <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-secondary transition-colors"> %>
-                <%# How Insource deploys dedicated Cairo CX &amp; SDR pods in 14 days. %>
-              <%# </div> %>
-            <%# </div> %>
-          <%# </a> %>
         </div>
       </div>
 
-      <!-- 2. INDUSTRIES MEGA-MENU PANEL (4-Column Editorial Matrix + Right Spotlight Card) -->
+      <!-- 2. INDUSTRIES MEGA-MENU PANEL -->
       <div data-mega-panel="industries" class="mega-panel hidden">
         <div class="flex items-stretch gap-3">
-          <!-- Left Main Card (Matches media_1793382258664.png 4-column layout) -->
           <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
             <div class="grid grid-cols-4 gap-6">
-              <!-- Col 1 -->
-              <div>
-                <div class="text-[10.5px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  HEALTHCARE &amp; MEDTECH
+              <% uiMega.industries.cols.forEach(function(col, colIdx) { %>
+                <div>
+                  <div class="text-[10.5px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                    <%= col.title %>
+                  </div>
+                  <ul class="space-y-3">
+                    <% col.items.forEach(function(item) { %>
+                      <li>
+                        <a href="<%= item.href %>" class="block text-[14.5px] font-bold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors">
+                          <%= item.title %>
+                        </a>
+                      </li>
+                    <% }); %>
+                    <% if (colIdx === 0) { %>
+                      <li class="pt-2 border-t border-base-content/10">
+                        <a href="<%= lp %>/industries" class="inline-flex items-center gap-1 text-xs font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4">
+                          <span><%= uiMega.industries.viewAllLabel %></span>
+                          <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+                        </a>
+                      </li>
+                    <% } %>
+                  </ul>
                 </div>
-                <ul class="space-y-3">
-                  <li>
-                    <a href="/industries/healthcare-medical-aesthetics" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      Healthcare &amp; Aesthetics
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/medtech-digital-health" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      MedTech &amp; Digital Health
-                    </a>
-                  </li>
-                  <li class="pt-2 border-t border-base-content/10">
-                    <a href="/industries" class="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline">
-                      <span>All 12 Sector Frameworks</span>
-                      <span>→</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 2 -->
-              <div>
-                <div class="text-[10.5px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  SAAS, CLOUD &amp; AI
-                </div>
-                <ul class="space-y-3">
-                  <li>
-                    <a href="/industries/b2b-tech-software" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      B2B Tech &amp; Software
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/saas" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      SaaS Growth &amp; Retention
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/ai-cloud-services" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      AI &amp; Cloud Services
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/software-development" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      Software Development
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 3 -->
-              <div>
-                <div class="text-[10.5px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  ENTERPRISE &amp; SECURITY
-                </div>
-                <ul class="space-y-3">
-                  <li>
-                    <a href="/industries/erp-systems" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      ERP Systems
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/cybersecurity-agencies" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      Cybersecurity Agencies
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/it-consulting" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      IT Consulting Firms
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 4 -->
-              <div>
-                <div class="text-[10.5px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  FINTECH, TELECOM &amp; OPS
-                </div>
-                <ul class="space-y-3">
-                  <li>
-                    <a href="/industries/fintech" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      FinTech &amp; Payments
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/telecom-contact-centers" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      Telecom &amp; Contact Centers
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/industries/logistics-technology" class="block text-[14.5px] font-bold text-base-content hover:text-secondary transition-colors">
-                      Logistics Technology
-                    </a>
-                  </li>
-                </ul>
-              </div>
+              <% }); %>
             </div>
           </div>
 
-          <!-- Right Featured Spotlight Card -->
           <a
-            href="/industries"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-all"
+            href="<%= uiMega.industries.spotlight.href %>"
+            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-colors"
           >
             <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
               <img
-                src="/images/technology.webp"
-                alt="Insource Industry Frameworks"
+                src="<%= uiMega.industries.spotlight.image %>"
+                alt="<%= uiMega.industries.spotlight.imageAlt %>"
+                width="640"
+                height="360"
                 loading="lazy"
+                decoding="async"
                 class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
               />
             </div>
             <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/55">
-                SECTOR PLAYBOOKS — 12 VERTICALS
+              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/60">
+                <%= uiMega.industries.spotlight.eyebrow %>
               </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-secondary transition-colors">
-                Domain-native compliance &amp; outbound engines across Egypt and the GCC.
+              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-[#233927] dark:group-hover/spot:text-[#95eb4b] transition-colors">
+                <%= uiMega.industries.spotlight.title %>
               </div>
             </div>
           </a>
         </div>
       </div>
 
-      <!-- 3. OUR LEAD GEN ENGINE MEGA-MENU PANEL (7 Stages + Right Spotlight Card) -->
-      <div data-mega-panel="lead-gen" class="mega-panel hidden">
-        <div class="flex items-stretch gap-3">
-          <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
-            <div class="grid grid-cols-3 gap-6 xl:gap-8">
-              <!-- Col 1: Stages 01 - 03 -->
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  STAGES 01–03 · INTELLIGENCE
-                </div>
-                <ul class="space-y-2.5">
-                  <li>
-                    <a href="/lead-gen#stage-01" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-[#6366f1]">01</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Market Intelligence</div>
-                        <div class="text-xs text-base-content/55">TAM sizing &amp; buying-intent scan</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/lead-gen#stage-02" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-[#3b82f6]">02</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">ICP Definition</div>
-                        <div class="text-xs text-base-content/55">Firmographic &amp; tech-stack scoring</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/lead-gen#stage-03" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-[#06b6d4]">03</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Decision-Maker Data</div>
-                        <div class="text-xs text-base-content/55">Waterfall-verified C-suite contacts</div>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 2: Stages 04 - 05 -->
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  STAGES 04–05 · ENGAGEMENT
-                </div>
-                <ul class="space-y-2.5">
-                  <li>
-                    <a href="/lead-gen#stage-04" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-[#ec4899]">04</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Personalized Outreach</div>
-                        <div class="text-xs text-base-content/55">Pain-led outbound sequences</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/lead-gen#stage-05" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-[#f59e0b]">05</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Multi-Channel Nurture</div>
-                        <div class="text-xs text-base-content/55">Email, LinkedIn &amp; voice cadences</div>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Col 3: Stages 06 - 07 -->
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  STAGES 06–07 · BANT HANDOFF
-                </div>
-                <ul class="space-y-2.5">
-                  <li>
-                    <a href="/lead-gen#stage-06" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-[#95eb4b]">06</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">BANT Qualification</div>
-                        <div class="text-xs text-base-content/55">Budget, Authority, Need &amp; Timeline</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/lead-gen#stage-07" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-[#95eb4b] text-[#0b120e] flex items-center justify-center shrink-0 font-mono text-xs font-extrabold">07</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Meeting Delivery</div>
-                        <div class="text-xs text-base-content/55">Calendar lock &amp; executive brief</div>
-                      </div>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Spotlight Card -->
-          <a
-            href="/lead-gen"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-all"
-          >
-            <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
-              <img
-                src="/images/service-sales-growth.webp"
-                alt="Insource 7-Stage Lead Gen Engine"
-                loading="lazy"
-                class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/55">
-                REVENUE ARCHITECTURE — 07 STAGES
-              </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-secondary transition-colors">
-                100% BANT-vetted executive meetings backed by our replacement SLA.
-              </div>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <!-- 4. PRICING MEGA-MENU PANEL (3 Subscription Tiers + Right Spotlight Card) -->
+      <!-- 3. PRICING MEGA-MENU PANEL -->
       <div data-mega-panel="pricing" class="mega-panel hidden">
         <div class="flex items-stretch gap-3">
           <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
             <div class="grid grid-cols-3 gap-6 xl:gap-8">
-              <!-- Col 1: Subscription Tiers -->
               <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  MONTHLY SUBSCRIPTION TIERS
+                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                  <%= uiMega.pricing.tierColTitle %>
                 </div>
                 <ul class="space-y-2.5">
-                  <li>
-                    <a href="/pricing" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-base-content">$800</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Starter Tier</div>
-                        <div class="text-xs text-base-content/55">12–20 qualified meetings / mo</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/pricing" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-[#95eb4b] text-[#0b120e] flex items-center justify-center shrink-0 font-mono text-xs font-extrabold">$1.6k</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Growth Tier (Popular)</div>
-                        <div class="text-xs text-base-content/55">20–30 qualified meetings / mo</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/pricing" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-[#16261c] text-[#95eb4b] flex items-center justify-center shrink-0 font-mono text-xs font-extrabold">$3k</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Enterprise Tier</div>
-                        <div class="text-xs text-base-content/55">40+ meetings &amp; dedicated pod</div>
-                      </div>
-                    </a>
-                  </li>
+                  <% uiMega.pricing.tiers.forEach(function(tier) {
+                       const tileCls = tier.featured
+                         ? 'bg-[#95eb4b] text-[#0b120e]'
+                         : (tier.dark ? 'bg-[#16261c] text-[#95eb4b]' : 'bg-base-200/90 border border-base-content/10 text-base-content');
+                  %>
+                    <li>
+                      <a href="<%= tier.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
+                        <span dir="ltr" class="w-11 h-11 rounded-[13px] <%= tileCls %> flex items-center justify-center shrink-0 font-mono text-xs font-extrabold tabular-nums"><%= tier.badge %></span>
+                        <div>
+                          <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= tier.title %></div>
+                          <div class="text-xs text-base-content/60"><%= tier.subtitle %></div>
+                        </div>
+                      </a>
+                    </li>
+                  <% }); %>
                 </ul>
               </div>
 
-              <!-- Col 2: Included in Every Plan -->
               <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  INCLUDED IN EVERY TIER
+                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                  <%= uiMega.pricing.includedTitle %>
                 </div>
-                <ul class="space-y-3 text-sm text-base-content/80 font-medium">
-                  <li class="flex items-center gap-2.5">
-                    <span class="w-5 h-5 rounded-full bg-secondary/15 text-secondary flex items-center justify-center text-xs font-bold">✓</span>
-                    <span>Dedicated SDR &amp; Data Research Pod</span>
-                  </li>
-                  <li class="flex items-center gap-2.5">
-                    <span class="w-5 h-5 rounded-full bg-secondary/15 text-secondary flex items-center justify-center text-xs font-bold">✓</span>
-                    <span>Multi-Channel Copy &amp; Domain Setup</span>
-                  </li>
-                  <li class="flex items-center gap-2.5">
-                    <span class="w-5 h-5 rounded-full bg-secondary/15 text-secondary flex items-center justify-center text-xs font-bold">✓</span>
-                    <span>4-Point BANT Qualification Gate</span>
-                  </li>
-                  <li class="flex items-center gap-2.5">
-                    <span class="w-5 h-5 rounded-full bg-secondary/15 text-secondary flex items-center justify-center text-xs font-bold">✓</span>
-                    <span>100% Free Replacement Guarantee</span>
-                  </li>
+                <ul class="space-y-3 text-sm text-base-content/85 font-medium">
+                  <% uiMega.pricing.includedItems.forEach(function(inc) { %>
+                    <li class="flex items-center gap-2.5">
+                      <span aria-hidden="true" class="w-5 h-5 rounded-full bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+                      <span><%= inc %></span>
+                    </li>
+                  <% }); %>
                 </ul>
               </div>
 
-              <!-- Col 3: Custom Pods -->
               <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  CUSTOM BPO &amp; CX QUOTES
+                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                  <%= uiMega.pricing.customTitle %>
                 </div>
-                <p class="text-xs text-base-content/65 leading-relaxed mb-4">
-                  Need a dedicated 24/7 customer care, technical support, or multilingual GCC operations pod?
+                <p class="text-xs text-base-content/70 leading-relaxed mb-4">
+                  <%= uiMega.pricing.customBody %>
                 </p>
                 <a
-                  href="/contact"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-base-200 hover:bg-secondary hover:text-white text-xs font-bold text-base-content transition-colors"
+                  href="<%= lp %>/contact"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-base-200 hover:bg-[#95eb4b] hover:text-[#0b120e] text-xs font-bold text-base-content transition-colors"
                 >
-                  <span>Request Custom Scope</span>
-                  <span>→</span>
+                  <span><%= uiMega.pricing.customCta %></span>
+                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
                 </a>
               </div>
             </div>
           </div>
 
-          <!-- Right Spotlight Card -->
           <a
-            href="/pricing"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-all"
+            href="<%= uiMega.pricing.spotlight.href %>"
+            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-colors"
           >
             <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
               <img
-                src="/images/banking.webp"
-                alt="Insource Transparent Pricing"
+                src="<%= uiMega.pricing.spotlight.image %>"
+                alt="<%= uiMega.pricing.spotlight.imageAlt %>"
+                width="640"
+                height="360"
                 loading="lazy"
+                decoding="async"
                 class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
               />
             </div>
             <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/55">
-                PREDICTABLE ROI — ZERO LOCK-IN
+              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/60">
+                <%= uiMega.pricing.spotlight.eyebrow %>
               </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-secondary transition-colors">
-                Compare Starter, Growth, and Enterprise monthly meeting quotas.
+              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-[#233927] dark:group-hover/spot:text-[#95eb4b] transition-colors">
+                <%= uiMega.pricing.spotlight.title %>
               </div>
             </div>
           </a>
         </div>
       </div>
 
-      <!-- 5. IMPLEMENTATION MEGA-MENU PANEL (4 Deployment Phases + Right Spotlight Card) -->
+      <!-- 4. COMPANY MEGA-MENU PANEL -->
       <div data-mega-panel="implementation" class="mega-panel hidden">
         <div class="flex items-stretch gap-3">
           <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
             <div class="grid grid-cols-2 gap-6 xl:gap-8">
-              <!-- Col 1: Phases 01 - 02 -->
               <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  PHASES 01–02 · ARCHITECTURE &amp; SETUP
+                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                  <%= uiMega.company.aboutTitle %>
                 </div>
                 <ul class="space-y-3">
-                  <li>
-                    <a href="/implementation#phase-01" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-secondary">P1</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Phase 01: Discovery &amp; Audit</div>
-                        <div class="text-xs text-base-content/55">ICP calibration, SLA charter &amp; workflow audit</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/implementation#phase-02" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-secondary">P2</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Phase 02: Stack &amp; Playbook Build</div>
-                        <div class="text-xs text-base-content/55">CRM integration, scripts &amp; specialist pod hiring</div>
-                      </div>
-                    </a>
-                  </li>
+                  <% uiMega.company.aboutItems.forEach(function(item) {
+                       const tileCls = item.accent
+                         ? 'bg-[#95eb4b] text-[#0b120e]'
+                         : 'bg-base-200/90 border border-base-content/10 text-[#233927] dark:text-[#95eb4b]';
+                  %>
+                    <li>
+                      <a href="<%= item.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
+                        <span dir="ltr" class="w-11 h-11 rounded-[13px] <%= tileCls %> flex items-center justify-center shrink-0 font-mono text-xs font-extrabold tabular-nums"><%= item.num %></span>
+                        <div>
+                          <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= item.title %></div>
+                          <div class="text-xs text-base-content/60"><%= item.subtitle %></div>
+                        </div>
+                      </a>
+                    </li>
+                  <% }); %>
                 </ul>
               </div>
 
-              <!-- Col 2: Phases 03 - 04 -->
               <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/45 mb-4">
-                  PHASES 03–04 · LAUNCH &amp; SCALE
+                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
+                  <%= uiMega.company.roadmapTitle %>
                 </div>
                 <ul class="space-y-3">
-                  <li>
-                    <a href="/implementation#phase-03" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-base-200/90 border border-base-content/5 flex items-center justify-center shrink-0 font-mono text-xs font-extrabold text-secondary">P3</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Phase 03: Live Calibration</div>
-                        <div class="text-xs text-base-content/55">QA scorecards, A/B testing &amp; daily standups</div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/implementation#phase-04" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                      <span class="w-11 h-11 rounded-[13px] bg-[#95eb4b] text-[#0b120e] flex items-center justify-center shrink-0 font-mono text-xs font-extrabold">P4</span>
-                      <div>
-                        <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-secondary transition-colors">Phase 04: Compounding Scale</div>
-                        <div class="text-xs text-base-content/55">Multi-market expansion &amp; executive QBRs</div>
-                      </div>
-                    </a>
-                  </li>
+                  <% uiMega.company.roadmapItems.forEach(function(item) {
+                       const tileCls = item.dark
+                         ? 'bg-[#16261c] text-[#95eb4b]'
+                         : 'bg-base-200/90 border border-base-content/10 text-[#233927] dark:text-[#95eb4b]';
+                  %>
+                    <li>
+                      <a href="<%= item.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
+                        <span dir="ltr" class="w-11 h-11 rounded-[13px] <%= tileCls %> flex items-center justify-center shrink-0 font-mono text-xs font-extrabold tabular-nums"><%= item.num %></span>
+                        <div>
+                          <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= item.title %></div>
+                          <div class="text-xs text-base-content/60"><%= item.subtitle %></div>
+                        </div>
+                      </a>
+                    </li>
+                  <% }); %>
                 </ul>
               </div>
             </div>
           </div>
 
-          <!-- Right Spotlight Card -->
           <a
-            href="/implementation"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-all"
+            href="<%= uiMega.company.spotlight.href %>"
+            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-colors"
           >
             <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
               <img
-                src="/images/partnership-cta.webp"
-                alt="Insource 4-Phase Implementation"
+                src="<%= uiMega.company.spotlight.image %>"
+                alt="<%= uiMega.company.spotlight.imageAlt %>"
+                width="640"
+                height="360"
                 loading="lazy"
+                decoding="async"
                 class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
               />
             </div>
             <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/55">
-                GO-LIVE ROADMAP — 04 PHASES
+              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/60">
+                <%= uiMega.company.spotlight.eyebrow %>
               </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-secondary transition-colors">
-                How we transition from kickoff audit to live pipeline in 14 days.
+              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-[#233927] dark:group-hover/spot:text-[#95eb4b] transition-colors">
+                <%= uiMega.company.spotlight.title %>
               </div>
             </div>
           </a>
         </div>
       </div>
     </div>
+    <% } %>
   </div>
 </header>

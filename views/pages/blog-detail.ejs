@@ -1,0 +1,195 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+
+<%
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
+  const rtlActive = currentLocale === 'ar';
+  const dateFormatter = new Intl.DateTimeFormat(rtlActive ? 'ar-EG' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+  function formatPostDate(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    return Number.isNaN(d.getTime()) ? '' : dateFormatter.format(d);
+  }
+  const postIso = post.publishedAt || post.createdAt;
+  const homeHref = lp || '/';
+  const blogHref = lp + '/blog';
+  const homeLabel = (ui.navbar && Array.isArray(ui.navbar.links) && ui.navbar.links[0]) ? ui.navbar.links[0].text : (rtlActive ? 'الرئيسية' : 'Home');
+  const blogLabel = (ui.navbar && ui.navbar.blogLink && ui.navbar.blogLink.text) ? ui.navbar.blogLink.text : (rtlActive ? 'المدونة' : 'Blog');
+  const safeBodyHtml = typeof renderedBody !== 'undefined' ? renderedBody : post.bodyHtml;
+%>
+
+<!-- Sticky Top Reading Progress Bar (GPU scaleX driven by animations.js) -->
+<div
+  id="blog-reading-progress"
+  aria-hidden="true"
+  class="fixed top-0 inset-x-0 z-[60] h-[3px] w-full bg-[#95eb4b] origin-left rtl:origin-right scale-x-0 pointer-events-none will-change-transform"
+></div>
+
+<main id="main-content" class="flex-grow">
+  <article id="blog-article" class="pt-8 sm:pt-12 pb-12 sm:pb-16">
+    <!-- 01 // CENTERED NARROW EDITORIAL HEADER -->
+    <header class="max-w-3xl mx-auto px-4 sm:px-6">
+      <nav aria-label="Breadcrumb" class="breadcrumbs text-xs sm:text-sm text-base-content/70 mb-5">
+        <ul>
+          <li><a href="<%= homeHref %>" class="hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors"><%= homeLabel %></a></li>
+          <li><a href="<%= blogHref %>" class="hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors"><%= blogLabel %></a></li>
+          <li class="text-[#233927] dark:text-[#95eb4b] font-semibold truncate max-w-[200px] sm:max-w-xs"><%= post.category %></li>
+        </ul>
+      </nav>
+
+      <div class="mb-4">
+        <a
+          href="<%= blogHref %>?category=<%= encodeURIComponent(post.category) %>"
+          class="hero-eyebrow inline-flex items-center px-3.5 py-1 rounded-full bg-[#95eb4b]/20 dark:bg-[#95eb4b]/15 text-[#233927] dark:text-[#95eb4b] text-xs font-bold hover:opacity-85 transition-opacity"
+        >
+          <%= post.category %>
+        </a>
+      </div>
+
+      <h1 class="hero-h1 font-display text-3xl sm:text-4xl lg:text-[3.1rem] font-extrabold tracking-tight leading-[1.12] text-base-content text-balance">
+        <%= post.title %>
+      </h1>
+
+      <p class="hero-desc mt-5 text-lg sm:text-xl text-base-content/75 leading-relaxed <%= rtlActive ? 'font-serif' : 'font-serif italic' %>">
+        <%= post.excerpt %>
+      </p>
+
+      <!-- Metadata Strip -->
+      <div class="mt-7 pt-5 border-t border-base-content/10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs sm:text-sm text-base-content/75">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span>
+            <span class="text-base-content/60"><%= ui.blog.authorLabel %>:</span>
+            <strong class="font-semibold text-base-content ms-1"><%= post.authorName %></strong>
+          </span>
+          <% if (postIso) { %>
+            <span>
+              <span class="text-base-content/60"><%= ui.blog.publishedLabel %>:</span>
+              <time datetime="<%= postIso %>" class="font-medium text-base-content/85 ms-1"><%= formatPostDate(postIso) %></time>
+            </span>
+          <% } %>
+        </div>
+
+        <span class="tabular-nums font-bold text-[#233927] dark:text-[#95eb4b]">
+          <%= post.readingTimeMin %> <%= ui.blog.minRead %>
+        </span>
+      </div>
+    </header>
+
+    <!-- 02 // WIDE COVER IMAGE -->
+    <figure class="max-w-5xl mx-auto mt-9 sm:mt-12 px-4 sm:px-6 reveal-fade-up">
+      <div class="aspect-[16/9] w-full rounded-[24px] sm:rounded-[28px] overflow-hidden bg-base-200 border border-base-content/10 shadow-sm">
+        <img
+          src="<%= post.featuredImage %>"
+          alt="<%= post.featuredImageAlt %>"
+          width="1200"
+          height="675"
+          fetchpriority="high"
+          decoding="async"
+          class="w-full h-full object-cover object-center"
+        />
+      </div>
+    </figure>
+
+    <!-- 03 // LONG-FORM PROSE CONTAINER (<68ch MEASURE) -->
+    <div class="max-w-[68ch] mx-auto mt-10 sm:mt-14 px-4 sm:px-6">
+      <div id="blog-article-body" class="text-base sm:text-[17px] leading-[1.78] break-words">
+        <%- safeBodyHtml %>
+      </div>
+
+      <div class="mt-12 pt-7 border-t border-base-content/10 flex flex-wrap items-center justify-between gap-4">
+        <a
+          href="<%= blogHref %>"
+          class="inline-flex items-center gap-2 text-sm font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4"
+        >
+          <span aria-hidden="true" class="inline-block rtl:-scale-x-100">←</span>
+          <span><%= ui.blog.backToBlog %></span>
+        </a>
+      </div>
+    </div>
+  </article>
+
+  <!-- 04 // RELATED DISPATCHES -->
+  <% if (Array.isArray(relatedPosts) && relatedPosts.length > 0) { %>
+    <section class="py-14 sm:py-20 px-4 sm:px-6 bg-base-200/35 border-t border-base-content/10">
+      <div class="max-w-[1380px] mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-base-content/10">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content <%= rtlActive ? '' : 'uppercase' %>">
+            <%= ui.blog.relatedTitle %>
+          </h2>
+          <a
+            href="<%= blogHref %>"
+            class="text-xs sm:text-sm font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4"
+          >
+            <%= ui.blog.backToBlog %>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-7 reveal-stagger">
+          <% relatedPosts.forEach(function(rel) {
+               const relIso = rel.publishedAt || rel.createdAt;
+          %>
+            <article class="blog-dispatch-card group flex flex-col justify-between pb-6 border-b border-base-content/12 hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/50 transition-colors">
+              <div>
+                <a
+                  href="<%= rel.href %>"
+                  class="block aspect-[16/10] w-full rounded-[20px] overflow-hidden bg-base-200 border border-base-content/10 mb-4"
+                >
+                  <img
+                    src="<%= rel.featuredImage %>"
+                    alt="<%= rel.featuredImageAlt %>"
+                    width="800"
+                    height="500"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
+                </a>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70 mb-2.5">
+                  <span class="font-bold text-[#233927] dark:text-[#95eb4b]"><%= rel.category %></span>
+                  <div class="flex items-center gap-3">
+                    <% if (relIso) { %>
+                      <time datetime="<%= relIso %>"><%= formatPostDate(relIso) %></time>
+                    <% } %>
+                    <span class="tabular-nums"><%= rel.readingTimeMin %> <%= ui.blog.minRead %></span>
+                  </div>
+                </div>
+
+                <h3 class="font-display text-lg sm:text-xl font-extrabold tracking-tight leading-snug text-base-content text-balance">
+                  <a
+                    href="<%= rel.href %>"
+                    class="hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors"
+                  >
+                    <%= rel.title %>
+                  </a>
+                </h3>
+
+                <p class="mt-2 text-xs sm:text-sm text-base-content/75 leading-relaxed line-clamp-2">
+                  <%= rel.excerpt %>
+                </p>
+              </div>
+
+              <div class="mt-5 pt-3 border-t border-base-content/10 flex items-center justify-between text-xs">
+                <span class="text-base-content/65 truncate"><%= rel.authorName %></span>
+                <a
+                  href="<%= rel.href %>"
+                  class="inline-flex items-center gap-1.5 font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4 shrink-0"
+                >
+                  <span><%= ui.blog.readMore %></span>
+                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+                </a>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+      </div>
+    </section>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

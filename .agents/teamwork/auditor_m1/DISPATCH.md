@@ -1,23 +1,45 @@
-## 2026-10-31T02:21:03Z
+# Dispatch for Forensic Auditor M1
 
-You are the Forensic Auditor for Milestone 1 (Four Pillars Showcase Upgrade).
+You are Forensic Auditor M1 (teamwork_preview_auditor).
 Your working directory is:
-/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1/
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1
 
-Read the authoritative requirements and implementation files:
-1. /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
-2. /home/postlemons/Documents/GitHub/insource-eg/PROJECT.md
-3. /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md
-4. Code files: views/pages/home.ejs, public/js/animations.js, views/partials/head.ejs
+MANDATORY FIRST STEP: Read the user request at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
+Specifically read the latest section under '## 2026-11-05T22:31:02Z'.
+Also read:
+- Project architecture & contracts: `/home/postlemons/Documents/GitHub/insource-eg/PROJECT.md`
+- Worker M1 handoff: `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md`
 
-Conduct forensic integrity verification:
-- Verify that Worker M1 did NOT hardcode test results, fake outputs, create facade implementations, or bypass logic.
-- Verify genuine implementation:
-  - Real rAF timing loop in public/js/animations.js with real delta-time calculations and pause preservation.
-  - Real DOM elements in views/pages/home.ejs with responsive classes.
-  - Real modulo wrapping arithmetic.
-  - Real prefers-reduced-motion check.
-  - Genuine build output and genuine test results.
-- Look for any suspicious short-circuits or cheating patterns.
-Write your audit findings in /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1/handoff.md with an explicit verdict: CLEAN or INTEGRITY VIOLATION.
-Send a concise completion message with your verdict back to parent.
+Tasks:
+1. Conduct forensic integrity verification of Worker M1's implementation.
+2. Check for anti-cheating violations:
+   - Check git diff / modified files (`views/pages/home.ejs`, `src/styles/input.css`, `public/js/animations.js`, `views/partials/head.ejs`).
+   - Confirm implementation is genuine: genuine CSS scroll-driven animation / timeline properties, genuine keyframes, genuine JS fallback, genuine removal of top border on `#pillars-auto-drawer`.
+   - Verify no hardcoded test shortcuts, fake return values, or dummy mocks designed to fool test runners.
+   - Verify no unauthorized file writes or modifications outside assigned write boundaries.
+3. Run `npm run build` and `npx tsx scripts/run-e2e-tests.ts`.
+4. Provide your binary audit verdict (CLEAN or INTEGRITY VIOLATION) in your 5-component handoff report at:
+   `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1/handoff.md`.
+
+## 2026-11-05T22:52:33Z
+You are Forensic Auditor M1 (teamwork_preview_auditor).
+Your working directory is:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1
+
+MANDATORY FIRST STEP: Read the user request at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
+Specifically read the latest section under '## 2026-11-05T22:31:02Z'.
+Also read your full dispatch instructions at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1/DISPATCH.md
+And reference files:
+- Project architecture & contracts: /home/postlemons/Documents/GitHub/insource-eg/PROJECT.md
+- Worker M1 handoff: /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md
+
+Tasks:
+1. Conduct forensic integrity analysis of Worker M1's implementation.
+2. Check git diff and verify that all implementations are genuine (genuine CSS scroll-driven keyframes, genuine JS fallback, genuine markup, genuine border removal).
+3. Verify no cheating, dummy facades, test shortcuts, or unapproved modifications.
+4. Run `npm run build` and `npx tsx scripts/run-e2e-tests.ts`.
+5. Deliver your binary audit verdict (CLEAN or INTEGRITY VIOLATION) in your report to:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/auditor_m1/handoff.md. Send message when done.

@@ -1,31 +1,19 @@
 # Worker M1 Progress Heartbeat
 
-**Last visited**: 2026-10-31T02:20:00Z  
+**Last visited**: 2026-11-05T22:51:00Z  
 **Status**: COMPLETED  
 
 ## Task Checklist
-- [x] Read DISPATCH.md, ORIGINAL_REQUEST.md, PROJECT.md, and survey reports
-- [x] Create BRIEFING.md and progress.md
-- [x] Implement shelf carousel structure in `views/pages/home.ejs` (lines 121–217)
-  - Left panel `#pillars-shelf-prev` (`hidden md:flex`, `rounded-r-[28px] rounded-l-none`)
-  - Center card `#pillars-center-card` (`flex-1`, `rounded-[26px] sm:rounded-[36px] md:rounded-[28px]`)
-  - Right panel `#pillars-shelf-next` (`hidden md:flex`, `rounded-l-[28px] rounded-r-none`)
-  - Progress bar `#pillars-progress-bar` (`hidden md:block`)
-  - Accessible Prev and Next buttons `#pillars-btn-prev`, `#pillars-btn-next` (`hidden md:inline-flex`)
-  - Circular wrapping and dynamic preview panels
-- [x] Implement `initServicePillarShowcase` in `public/js/animations.js`
-  - High-precision `requestAnimationFrame` timing engine
-  - Microsecond-precise hover pause and resume preserving elapsed time
-  - Reset and restart on slide change (manual or auto)
-  - Modulo circular wrapping 01 <-> 04
-  - Prev/Next button click navigation
-  - Shelf panel click and keyboard navigation (`Enter` and `Space`)
-  - Dot navigation and counter synchronization
-  - `prefers-reduced-motion: reduce` guard stopping auto-motion
-- [x] Update cache-busting queries in `views/partials/head.ejs` (`?v=10` for animations.js, `?v=18` for style.css)
-- [x] Build project with `npm run build` (exited 0)
-- [x] Test dev server at http://localhost:3000 (HTTP 200)
-- [x] Run automated unit verification (`test-pillars.js` passed all 6 test suites)
-- [x] Confirm no regressions and strict adherence to write boundaries
-- [x] Write handoff report `handoff.md`
-- [x] Send completion message to parent
+- [x] Read DISPATCH.md, ORIGINAL_REQUEST.md, PROJECT.md, and explorer_survey_1/handoff.md
+- [x] Update BRIEFING.md and progress.md
+- [x] Confirm baseline test run passes all 88 tests
+- [x] Implement separate .metric-card rounded cards in `views/pages/home.ejs` (lines 70–89)
+- [x] Remove top divider line on `#pillars-auto-drawer` (change `border-y` to `border-b` at line 92)
+- [x] Add CSS scroll-driven staircase animation with 0–15% entry buffer & prefers-reduced-motion in `src/styles/input.css`
+- [x] Implement `initTrustMetricsStaircase()` JS fallback in `public/js/animations.js`
+- [x] Bump cache-busting query parameter in `views/partials/head.ejs` (`style.css?v=20`, `animations.js?v=11`)
+- [x] Run `npm run build` to verify Tailwind CSS & TypeScript compilation (exited 0)
+- [x] Run `npx tsx scripts/run-e2e-tests.ts` to verify all 88 tests pass (88/88 passed)
+- [x] Run CDP staircase verification script (initial tops diff 0.00px <= 2px, scrolled ascending staircase `card[0].top > card[1].top > card[2].top > card[3].top` true, top border false, reduced motion diff 0.00px)
+- [ ] Write 5-component handoff report to `handoff.md`
+- [ ] Send completion message to parent

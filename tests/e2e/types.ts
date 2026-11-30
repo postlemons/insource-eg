@@ -27,3 +27,27 @@ export interface TestRunnerOptions {
   selectedTiers?: number[];
   verbose?: boolean;
 }
+
+export interface SuiteContext {
+  baseUrl: string;
+  isManaged: boolean;
+  restartServer?: () => Promise<void>;
+  resetData?: () => Promise<void>;
+  adminUser: string;
+  adminPass: string;
+}
+
+export type TestContext = SuiteContext;
+
+export interface CapturedBrowserError {
+  source:
+    | 'runtime.exception'
+    | 'console.error'
+    | 'log.entry'
+    | 'network.failed'
+    | 'network.http';
+  message: string;
+  url?: string;
+  status?: number;
+  timestamp: string;
+}

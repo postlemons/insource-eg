@@ -1,5 +1,7 @@
 User-Agent: *
 Allow: /
+Disallow: /admin
+Disallow: /api/admin
 Disallow: /dashboard
 
 Host: https://insource-eg.com

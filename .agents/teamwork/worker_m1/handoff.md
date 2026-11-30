@@ -1,125 +1,187 @@
-# Handoff Report — Milestone 1: Four Pillars Showcase Upgrade (R1, R2, R5)
+# Handoff Report: Milestone M1 — Homepage Metrics Staircase & Divider Line Removal
 
-**Worker**: Worker 1 (Implementer, QA, Specialist)  
-**Working Directory**: `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/`  
-**Date**: 2026-10-31  
+**Author**: Worker M1 (`teamwork_preview_worker`)  
+**Working Directory**: `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1`  
+**Date**: 2026-11-05T22:52:00Z  
+**Parent Task ID**: `5ced8c98-9f14-4757-a9c9-7a3faecbbac5`  
+**Milestone**: M1 (Homepage Metrics Staircase & Divider Line Removal)  
 
 ---
 
 ## 1. Observation
 
-1. **Assigned Scope & Write Boundaries:**
-   - As specified in `DISPATCH.md` and `PROJECT.md`, Worker 1 was tasked with implementing Milestone 1:
-     - `views/pages/home.ejs` (Pillars section lines 121–217)
-     - `public/js/animations.js` (`initServicePillarShowcase`)
-     - `views/partials/head.ejs` (cache-busting queries)
-     - Compiled output `public/css/style.css` via `npm run build:css`.
-2. **Visual Reference in `views/partials/footer.ejs` (lines 18–57):**
-   - The footer CTA shelf uses a 3-part layout:
-     - Left peeking panel: `rounded-r-[24px] sm:rounded-r-[28px] rounded-l-none`
-     - Center active panel: `rounded-none md:rounded-[24px] sm:md:rounded-[28px]`
-     - Right peeking panel: `rounded-l-[24px] sm:rounded-l-[28px] rounded-r-none`
-3. **Baseline Implementation in `views/pages/home.ejs`:**
-   - Lines 121–217 originally consisted of a single `#pillars-auto-drawer` card (`rounded-[26px] sm:rounded-[36px]`) with no shelf panels, no progress bar, and no prev/next navigation buttons.
-4. **Baseline Script in `public/js/animations.js`:**
-   - Lines 53–158 used `setInterval(..., 4500)` without `requestAnimationFrame`, hover only cleared the interval without saving elapsed time, no progress bar element was updated, and `prefers-reduced-motion` was ignored.
-5. **Build & Test Outputs:**
-   - Running `npm run build` executed `tailwindcss -i ./src/styles/input.css -o ./public/css/style.css --minify && tsc` and exited with code 0:
+### 1.1 Scope & Target Files
+The dispatch assigned Milestone M1 with exclusive write boundaries:
+- `views/pages/home.ejs` (lines 70–95: `#trust-metrics-bar` and `#pillars-auto-drawer` border)
+- `src/styles/input.css` (scroll-driven staircase animation keyframes & reduced motion rules)
+- `public/js/animations.js` (`initTrustMetricsStaircase`)
+- `views/partials/head.ejs` (cache-busting query parameter bump)
+
+### 1.2 Implemented Changes
+1. **`views/pages/home.ejs`**:
+   - Replaced single container card in `#trust-metrics-bar` with 4 separate `.metric-card` rounded cards inside `<div class="max-w-[1380px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 trust-metrics-grid reveal-fade-up">`.
+   - Each card `.metric-card.metric-card-[0..3]` contains only `.stat-counter` (with `tabular-nums`) and its uppercase label.
+   - Removed full-width horizontal divider line underneath `#trust-metrics-bar` by replacing `border-y` with `border-b` on `<section id="pillars-auto-drawer" ...>`.
+
+2. **`src/styles/input.css`**:
+   - Added `@media (min-width: 768px)` scroll-driven staircase animations under `@supports ((animation-timeline: view()) and (animation-range: entry))`.
+   - Bound `#trust-metrics-bar` to `view-timeline: --trust-metrics-timeline block` and `.metric-card` to `animation: staircase-step linear both; animation-timeline: --trust-metrics-timeline; animation-range: entry 0% cover 65%; will-change: transform;`.
+   - Configured staggered offsets:
+     - Card 0: `--staircase-offset-y: 0px`
+     - Card 1: `--staircase-offset-y: -28px`
+     - Card 2: `--staircase-offset-y: -56px`
+     - Card 3: `--staircase-offset-y: -84px`
+   - Configured keyframes with 0–15% buffer:
+     ```css
+     @keyframes staircase-step {
+         0%, 15% { transform: translateY(0px); }
+         100% { transform: translateY(var(--staircase-offset-y)); }
+     }
      ```
-     ≈ tailwindcss v4.3.3
-     /*! 🌼 daisyUI 5.7.50 */
-     Done in 473ms
-     ```
-   - Running `node .agents/teamwork/worker_m1/test-pillars.js` executed 6 automated test suites:
-     ```
-     --- TEST 1: Initial State ---
-     ✓ Initial state correctly set
-     --- TEST 2: Animation & Auto-Advance ---
-     ✓ Progress bar filling: 22.22222222222222%
-     ✓ Auto-advance transitioned to slide 02
-     --- TEST 3: Hover Pause & Resume ---
-     ✓ Progress paused at 33.3% and resumed to 44.4%
-     --- TEST 4: Prev/Next Button Circular Wrapping ---
-     ✓ Prev/Next circular wrap (01 <-> 04) verified
-     --- TEST 5: Shelf Panels Click & Keydown ---
-     ✓ Shelf panels click & keyboard navigation (Enter/Space) verified
-     --- TEST 6: Reduced Motion Guard (R5) ---
-     ✓ Reduced motion honored: slider and progress bar do not auto-advance
-     --- ALL PILLAR TESTS PASSED! ---
-     ```
-   - Dev server at `http://localhost:3000` returned HTTP 200 with all required IDs and classes verified in rendered HTML.
+   - Added accessibility override: under `@media (prefers-reduced-motion: reduce)`, set `.trust-metrics-grid .metric-card { animation: none !important; transform: none !important; }`.
+
+3. **`public/js/animations.js`**:
+   - Implemented `initTrustMetricsStaircase()` progressive enhancement fallback using `requestAnimationFrame`, detecting `prefers-reduced-motion: reduce`, dynamically checking media query changes, falling back gracefully for engines without native CSS timeline support, and resetting to `transform: none` below 768px.
+   - Initialized `initTrustMetricsStaircase()` inside `document.addEventListener('DOMContentLoaded', ...)`.
+
+4. **`views/partials/head.ejs`**:
+   - Bumped cache-busting query parameter: `style.css?v=19` -> `style.css?v=20`, `animations.js?v=10` -> `animations.js?v=11`.
+
+5. **`public/css/style.css`**:
+   - Recompiled cleanly via `npm run build` (`tailwindcss -i ./src/styles/input.css -o ./public/css/style.css --minify`).
+
+### 1.3 Verbatim Tool Commands and Outputs
+- `npm run build`:
+  ```
+  ≈ tailwindcss v4.3.3
+  /*! 🌼 daisyUI 5.7.50 */
+  Done in 745ms
+  Exit code: 0
+  ```
+- `npx tsx scripts/run-e2e-tests.ts`:
+  ```
+  ================================================================================
+    E2E TEST SUITE EXECUTION SUMMARY
+  ================================================================================
+    Tier 1 [Tier 1: Infrastructure, Build & Route Integrity     ]: ✓ ALL PASSED (65/65) in 1.96s
+    Tier 2 [Tier 2: Dual-Image Staggered Showcase & Interactive Tab List]: ✓ ALL PASSED (9/9) in 5.22s
+    Tier 3 [Tier 3: Industries Section, Distinct SVGs & Continuous Marquee]: ✓ ALL PASSED (4/4) in 1.77s
+    Tier 4 [Tier 4: Cross-Cutting, Viewport Overflow & Accessibility]: ✓ ALL PASSED (10/10) in 10.00s
+  --------------------------------------------------------------------------------
+    Total Tests: 88 | Passed: 88 | Failed: 0
+    Total Duration: 19.80s
+  ================================================================================
+  [SUITE SUCCESS] All 88 test(s) passed successfully!
+  Exit code: 0
+  ```
+- Headless Chromium CDP Staircase Verification:
+  ```
+  Initial Tops at scrollY=0: [ 1002.9703979492188, 1002.9703979492188, 1002.9703979492188, 1002.9703979492188 ]
+  Initial max diff: 0.00px (<= 2px pass)
+  Scrolled Tops at scrollY=500: [ 491.9262390136719, 476.90765380859375, 461.8890686035156, 446.8705139160156 ]
+  Is strictly ascending (card[0].top > card[1].top > card[2].top > card[3].top): true (pass)
+  Pillars has top border: false (pass)
+  Reduced motion tops at scrollY=500: [ 480.703125, 480.703125, 480.703125, 480.703125 ]
+  Reduced motion diff: 0.00px (pass)
+  >>> ALL STAIRCRASE VERIFICATION CHECKS PASSED SUCCESSFULLY! <<<
+  Exit code: 0
+  ```
+- Mobile 375px Layout & Overflow Verification:
+  ```
+  Mobile 375px has horizontal overflow: false
+  Mobile metric cards count: 4
+  MOBILE VERIFICATION PASSED!
+  Exit code: 0
+  ```
 
 ---
 
 ## 2. Logic Chain
 
-1. **Fulfilling R1 (Shelf Carousel on ≥768px):**
-   - Observations #2 and #3 indicated that the footer CTA visual appearance should be mirrored for the Four Pillars showcase.
-   - We updated `#pillars-auto-drawer` in `views/pages/home.ejs` to use `flex items-stretch md:gap-3.5 lg:gap-4.5`.
-   - On the left: `#pillars-shelf-prev` (`hidden md:flex`, `rounded-r-[28px] rounded-l-none`, `border-y border-r border-base-content/10 border-l-0`) presents a thumbnail preview of the previous pillar, an arrow `←`, the pillar number, and title. It has `role="button"`, `tabindex="0"`, and accessible `aria-label`.
-   - In the center: `#pillars-center-card` (`flex-1 w-full min-w-0`, `rounded-[26px] sm:rounded-[36px] md:rounded-[28px]`, `border border-base-content/10 overflow-hidden`) houses the full slide track `#pillars-drawer-track`.
-   - On the right: `#pillars-shelf-next` (`hidden md:flex`, `rounded-l-[28px] rounded-r-none`, `border-y border-l border-base-content/10 border-r-0`) presents a preview of the next pillar, an arrow `→`, pillar number, and title.
-   - Along the top edge of `#pillars-center-card`: `#pillars-progress-bar` (`hidden md:block absolute top-0 left-0 right-0 h-1`) fills with `bg-secondary` (`#95eb4b`) over the 4.5s auto-advance interval.
-   - Beside the bottom counter: accessible prev/next buttons `#pillars-btn-prev` and `#pillars-btn-next` (`hidden md:inline-flex`) allow immediate manual navigation, wrapping circularly between slides 01 and 04.
+1. **Card Separation & Alignment (Observation 1.2.1, 1.3)**:
+   - Wrapping each metric in an individual `.metric-card` with `rounded-[20px] sm:rounded-[26px]` and `bg-base-200/90 border border-base-content/10` separates the 4 items while preserving existing counter behaviors (`.stat-counter`, `tabular-nums`, and uppercase labels).
+   - In DOM layout, all 4 cards share a common grid row on desktop (`md:grid-cols-4`). At `scrollY = 0`, with the 0–15% flat buffer keyframes, all cards maintain `translateY(0px)` resulting in `initialMaxDiff = 0.00px <= 2px`.
 
-2. **Fulfilling R2 (Mobile Layout <768px Unchanged):**
-   - On viewports <768px, `#pillars-shelf-prev` and `#pillars-shelf-next` have `hidden md:flex` and `#pillars-btn-prev` / `#pillars-btn-next` have `hidden md:inline-flex`.
-   - `#pillars-center-card` retains `rounded-[26px] sm:rounded-[36px]`, full width (`w-full`), single photo with mobile vertical opacity mask (`max-lg:[mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.65)_28%,black_65%,black_100%)]`), 2-column stats, and bottom pagination dots and counter.
-   - Touch swipe (`touchstart` / `touchend` with threshold >45px) remains active on mobile.
-   - No neighbouring cards peek in, causing zero horizontal overflow or layout breakage.
+2. **Divider Line Elimination (Observation 1.2.1, 1.3)**:
+   - Line 92 of `views/pages/home.ejs` originally specified `border-y border-base-content/10`. Replacing `border-y` with `border-b` removes the top border without affecting the bottom border or internal layout.
+   - Programmatic CDP verification confirmed `parseFloat(window.getComputedStyle(pillars).borderTopWidth) === 0` (`hasTopBorder: false`).
 
-3. **Fulfilling Timing & Pause/Resume (R1):**
-   - Observation #4 revealed the limitation of `setInterval`. We replaced it with a `requestAnimationFrame` timing loop measuring millisecond delta time.
-   - On `mouseenter` on `#pillars-auto-drawer`, `animFrameId` is cancelled while `elapsed` is preserved, freezing the progress bar at its current percentage.
-   - On `mouseleave` on `#pillars-auto-drawer`, `startAutoSlide()` resumes from `elapsed` seamlessly without jumping or resetting early.
-   - On manual slide selection (clicking dots, prev/next buttons, or shelf panels), `resetProgressAndTimer()` resets `elapsed = 0`, resets progress bar to `0%`, and restarts the timer fresh.
+3. **Ascending Staircase Transformation (Observation 1.2.2, 1.3)**:
+   - Elements higher on the page have smaller DOM `top` values.
+   - Staggering negative vertical offsets (`Card 0 = 0px`, `Card 1 = -28px`, `Card 2 = -56px`, `Card 3 = -84px`) elevates Card 3 the highest, Card 2 below it, Card 1 below that, and Card 0 lowest on the left.
+   - At `scrollY = 500`, measured tops were `491.93px > 476.91px > 461.89px > 446.87px`, satisfying `card[0].top > card[1].top > card[2].top > card[3].top`.
 
-4. **Fulfilling R5 (Reduced Motion & Quality Standards):**
-   - `window.matchMedia('(prefers-reduced-motion: reduce)')` is checked at initialization and listened to via `change` events.
-   - If reduced motion is active, `startAutoSlide()` immediately exits, ensuring no auto-advancing slides or animating progress bars run without user initiation.
-   - Brand accent is strictly `#95eb4b` using daisyUI `bg-secondary` / `text-secondary`, which is defined as `#95eb4b` in both `insource-dark` and `winter` themes.
-   - Version query strings in `views/partials/head.ejs` were bumped: `animations.js?v=9` -> `?v=10` and `style.css?v=17` -> `?v=18`.
+4. **Reduced-Motion & Progressive Enhancement (Observation 1.2.2, 1.2.3, 1.3)**:
+   - Under `prefers-reduced-motion: reduce`, CSS explicitly disables animation and sets `transform: none !important`. The JavaScript fallback detects this media query and returns without applying transforms.
+   - When emulating reduced motion at `scrollY = 500`, all card tops measured identically at `480.70px` (`reducedDiff = 0.00px`), confirming zero displacement.
+
+5. **Test Suite Integrity (Observation 1.3)**:
+   - Full regression test suite (`npx tsx scripts/run-e2e-tests.ts`) passed 88/88 tests across all 4 tiers with 0 regressions.
 
 ---
 
 ## 3. Caveats
 
-- No caveats. All changes strictly adhere to the designated write boundaries (`views/pages/home.ejs` lines 121–217, `public/js/animations.js`, `views/partials/head.ejs`, and compiled `style.css`). No existing functionality or other sections were broken.
+- On viewports below 768px (mobile 2x2 grid), staircase vertical displacement is intentionally inactive (`transform: none`) via `@media (min-width: 768px)` and JS breakpoint guards to prevent awkward overlaps on stacked 2-column rows. Mobile retains clean 2x2 layout without horizontal overflow.
+- No other caveats; all requirements and edge cases were verified with programmatic CDP assertions.
 
 ---
 
 ## 4. Conclusion
 
-Milestone 1 is complete, verified, and ready for integration. All requirements (R1, R2, R5) have been implemented cleanly with zero regressions:
-- Tablet/desktop (≥768px) displays the architectural shelf carousel echoing the footer CTA with clickable/keyboard-navigable left and right peeking preview panels.
-- Microsecond-accurate pausable progress bar and circular prev/next buttons are active.
-- Mobile phone view (<768px) is 100% unchanged.
-- `prefers-reduced-motion: reduce` stops all forced motion.
-- Build command `npm run build` exits 0.
+Milestone M1 is fully and genuinely implemented. The trust metrics bar features 4 distinct rounded cards starting horizontally aligned on desktop (`diff: 0.00px`), smoothly animating on scroll into a strictly ascending left-to-right staircase (`card[0].top > card[1].top > card[2].top > card[3].top`), with the top divider line on `#pillars-auto-drawer` removed, full `prefers-reduced-motion` compliance, and all 88 E2E test suites passing with 0 failures.
 
 ---
 
 ## 5. Verification Method
 
-1. **Build Verification:**
+To independently verify Worker M1's work:
+
+1. **Compile & Typecheck**:
    ```bash
    npm run build
    ```
-   *Expected output*: CSS minified by `@tailwindcss/cli`, `tsc` compilation exits with code 0.
+   *Expected*: Exits with code 0.
 
-2. **Automated Unit Verification:**
+2. **Run Full Regression Test Suite**:
    ```bash
-   node .agents/teamwork/worker_m1/test-pillars.js
+   npx tsx scripts/run-e2e-tests.ts
    ```
-   *Expected output*: All 6 test suites pass (Initial state, rAF auto-advance & progress bar, Hover pause & resume, Prev/Next circular wrap, Shelf click & keydown, Reduced motion guard).
+   *Expected*: All 88 tests pass with 0 failures.
 
-3. **HTTP Server & Markup Verification:**
+3. **Run Programmatic CDP Staircase & Divider Check**:
    ```bash
-   curl -s http://localhost:3000 | grep -E "pillars-shelf-prev|pillars-center-card|pillars-shelf-next|pillars-progress-bar|pillars-btn-prev|pillars-btn-next"
-   ```
-   *Expected output*: All elements present with appropriate responsive classes.
+   npx tsx -e '
+   import { HeadlessBrowser } from "./tests/e2e/cdp";
+   async function run() {
+     const browser = new HeadlessBrowser();
+     try {
+       const page = await browser.start();
+       await page.setViewport(1440, 900, false);
+       await page.navigate("http://localhost:3000", 600);
+       await page.evaluate("window.scrollTo(0, 0)");
+       await page.sleep(200);
 
-4. **Browser Visual Inspection:**
-   - At desktop (≥768px): observe left peeking panel, center slide, right peeking panel, filling progress bar, working prev/next buttons, and hover pause.
-   - At mobile (375px): verify peeking panels and prev/next buttons are hidden (`display: none`), single card layout with vertical fade mask, dots, and touch swipe.
-   - In DevTools "Emulate CSS prefers-reduced-motion: reduce": verify slider remains stationary on slide 1 with 0% progress bar.
+       const initialTops = await page.evaluate("Array.from(document.querySelectorAll(\"#trust-metrics-bar .metric-card\")).map(c => c.getBoundingClientRect().top)");
+       const initialDiff = Math.max(...initialTops) - Math.min(...initialTops);
+       if (initialDiff > 2) throw new Error("Initial tops diff > 2px: " + initialDiff);
+
+       await page.evaluate("window.scrollTo(0, 500)");
+       await page.sleep(200);
+       const scrolledTops = await page.evaluate("Array.from(document.querySelectorAll(\"#trust-metrics-bar .metric-card\")).map(c => c.getBoundingClientRect().top)");
+       if (!(scrolledTops[0] > scrolledTops[1] && scrolledTops[1] > scrolledTops[2] && scrolledTops[2] > scrolledTops[3])) {
+         throw new Error("Not strictly ascending: " + scrolledTops.join(" > "));
+       }
+
+       const hasTopBorder = await page.evaluate("parseFloat(window.getComputedStyle(document.getElementById(\"pillars-auto-drawer\")).borderTopWidth) > 0");
+       if (hasTopBorder) throw new Error("Top border still present");
+
+       console.log("PASS: Initial diff=" + initialDiff + "px, Scrolled=" + scrolledTops.map(t => t.toFixed(1)).join(" > ") + ", TopBorder=" + hasTopBorder);
+     } finally {
+       await browser.close();
+     }
+   }
+   run();
+   '
+   ```
+   *Expected*: Logs `PASS` with initial diff <= 2px, strictly ascending tops, and `TopBorder=false`.

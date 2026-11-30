@@ -1,0 +1,167 @@
+<%- include('../partials/admin-head', { title: typeof title !== 'undefined' ? title : 'Admin Login | Insource' }) %>
+<body class="bg-base-100 text-base-content font-sans antialiased min-h-screen flex flex-col selection:bg-primary selection:text-primary-content">
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-sm bg-[#95eb4b] text-[#0b120e] border-0 font-bold"
+  >
+    Skip to sign in
+  </a>
+
+  <header class="navbar px-4 sm:px-8 border-b border-base-content/10 bg-base-100">
+    <div class="navbar-start">
+      <a href="/" class="brand text-base-content hover:opacity-80 transition-opacity">
+        <img src="/logo-small.png" alt="Insource" width="128" height="155" decoding="async" class="brand-icon" />
+        <span class="brand-wordmark text-base-content" translate="no">insource</span>
+      </a>
+    </div>
+    <div class="navbar-end gap-2 sm:gap-3">
+      <a href="/" class="btn btn-ghost btn-sm text-xs font-semibold">English Site</a>
+      <a href="/ar" class="btn btn-ghost btn-sm text-xs font-semibold">الموقع العربي</a>
+      <label
+        class="swap swap-rotate inline-grid place-items-center w-9 h-9 rounded-full bg-base-200 hover:bg-base-300 border border-base-content/12 cursor-pointer transition-colors"
+        aria-label="Toggle color theme"
+        title="Switch light or dark theme"
+      >
+        <input type="checkbox" value="winter" class="theme-controller" id="admin-login-theme-toggle" />
+        <svg class="swap-off w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-13.66 5.66-1.41 1.41m12.73-12.73-1.41 1.41" />
+        </svg>
+        <svg class="swap-on w-4 h-4 stroke-current fill-none text-[#233927] dark:text-[#95eb4b]" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </label>
+    </div>
+  </header>
+
+  <main id="main-content" class="flex-1 flex items-center justify-center p-4 sm:p-8">
+    <section class="card card-border bg-base-200/60 border-base-content/12 w-full max-w-md shadow-xl">
+      <div class="card-body p-6 sm:p-8">
+        <div class="mb-2">
+          <span class="badge badge-soft text-xs font-semibold text-[#233927] dark:text-[#95eb4b]">Team Workspace</span>
+          <h1 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-balance">
+            Sign in to Insource
+          </h1>
+          <p class="mt-1.5 text-sm text-base-content/75">
+            Manage English &amp; Arabic website copy, publish blog articles, review leads, and view site traffic.
+          </p>
+        </div>
+
+        <div
+          id="admin-login-error"
+          role="alert"
+          aria-live="polite"
+          class="alert alert-error alert-soft mt-3 text-sm <%= errorMessage ? '' : 'hidden' %>"
+        >
+          <svg class="w-5 h-5 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4m0 4h.01" />
+          </svg>
+          <span><%= errorMessage || '' %></span>
+        </div>
+
+        <form id="admin-login-form" action="/admin/login" method="POST" class="mt-3 space-y-4">
+          <fieldset class="fieldset gap-3">
+            <legend class="fieldset-legend sr-only">Team Account Credentials</legend>
+
+            <div>
+              <label for="admin-username" class="label text-sm font-semibold text-base-content mb-1">
+                Username
+              </label>
+              <input
+                id="admin-username"
+                name="username"
+                type="text"
+                required
+                autocomplete="username"
+                spellcheck="false"
+                autocapitalize="none"
+                placeholder="admin"
+                class="input w-full bg-base-100 border-base-content/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              />
+            </div>
+
+            <div>
+              <label for="admin-password" class="label text-sm font-semibold text-base-content mb-1">
+                Password
+              </label>
+              <div class="relative">
+                <input
+                  id="admin-password"
+                  name="password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="input w-full pe-12 bg-base-100 border-base-content/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                />
+                <button
+                  type="button"
+                  id="admin-toggle-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                  class="btn btn-ghost btn-xs absolute end-2 top-1/2 -translate-y-1/2 text-xs text-base-content/70 hover:text-base-content"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+          </fieldset>
+
+          <button
+            id="admin-login-submit"
+            type="submit"
+            class="btn w-full rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#95eb4b]"
+          >
+            Sign In to Dashboard
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-base-content/10 text-xs text-base-content/70 leading-relaxed space-y-1.5">
+          <p>
+            Configure credentials via <code class="font-mono font-semibold">ADMIN_USERNAME</code> and <code class="font-mono font-semibold">ADMIN_PASSWORD</code> (or <code class="font-mono font-semibold">ADMIN_PASSWORD_HASH</code>) in your server environment (<code class="font-mono">.env</code>).
+          </p>
+          <p class="text-base-content/60">
+            Local development default: <code class="font-mono">admin</code> / <code class="font-mono">insource-admin-2026</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('admin-login-theme-toggle');
+      if (toggle) {
+        toggle.checked = (document.documentElement.getAttribute('data-theme') === 'winter');
+        toggle.addEventListener('change', function () {
+          var next = toggle.checked ? 'winter' : 'insource-dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('insource-theme', next); } catch (e) {}
+        });
+      }
+
+      var pwdInput = document.getElementById('admin-password');
+      var pwdBtn = document.getElementById('admin-toggle-password');
+      if (pwdInput && pwdBtn) {
+        pwdBtn.addEventListener('click', function () {
+          var show = pwdInput.type === 'password';
+          pwdInput.type = show ? 'text' : 'password';
+          pwdBtn.textContent = show ? 'Hide' : 'Show';
+          pwdBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          pwdBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        });
+      }
+
+      var form = document.getElementById('admin-login-form');
+      var submitBtn = document.getElementById('admin-login-submit');
+      if (form && submitBtn) {
+        form.addEventListener('submit', function () {
+          submitBtn.textContent = 'Signing in…';
+          submitBtn.setAttribute('aria-busy', 'true');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

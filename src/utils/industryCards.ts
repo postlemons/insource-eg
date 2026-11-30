@@ -247,9 +247,9 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
     nodeLabel: 'Ledger & Compliance',
     iconSvg: '<line x1="3" y1="21" x2="21" y2="21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /><line x1="4" y1="10" x2="20" y2="10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /><polygon points="12 3 2 10 22 10 12 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><line x1="6" y1="10" x2="6" y2="21" stroke="currentColor" stroke-width="2.2" /><line x1="10" y1="10" x2="10" y2="21" stroke="currentColor" stroke-width="2.2" /><line x1="14" y1="10" x2="14" y2="21" stroke="currentColor" stroke-width="2.2" /><line x1="18" y1="10" x2="18" y2="21" stroke="currentColor" stroke-width="2.2" />',
     illustrationHtml: `
-      <div class="w-full bg-white/95 backdrop-blur-sm rounded-xl p-2.5 shadow-sm border border-black/10 text-slate-800 flex items-center gap-2.5 h-[126px]">
+      <div dir="ltr" class="w-full bg-white/95 backdrop-blur-sm rounded-xl p-2.5 shadow-sm border border-black/10 text-slate-800 flex items-center gap-2.5 h-[126px]">
         <!-- Left: Metallic Dark Titanium EMV Corporate Card Graphic -->
-        <div class="w-36 h-[106px] rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-black p-2 text-white shadow-md border border-slate-700/60 flex flex-col justify-between shrink-0 relative overflow-hidden">
+        <div class="w-32 sm:w-36 h-[106px] rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-black p-2 text-white shadow-md border border-slate-700/60 flex flex-col justify-between shrink-0 relative overflow-hidden">
           <div class="flex items-center justify-between">
             <!-- Golden EMV Microchip -->
             <div class="w-4 h-3 rounded bg-gradient-to-tr from-amber-400 via-amber-200 to-amber-500 border border-amber-600/70 p-[1px] flex flex-col justify-around">
@@ -271,7 +271,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
         </div>
 
         <!-- Right: Ascending Balance Stream & Sparkline -->
-        <div class="flex-1 flex flex-col justify-between h-[106px] py-0.5">
+        <div class="flex-1 min-w-0 flex flex-col justify-between h-[106px] py-0.5">
           <div>
             <div class="text-[7px] uppercase tracking-wider text-slate-500 font-bold">Settled Volume</div>
             <div class="font-mono font-extrabold text-slate-900 text-[11px] leading-tight">+$248,500.00</div>
@@ -425,7 +425,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
           <!-- Slot 1: 10:00 Dr. Chen -->
           <div class="flex items-center gap-1.5 p-1 rounded-md bg-purple-50 border border-purple-200/80 text-[7.5px]">
             <span class="font-mono font-bold text-purple-900 shrink-0">10:00</span>
-            <div class="flex-1 flex items-center justify-between truncate">
+            <div class="flex-1 min-w-0 flex items-center justify-between gap-1 truncate">
               <span class="font-bold text-purple-950 truncate">Dr. Chen • Aesthetics Laser</span>
               <span class="px-1 py-0.5 rounded bg-purple-200 text-purple-900 text-[6.5px] font-extrabold uppercase shrink-0">In Session</span>
             </div>
@@ -433,7 +433,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
           <!-- Slot 2: 11:30 Consultation -->
           <div class="flex items-center gap-1.5 p-1 rounded-md bg-[#95eb4b]/15 border border-[#95eb4b]/40 text-[7.5px]">
             <span class="font-mono font-bold text-slate-700 shrink-0">11:30</span>
-            <div class="flex-1 flex items-center justify-between truncate">
+            <div class="flex-1 min-w-0 flex items-center justify-between gap-1 truncate">
               <span class="font-bold text-slate-900 truncate">Consultation • VIP Suite 3</span>
               <span class="px-1 py-0.5 rounded bg-[#95eb4b] text-[#0b120e] text-[6.5px] font-extrabold uppercase shrink-0">Confirmed</span>
             </div>
@@ -617,7 +617,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
         <!-- Database Cylinder Schema Connection Diagram -->
         <div class="py-1 px-1 bg-slate-50/90 rounded-lg border border-slate-200/80 flex items-center justify-between gap-1">
           <!-- Left Node: SAP -->
-          <div class="flex flex-col items-center bg-white p-1 rounded-md border border-slate-200 shadow-2xs shrink-0 w-16 text-center">
+          <div class="flex flex-col items-center bg-white p-1 rounded-md border border-slate-200 shadow-2xs shrink-0 w-14 sm:w-16 text-center">
             <svg class="w-3.5 h-3.5 text-slate-700 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <ellipse cx="12" cy="5" rx="9" ry="3"/>
               <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
@@ -634,7 +634,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
             <span class="font-mono text-[5.5px] text-slate-600 mt-1">Bus v2</span>
           </div>
           <!-- Center Hub: Insource Core Bus -->
-          <div class="flex flex-col items-center bg-[#95eb4b] p-1 rounded-md border border-[#7ec73f] shadow-2xs shrink-0 w-16 text-center text-[#0b120e]">
+          <div class="flex flex-col items-center bg-[#95eb4b] p-1 rounded-md border border-[#7ec73f] shadow-2xs shrink-0 w-14 sm:w-16 text-center text-[#0b120e]">
             <svg class="w-3.5 h-3.5 mb-0.5 text-[#0b120e]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <ellipse cx="12" cy="5" rx="9" ry="3"/>
               <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
@@ -651,7 +651,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
             <span class="font-mono text-[5.5px] text-slate-600 mt-1">ETL Sync</span>
           </div>
           <!-- Right Node: Payroll -->
-          <div class="flex flex-col items-center bg-white p-1 rounded-md border border-slate-200 shadow-2xs shrink-0 w-16 text-center">
+          <div class="flex flex-col items-center bg-white p-1 rounded-md border border-slate-200 shadow-2xs shrink-0 w-14 sm:w-16 text-center">
             <svg class="w-3.5 h-3.5 text-purple-600 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <ellipse cx="12" cy="5" rx="9" ry="3"/>
               <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
@@ -673,7 +673,7 @@ export const sectorFeatureMap: Record<string, SectorFeatureConfig> = {
 };
 
 export function getSectorFeature(slugOrHref: string, fallbackIdx = 0): SectorFeatureConfig {
-  const cleanSlug = slugOrHref ? slugOrHref.replace(/^\/industries\//, '').replace(/\/$/, '') : '';
+  const cleanSlug = slugOrHref ? slugOrHref.replace(/^(\/ar)?\/industries\//, '').replace(/\/$/, '') : '';
   const match = sectorFeatureMap[cleanSlug];
   if (match) {
     return match;

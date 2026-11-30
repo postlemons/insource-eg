@@ -20,10 +20,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -275,12 +271,7 @@
           "A structured seven-stage revenue model built to create predictable pipeline."
         ],
         "lists": [],
-        "buttons": [
-          {
-            "text": "EXPLORE THE FULL WORKFLOW",
-            "href": "/lead-gen"
-          }
-        ],
+        "buttons": [],
         "images": [
           {
             "src": "/_next/image?url=%2Fservice-sales-growth.webp&w=3840&q=75",
@@ -532,10 +523,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -722,10 +709,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -934,161 +917,6 @@
       }
     ]
   },
-  "/lead-gen": {
-    "title": "B2B Lead Generation Engine | Insource",
-    "sections": [
-      {
-        "headings": [],
-        "paragraphs": [],
-        "lists": [],
-        "buttons": [
-          {
-            "text": "Home",
-            "href": "/"
-          },
-          {
-            "text": "Services",
-            "href": "/services"
-          },
-          {
-            "text": "Industries",
-            "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
-            "text": "Pricing",
-            "href": "/pricing"
-          },
-          {
-            "text": "Implementation",
-            "href": "/implementation"
-          },
-          {
-            "text": "Contact Us",
-            "href": "/contact"
-          }
-        ],
-        "images": []
-      },
-      {
-        "headings": [
-          {
-            "tag": "H1",
-            "text": "A REPEATABLE PATH FROM PROSPECT TO PARTNERSHIP"
-          }
-        ],
-        "paragraphs": [
-          "A structured seven-stage revenue model built to create predictable pipeline."
-        ],
-        "lists": [],
-        "buttons": [
-          {
-            "text": "BUILD YOUR PIPELINE",
-            "href": "/contact"
-          }
-        ],
-        "images": [
-          {
-            "src": "/_next/image?url=%2Fservice-sales-growth.webp&w=3840&q=75",
-            "alt": "A REPEATABLE PATH FROM PROSPECT TO PARTNERSHIP at Insource"
-          }
-        ]
-      },
-      {
-        "headings": [
-          {
-            "tag": "H2",
-            "text": "MARKET INTELLIGENCE"
-          },
-          {
-            "tag": "H2",
-            "text": "ICP & ACCOUNT SETUP"
-          },
-          {
-            "tag": "H2",
-            "text": "DECISION-MAKER MAPPING"
-          },
-          {
-            "tag": "H2",
-            "text": "PERSONALIZED OUTREACH"
-          },
-          {
-            "tag": "H2",
-            "text": "MULTI-CHANNEL NURTURE"
-          },
-          {
-            "tag": "H2",
-            "text": "BANT QUALIFICATION"
-          },
-          {
-            "tag": "H2",
-            "text": "MEETING DELIVERY"
-          }
-        ],
-        "paragraphs": [
-          "A measured stage in our integrated outreach and qualification engine.",
-          "A measured stage in our integrated outreach and qualification engine.",
-          "A measured stage in our integrated outreach and qualification engine.",
-          "A measured stage in our integrated outreach and qualification engine.",
-          "A measured stage in our integrated outreach and qualification engine.",
-          "A measured stage in our integrated outreach and qualification engine.",
-          "A measured stage in our integrated outreach and qualification engine."
-        ],
-        "lists": [],
-        "buttons": [],
-        "images": [
-          {
-            "src": "/_next/image?url=%2Fbanking.webp&w=3840&q=75",
-            "alt": "Market Intelligence"
-          },
-          {
-            "src": "/_next/image?url=%2Ftechnology.webp&w=3840&q=75",
-            "alt": "ICP & Account Setup"
-          },
-          {
-            "src": "/_next/image?url=%2Fservice-strategy-tech.webp&w=3840&q=75",
-            "alt": "Decision-Maker Mapping"
-          },
-          {
-            "src": "/_next/image?url=%2Fservice-sales-growth.webp&w=3840&q=75",
-            "alt": "Personalized Outreach"
-          },
-          {
-            "src": "/_next/image?url=%2Ftravel.webp&w=3840&q=75",
-            "alt": "Multi-Channel Nurture"
-          },
-          {
-            "src": "/_next/image?url=%2Fretail.webp&w=3840&q=75",
-            "alt": "BANT Qualification"
-          },
-          {
-            "src": "/_next/image?url=%2Fpartnership-cta.webp&w=3840&q=75",
-            "alt": "Meeting Delivery"
-          }
-        ]
-      },
-      {
-        "headings": [
-          {
-            "tag": "H2",
-            "text": "BUILD AN OPERATION THAT PERFORMS FROM DAY ONE."
-          }
-        ],
-        "paragraphs": [],
-        "lists": [],
-        "buttons": [
-          {
-            "text": "BUILD YOUR PIPELINE",
-            "href": "/contact"
-          }
-        ],
-        "images": []
-      }
-    ]
-  },
   "/pricing": {
     "title": "Pricing & Engagement Models | Insource",
     "sections": [
@@ -1108,10 +936,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -1218,134 +1042,6 @@
       }
     ]
   },
-  "/implementation": {
-    "title": "Implementation Roadmap | Insource",
-    "sections": [
-      {
-        "headings": [],
-        "paragraphs": [],
-        "lists": [],
-        "buttons": [
-          {
-            "text": "Home",
-            "href": "/"
-          },
-          {
-            "text": "Services",
-            "href": "/services"
-          },
-          {
-            "text": "Industries",
-            "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
-            "text": "Pricing",
-            "href": "/pricing"
-          },
-          {
-            "text": "Implementation",
-            "href": "/implementation"
-          },
-          {
-            "text": "Contact Us",
-            "href": "/contact"
-          }
-        ],
-        "images": []
-      },
-      {
-        "headings": [
-          {
-            "tag": "H1",
-            "text": "FROM CONCEPT TO LAUNCH"
-          }
-        ],
-        "paragraphs": [
-          "A disciplined, phased approach to validate, test, and scale cleanly."
-        ],
-        "lists": [],
-        "buttons": [
-          {
-            "text": "PLAN YOUR LAUNCH",
-            "href": "/contact"
-          }
-        ],
-        "images": [
-          {
-            "src": "/_next/image?url=%2Fpartnership-cta.webp&w=3840&q=75",
-            "alt": "FROM CONCEPT TO LAUNCH at Insource"
-          }
-        ]
-      },
-      {
-        "headings": [
-          {
-            "tag": "H2",
-            "text": "SERVICE DESIGN"
-          },
-          {
-            "tag": "H2",
-            "text": "TECH SETUP & ONBOARDING"
-          },
-          {
-            "tag": "H2",
-            "text": "PILOT LAUNCH"
-          },
-          {
-            "tag": "H2",
-            "text": "OPTIMIZATION & SCALE"
-          }
-        ],
-        "paragraphs": [
-          "Define SLAs, scope, messaging, and pricing.",
-          "Assign the team and integrate CRM, telephony, and outbound infrastructure.",
-          "Launch campaigns, monitor KPIs, and refine live processes.",
-          "Expand targets, regions, and verticals to increase volume."
-        ],
-        "lists": [],
-        "buttons": [],
-        "images": [
-          {
-            "src": "/_next/image?url=%2Fservice-strategy-tech.webp&w=3840&q=75",
-            "alt": "Service Design"
-          },
-          {
-            "src": "/_next/image?url=%2Ftechnology.webp&w=3840&q=75",
-            "alt": "Tech Setup & Onboarding"
-          },
-          {
-            "src": "/_next/image?url=%2Fservice-customer-care.webp&w=3840&q=75",
-            "alt": "Pilot Launch"
-          },
-          {
-            "src": "/_next/image?url=%2Fservice-sales-growth.webp&w=3840&q=75",
-            "alt": "Optimization & Scale"
-          }
-        ]
-      },
-      {
-        "headings": [
-          {
-            "tag": "H2",
-            "text": "BUILD AN OPERATION THAT PERFORMS FROM DAY ONE."
-          }
-        ],
-        "paragraphs": [],
-        "lists": [],
-        "buttons": [
-          {
-            "text": "PLAN YOUR LAUNCH",
-            "href": "/contact"
-          }
-        ],
-        "images": []
-      }
-    ]
-  },
   "/contact": {
     "title": "Contact | Insource",
     "sections": [
@@ -1365,10 +1061,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -1433,10 +1125,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -1628,10 +1316,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -1819,10 +1503,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -2019,10 +1699,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -2210,10 +1886,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -2405,10 +2077,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -2596,10 +2264,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -2791,10 +2455,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -2982,10 +2642,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -3177,10 +2833,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -3368,10 +3020,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -3563,10 +3211,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -3754,10 +3398,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -3949,10 +3589,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -4140,10 +3776,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -4335,10 +3967,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -4526,10 +4154,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -4721,10 +4345,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -4912,10 +4532,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",
@@ -5107,10 +4723,6 @@
             "href": "/industries"
           },
           {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
-          },
-          {
             "text": "Pricing",
             "href": "/pricing"
           },
@@ -5298,10 +4910,6 @@
           {
             "text": "Industries",
             "href": "/industries"
-          },
-          {
-            "text": "Our Lead Gen Engine",
-            "href": "/lead-gen"
           },
           {
             "text": "Pricing",

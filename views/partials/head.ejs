@@ -1,12 +1,38 @@
 <%
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const currentDir = (typeof dir !== 'undefined' && (dir === 'rtl' || dir === 'ltr')) ? dir : (currentLocale === 'ar' ? 'rtl' : 'ltr');
+  const uiHead = (typeof ui !== 'undefined' && ui && ui.head) ? ui.head : {
+    skipToContent: currentLocale === 'ar' ? 'الانتقال إلى المحتوى الرئيسي' : 'Skip to main content',
+    siteName: 'Insource'
+  };
+  const serializeJson = (typeof safeJson === 'function') ? safeJson : function (v) {
+    return (JSON.stringify(v) || 'null')
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+  };
+  const analytics = (typeof analyticsConfig !== 'undefined' && analyticsConfig) ? analyticsConfig : {
+    umamiWebsiteId: '',
+    umamiScriptUrl: '',
+    ga4MeasurementId: ''
+  };
+  const cleanPath = (typeof currentPath !== 'undefined' && currentPath && currentPath !== '/') ? currentPath : '';
+  const fallbackEnUrl = 'https://insource-eg.com' + cleanPath;
+  const fallbackArUrl = 'https://insource-eg.com/ar' + cleanPath;
   const seoMeta = (typeof seo !== 'undefined' && seo) ? seo : {
     title: typeof title !== 'undefined' ? title : 'Insource | Customer Experience, Sales & Growth Operations',
     description: 'Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.',
     keywords: 'Insource, BPO Egypt, Customer Experience Outsourcing, Digital CX, Outsourced SDR, B2B Lead Generation, GCC Operations',
-    canonical: 'https://insource-eg.com' + (typeof currentPath !== 'undefined' && currentPath !== '/' ? currentPath : ''),
+    canonical: currentLocale === 'ar' ? fallbackArUrl : fallbackEnUrl,
+    enCanonical: fallbackEnUrl,
+    arCanonical: fallbackArUrl,
     ogTitle: typeof title !== 'undefined' ? title : 'Insource | Customer Experience, Sales & Growth Operations',
     ogDescription: 'Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.',
     ogType: 'website',
+    ogLocale: currentLocale === 'ar' ? 'ar_EG' : 'en_US',
+    ogLocaleAlternate: currentLocale === 'ar' ? 'en_US' : 'ar_EG',
     ogImage: 'https://insource-eg.com/opengraph-image',
     ogImageLocal: '/images/og/home-og.png',
     ogImageAlt: 'Insource customer experience, sales, and technology operations',
@@ -22,15 +48,19 @@
     heroPreloadImage: '/images/brand-hero.webp',
     jsonLd: []
   };
+  const enHref = seoMeta.enCanonical || (typeof enUrl !== 'undefined' ? enUrl : fallbackEnUrl);
+  const arHref = seoMeta.arCanonical || (typeof arUrl !== 'undefined' ? arUrl : fallbackArUrl);
 %>
 <!DOCTYPE html>
-<html lang="en" data-theme="insource-dark">
+<html lang="<%= currentLocale %>" dir="<%= currentDir %>" data-theme="insource-dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= seoMeta.title %></title>
   <meta name="description" content="<%= seoMeta.description %>">
-  <meta name="keywords" content="<%= seoMeta.keywords %>">
+  <% if (seoMeta.keywords) { %>
+    <meta name="keywords" content="<%= seoMeta.keywords %>">
+  <% } %>
   <meta name="application-name" content="Insource">
   <meta name="author" content="Insource">
   <meta name="creator" content="Insource">
@@ -40,18 +70,16 @@
   <meta name="category" content="business">
   <meta name="geo.region" content="EG-C">
   <meta name="geo.placename" content="Cairo, Egypt">
-  <meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b110e" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfcfb" media="(prefers-color-scheme: light)">
 
-  <!-- Canonical, Hreflang & Web Manifest -->
+  <!-- Canonical, Bilingual Hreflang & Web Manifest -->
   <link rel="author" href="https://insource-eg.com">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="canonical" href="<%= seoMeta.canonical %>">
-  <link rel="alternate" hreflang="en" href="<%= seoMeta.canonical %>">
-  <link rel="alternate" hreflang="en-eg" href="<%= seoMeta.canonical %>">
-  <link rel="alternate" hreflang="en-sa" href="<%= seoMeta.canonical %>">
-  <link rel="alternate" hreflang="en-ae" href="<%= seoMeta.canonical %>">
-  <link rel="alternate" hreflang="x-default" href="<%= seoMeta.canonical %>">
+  <link rel="alternate" hreflang="en" href="<%= enHref %>">
+  <link rel="alternate" hreflang="ar" href="<%= arHref %>">
+  <link rel="alternate" hreflang="x-default" href="<%= enHref %>">
 
   <!-- Official Brand Favicons & Apple Touch Icon -->
   <link rel="icon" href="/favicon.png" sizes="64x64" type="image/png">
@@ -62,40 +90,63 @@
   <meta property="og:title" content="<%= seoMeta.ogTitle %>">
   <meta property="og:description" content="<%= seoMeta.ogDescription %>">
   <meta property="og:url" content="<%= seoMeta.canonical %>">
-  <meta property="og:site_name" content="Insource">
-  <meta property="og:locale" content="en_US">
-  <meta property="og:type" content="<%= seoMeta.ogType %>">
+  <meta property="og:site_name" content="<%= uiHead.siteName %>">
+  <meta property="og:locale" content="<%= seoMeta.ogLocale || (currentLocale === 'ar' ? 'ar_EG' : 'en_US') %>">
+  <meta property="og:locale:alternate" content="<%= seoMeta.ogLocaleAlternate || (currentLocale === 'ar' ? 'en_US' : 'ar_EG') %>">
+  <meta property="og:type" content="<%= seoMeta.ogType || 'website' %>">
   <meta property="og:image" content="<%= seoMeta.ogImage %>">
-  <meta property="og:image:url" content="<%= seoMeta.ogImageLocal %>">
-  <meta property="og:image:type" content="<%= seoMeta.ogImageType %>">
-  <meta property="og:image:width" content="<%= seoMeta.ogImageWidth %>">
-  <meta property="og:image:height" content="<%= seoMeta.ogImageHeight %>">
-  <meta property="og:image:alt" content="<%= seoMeta.ogImageAlt %>">
+  <% if (seoMeta.ogImageLocal) { %>
+    <meta property="og:image:url" content="<%= seoMeta.ogImageLocal %>">
+  <% } %>
+  <% if (seoMeta.ogImageType) { %>
+    <meta property="og:image:type" content="<%= seoMeta.ogImageType %>">
+  <% } %>
+  <% if (seoMeta.ogImageWidth) { %>
+    <meta property="og:image:width" content="<%= seoMeta.ogImageWidth %>">
+  <% } %>
+  <% if (seoMeta.ogImageHeight) { %>
+    <meta property="og:image:height" content="<%= seoMeta.ogImageHeight %>">
+  <% } %>
+  <% if (seoMeta.ogImageAlt) { %>
+    <meta property="og:image:alt" content="<%= seoMeta.ogImageAlt %>">
+  <% } %>
 
   <!-- Twitter Card Metadata -->
-  <meta name="twitter:card" content="<%= seoMeta.twitterCard %>">
-  <meta name="twitter:title" content="<%= seoMeta.twitterTitle %>">
-  <meta name="twitter:description" content="<%= seoMeta.twitterDescription %>">
-  <meta name="twitter:image" content="<%= seoMeta.twitterImage %>">
-  <meta name="twitter:image:alt" content="<%= seoMeta.twitterImageAlt %>">
-  <meta name="twitter:image:type" content="<%= seoMeta.ogImageType %>">
-  <meta name="twitter:image:width" content="<%= seoMeta.ogImageWidth %>">
-  <meta name="twitter:image:height" content="<%= seoMeta.ogImageHeight %>">
+  <meta name="twitter:card" content="<%= seoMeta.twitterCard || 'summary_large_image' %>">
+  <meta name="twitter:title" content="<%= seoMeta.twitterTitle || seoMeta.ogTitle %>">
+  <meta name="twitter:description" content="<%= seoMeta.twitterDescription || seoMeta.ogDescription %>">
+  <meta name="twitter:image" content="<%= seoMeta.twitterImage || seoMeta.ogImage %>">
+  <% if (seoMeta.twitterImageAlt || seoMeta.ogImageAlt) { %>
+    <meta name="twitter:image:alt" content="<%= seoMeta.twitterImageAlt || seoMeta.ogImageAlt %>">
+  <% } %>
+  <% if (seoMeta.ogImageType) { %>
+    <meta name="twitter:image:type" content="<%= seoMeta.ogImageType %>">
+  <% } %>
+  <% if (seoMeta.ogImageWidth) { %>
+    <meta name="twitter:image:width" content="<%= seoMeta.ogImageWidth %>">
+  <% } %>
+  <% if (seoMeta.ogImageHeight) { %>
+    <meta name="twitter:image:height" content="<%= seoMeta.ogImageHeight %>">
+  <% } %>
 
   <!-- Critical Font & LCP Hero Image Preloads -->
   <link rel="preload" href="/assets/_next/static/media/insource-s.p.356im7s17x643.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/assets/_next/static/media/68d403cf9f2c68c5-s.p.20at88_q9f_kt.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/_next/static/media/a343f882a40d2cc9-s.p.1sj6eobyi31rd.woff2" as="font" type="font/woff2" crossorigin>
+  <% if (currentLocale === 'ar') { %>
+    <link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <% } %>
   <% if (seoMeta.heroPreloadImage) { %>
     <link rel="preload" as="image" href="<%= seoMeta.heroPreloadImage %>" fetchpriority="high">
   <% } %>
 
-  <link rel="stylesheet" href="/css/style.css?v=19">
+  <link rel="stylesheet" href="/css/style.css?v=22">
 
-  <!-- Schema.org JSON-LD Structured Data -->
+  <!-- Schema.org JSON-LD Structured Data (Safe Script Serialization) -->
   <% if (Array.isArray(seoMeta.jsonLd)) { %>
     <% seoMeta.jsonLd.forEach(function(schemaObj) { %>
-      <script type="application/ld+json"><%- JSON.stringify(schemaObj) %></script>
+      <script type="application/ld+json"><%- serializeJson(schemaObj) %></script>
     <% }); %>
   <% } %>
 
@@ -109,14 +160,30 @@
       } catch (e) {}
     })();
   </script>
-  <!-- Choreographed Motion Stack: Anime.js, GSAP + ScrollTrigger, Lenis -->
-  <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
-  <script src="/js/animations.js?v=10" defer></script>
+
+  <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
+    <% if (analytics.umamiWebsiteId && analytics.umamiScriptUrl) { %>
+      <script defer src="<%= analytics.umamiScriptUrl %>" data-website-id="<%= analytics.umamiWebsiteId %>"></script>
+    <% } %>
+    <% if (analytics.ga4MeasurementId) { %>
+      <script async src="https://www.googletagmanager.com/gtag/js?id=<%= encodeURIComponent(analytics.ga4MeasurementId) %>"></script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', <%- serializeJson(analytics.ga4MeasurementId) %>);
+      </script>
+    <% } %>
+  <% } %>
+
+  <!-- Choreographed Motion Stack (Vendored Locally): Anime.js, GSAP + ScrollTrigger, Lenis -->
+  <script src="/js/vendor/anime.min.js" defer></script>
+  <script src="/js/vendor/gsap.min.js" defer></script>
+  <script src="/js/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="/js/vendor/lenis.min.js" defer></script>
+  <script src="/js/animations.js?v=13" defer></script>
 </head>
 <body class="bg-base-100 text-base-content font-sans antialiased overflow-x-hidden min-h-screen flex flex-col selection:bg-primary selection:text-primary-content">
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] btn btn-primary btn-sm rounded-sm font-mono uppercase tracking-widest">
-    Skip to main content
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[100] btn btn-primary btn-sm rounded-sm font-mono uppercase tracking-widest">
+    <%= uiHead.skipToContent %>
   </a>

@@ -1,2 +1,7 @@
 /dist
 /node_modules
+/data
+/public/uploads/*
+!/public/uploads/.gitkeep
+.env
+/.agents/teamwork/

@@ -1,26 +1,32 @@
 <%- include('../partials/head') %>
 <%- include('../partials/navbar') %>
 
+<%
+  const lp = typeof localePrefix === 'string' ? localePrefix : '';
+  const homeHref = lp || '/';
+%>
+
 <main id="main-content" class="flex-grow flex items-center justify-center py-24 px-4">
-  <div class="max-w-xl w-full border border-base-content/10 bg-base-200/40 p-10 sm:p-14 text-center">
-    <span class="font-mono text-xs uppercase tracking-widest text-primary tabular-nums block mb-3">
-      ERROR // 404
+  <div class="max-w-xl w-full rounded-[28px] border border-base-content/10 bg-base-200/40 p-10 sm:p-14 text-center">
+    <span class="font-mono text-xs font-bold uppercase tracking-widest text-[#233927] dark:text-[#95eb4b] tabular-nums block mb-3">
+      <%= ui.error404.codeBadge %>
     </span>
-    <h1 class="font-display text-6xl sm:text-8xl font-black uppercase tracking-tight leading-[1.0] text-base-content">
+    <h1 dir="ltr" class="font-display text-6xl sm:text-8xl font-black uppercase tracking-tight leading-[1.0] text-base-content tabular-nums">
       404
     </h1>
-    <h2 class="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight leading-[1.05] mt-4 text-base-content">
-      OPERATIONAL NODE NOT FOUND
+    <h2 class="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight leading-[1.05] mt-4 text-base-content text-balance">
+      <%= ui.error404.headline %>
     </h2>
-    <p class="mt-3 text-sm sm:text-base text-base-content/70">
-      The route or protocol you requested does not exist or has been relocated.
+    <p class="mt-3 text-sm sm:text-base text-base-content/75">
+      <%= ui.error404.description %>
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-4">
-      <a href="/" class="btn btn-primary btn-md rounded-sm font-mono uppercase tracking-widest text-xs px-6">
-        RETURN TO HUB ↗
+      <a href="<%= homeHref %>" class="btn bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 rounded-full font-bold text-xs px-6 gap-2">
+        <span><%= ui.error404.homeCta.replace(/\s*↗|\s*→/g, '') %></span>
+        <span aria-hidden="true" class="inline-block rtl:-scale-x-100">↗</span>
       </a>
-      <a href="/services" class="btn btn-outline btn-md rounded-sm font-mono uppercase tracking-widest text-xs px-6">
-        EXPLORE SERVICES
+      <a href="<%= lp %>/services" class="btn btn-outline rounded-full font-bold text-xs px-6 border-base-content/20">
+        <%= ui.error404.servicesCta %>
       </a>
     </div>
   </div>

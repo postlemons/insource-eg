@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="insource-dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Admin | Insource' %></title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b110e" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfcfb" media="(prefers-color-scheme: light)">
+  <% if (typeof csrfToken === 'string' && csrfToken.length > 0) { %>
+    <meta name="csrf-token" content="<%= csrfToken %>">
+  <% } %>
+  <link rel="icon" href="/favicon.png" sizes="64x64" type="image/png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/style.css?v=22">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('insource-theme');
+        if (savedTheme === 'winter' || savedTheme === 'insource-dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>

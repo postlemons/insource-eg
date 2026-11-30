@@ -1,0 +1,445 @@
+<%
+  const blogPosts = typeof posts !== 'undefined' && Array.isArray(posts) ? posts : [];
+  function formatBlogDate(isoStr) {
+    if (!isoStr) return '—';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return isoStr;
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    }).format(d);
+  }
+%>
+<div class="space-y-6">
+  <!-- Header & Filter Bar -->
+  <div class="card card-border bg-base-200/60 border-base-content/10">
+    <div class="card-body p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="min-w-0">
+        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-balance">
+          Bilingual Blog Manager (EN &amp; AR)
+        </h2>
+        <p class="text-sm text-base-content/75 mt-0.5">
+          Create, edit, save drafts, and publish English and Arabic operational dispatches.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <label for="blog-search-input" class="sr-only">Search blog posts</label>
+        <input
+          id="blog-search-input"
+          type="search"
+          placeholder="Search title, category, or slug…"
+          class="input input-sm bg-base-100 border-base-content/20 w-48 sm:w-56"
+        />
+        <div class="join">
+          <button type="button" class="btn btn-sm join-item btn-active" data-blog-status-filter="all">All</button>
+          <button type="button" class="btn btn-sm join-item" data-blog-status-filter="published">Published</button>
+          <button type="button" class="btn btn-sm join-item" data-blog-status-filter="draft">Drafts</button>
+        </div>
+        <button
+          type="button"
+          id="admin-new-post-btn"
+          class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-5"
+        >
+          + New Bilingual Post
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Posts Table -->
+  <div class="card card-border bg-base-200/40 border-base-content/10">
+    <div class="card-body p-0 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="table table-zebra table-sm sm:table-md">
+          <thead>
+            <tr class="text-xs uppercase tracking-wider text-base-content/70 bg-base-200/80">
+              <th>Article (EN / AR)</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Updated</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-blog-tbody">
+            <% if (blogPosts.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center py-8 text-sm text-base-content/65">
+                  No blog posts yet. Click "+ New Bilingual Post" to create your first article.
+                </td>
+              </tr>
+            <% } else { %>
+              <% blogPosts.forEach(function (post) { %>
+                <tr data-post-id="<%= post.id %>" data-post-status="<%= post.status %>">
+                  <td class="min-w-[220px]">
+                    <div class="font-bold text-sm text-base-content"><%= post.titleEn %></div>
+                    <div dir="rtl" class="text-xs text-base-content/75 mt-0.5"><%= post.titleAr %></div>
+                    <div class="font-mono text-[11px] text-base-content/55 mt-0.5">/blog/<%= post.slug %></div>
+                  </td>
+                  <td class="min-w-[140px]">
+                    <div class="text-xs font-semibold"><%= post.categoryEn %></div>
+                    <div dir="rtl" class="text-xs text-base-content/70"><%= post.categoryAr %></div>
+                  </td>
+                  <td>
+                    <% if (post.status === 'published') { %>
+                      <span class="badge badge-sm bg-[#95eb4b] text-[#0b120e] border-0 font-bold" data-post-status-badge>Published</span>
+                    <% } else { %>
+                      <span class="badge badge-warning badge-sm font-semibold" data-post-status-badge>Draft</span>
+                    <% } %>
+                  </td>
+                  <td class="whitespace-nowrap text-xs text-base-content/75 tabular-nums">
+                    <div><%= formatBlogDate(post.updatedAt || post.publishedAt || post.createdAt) %></div>
+                    <div class="text-[11px] text-base-content/55"><%= post.readingTimeMin %> min read</div>
+                  </td>
+                  <td class="text-end whitespace-nowrap">
+                    <div class="inline-flex flex-wrap justify-end gap-1.5">
+                      <% if (post.status === 'published') { %>
+                        <a href="/blog/<%= post.slug %>" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs">View ↗</a>
+                      <% } %>
+                      <button type="button" class="btn btn-ghost btn-xs font-semibold" data-post-edit="<%= post.id %>">Edit</button>
+                      <button type="button" class="btn btn-outline btn-xs border-base-content/20" data-post-toggle="<%= post.id %>">
+                        <%= post.status === 'published' ? 'Unpublish' : 'Publish' %>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-xs text-error" data-post-delete="<%= post.id %>">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Technical Bilingual Post Editor Card -->
+  <div id="admin-blog-editor-card" class="card card-border bg-base-200/45 border-base-content/10">
+    <div class="card-body p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-base-content/10 pb-3">
+        <div>
+          <h3 id="blog-editor-heading" class="text-lg sm:text-xl font-extrabold tracking-tight">
+            Create New Bilingual Post
+          </h3>
+          <p class="text-xs text-base-content/70 mt-0.5">
+            Fill in both English and Arabic versions below. Use the toolbar buttons to add headings, bold text, quotes, or bullet lists.
+          </p>
+        </div>
+        <button type="button" id="blog-form-reset-btn" class="btn btn-ghost btn-sm text-xs">
+          Clear / New Form
+        </button>
+      </div>
+
+      <form id="admin-blog-form" class="space-y-6">
+        <input type="hidden" name="id" value="" />
+
+        <!-- Metadata Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <fieldset class="fieldset p-0">
+            <label for="blog-status-select" class="fieldset-legend text-xs font-semibold uppercase tracking-wider text-base-content/80">
+              Publish Status
+            </label>
+            <select
+              id="blog-status-select"
+              name="status"
+              class="select w-full bg-base-100 border-base-content/20 text-sm"
+            >
+              <option value="draft">Draft (Hidden from public)</option>
+              <option value="published">Published (Live on /blog &amp; /ar/blog)</option>
+            </select>
+          </fieldset>
+
+          <fieldset class="fieldset p-0">
+            <div class="flex items-center justify-between gap-2">
+              <label for="blog-slug-input" class="fieldset-legend text-xs font-semibold uppercase tracking-wider text-base-content/80">
+                Article URL Slug *
+              </label>
+              <button type="button" id="blog-auto-slug-btn" class="btn btn-ghost btn-xs text-[11px]">
+                Auto from EN Title
+              </button>
+            </div>
+            <input
+              id="blog-slug-input"
+              name="slug"
+              type="text"
+              dir="ltr"
+              required
+              placeholder="e.g. gcc-outbound-sdr-playbook"
+              class="input w-full font-mono text-xs bg-base-100 border-base-content/20"
+            />
+          </fieldset>
+
+          <fieldset class="fieldset p-0">
+            <label for="blog-author-input" class="fieldset-legend text-xs font-semibold uppercase tracking-wider text-base-content/80">
+              Author / Team Name
+            </label>
+            <input
+              id="blog-author-input"
+              name="authorName"
+              type="text"
+              value="Insource Editorial"
+              placeholder="Insource Editorial"
+              class="input w-full bg-base-100 border-base-content/20 text-sm"
+            />
+          </fieldset>
+        </div>
+
+        <!-- Featured Image Row -->
+        <div class="p-4 rounded-xl bg-base-100 border border-base-content/10 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <img
+                id="blog-featured-preview"
+                src="/images/brand-hero.webp"
+                alt="Featured cover preview"
+                class="w-20 h-14 object-cover rounded-lg border border-base-content/15 shrink-0 bg-base-300"
+              />
+              <div class="flex-1 min-w-0">
+                <label for="blog-featured-input" class="block text-xs font-semibold text-base-content mb-1">
+                  Featured Cover Image
+                </label>
+                <input
+                  id="blog-featured-input"
+                  name="featuredImage"
+                  type="text"
+                  dir="ltr"
+                  value="/images/brand-hero.webp"
+                  class="input input-sm w-full font-mono text-xs bg-base-200/50 border-base-content/20"
+                />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="blog-featured-pick-btn" class="btn btn-outline btn-sm border-base-content/20">
+                Choose from Library
+              </button>
+              <input
+                type="file"
+                id="blog-featured-upload-input"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="hidden"
+              />
+              <button type="button" id="blog-featured-upload-btn" class="btn btn-outline btn-sm border-base-content/20">
+                Upload New Image
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="blog-alt-en-input" class="block text-xs text-base-content/70 mb-1">Cover Alt Text (EN, optional)</label>
+              <input
+                id="blog-alt-en-input"
+                name="featuredImageAltEn"
+                type="text"
+                dir="ltr"
+                placeholder="Describe cover image in English"
+                class="input input-sm w-full bg-base-200/50 border-base-content/20"
+              />
+            </div>
+            <div>
+              <label for="blog-alt-ar-input" class="block text-xs text-base-content/70 mb-1">النص البديل للصورة (AR)</label>
+              <input
+                id="blog-alt-ar-input"
+                name="featuredImageAltAr"
+                type="text"
+                dir="rtl"
+                placeholder="وصف صورة الغلاف بالعربية"
+                class="input input-sm w-full bg-base-200/50 border-base-content/20"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Bilingual Content Columns -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- English Column (LTR) -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-base-100 border border-base-content/10 space-y-4" dir="ltr">
+            <div class="flex items-center justify-between border-b border-base-content/10 pb-2">
+              <span class="font-bold text-sm">English Version (LTR)</span>
+              <span class="badge badge-xs badge-soft">/blog/&lt;slug&gt;</span>
+            </div>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-cat-en" class="fieldset-legend text-xs font-semibold text-base-content/80">Category (EN) *</label>
+              <input
+                id="blog-cat-en"
+                name="categoryEn"
+                type="text"
+                required
+                list="blog-categories-en"
+                placeholder="e.g. Outbound Sales"
+                class="input w-full bg-base-200/50 border-base-content/20 text-sm"
+              />
+              <datalist id="blog-categories-en">
+                <option value="Outbound Sales"></option>
+                <option value="Digital CX"></option>
+                <option value="GCC Operations"></option>
+                <option value="Customer Care"></option>
+              </datalist>
+            </fieldset>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-title-en" class="fieldset-legend text-xs font-semibold text-base-content/80">Title (EN) *</label>
+              <input
+                id="blog-title-en"
+                name="titleEn"
+                type="text"
+                required
+                placeholder="Headline in English…"
+                class="input w-full bg-base-200/50 border-base-content/20 text-sm font-semibold"
+              />
+            </fieldset>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-excerpt-en" class="fieldset-legend text-xs font-semibold text-base-content/80">Summary / Excerpt (EN) *</label>
+              <textarea
+                id="blog-excerpt-en"
+                name="excerptEn"
+                rows="2"
+                required
+                placeholder="Short 1–2 sentence summary shown on cards and search results…"
+                class="textarea w-full bg-base-200/50 border-base-content/20 text-sm"
+              ></textarea>
+            </fieldset>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-body-en" class="fieldset-legend text-xs font-semibold text-base-content/80">Article Body (EN) *</label>
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5" role="toolbar" aria-label="English formatting">
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyEn" data-md-action="bold"><strong>B</strong> Bold</button>
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyEn" data-md-action="heading">H2 Heading</button>
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyEn" data-md-action="quote">“ Quote</button>
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyEn" data-md-action="bullet">• Bullet</button>
+              </div>
+              <textarea
+                id="blog-body-en"
+                name="bodyEn"
+                rows="11"
+                required
+                placeholder="Write the English article body here…"
+                class="textarea w-full bg-base-200/50 border-base-content/20 text-sm leading-relaxed"
+              ></textarea>
+            </fieldset>
+          </div>
+
+          <!-- Arabic Column (RTL) -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-base-100 border border-base-content/10 space-y-4" dir="rtl">
+            <div class="flex items-center justify-between border-b border-base-content/10 pb-2">
+              <span class="font-bold text-sm">النسخة العربية (RTL)</span>
+              <span dir="ltr" class="badge badge-xs badge-soft">/ar/blog/&lt;slug&gt;</span>
+            </div>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-cat-ar" class="fieldset-legend text-xs font-semibold text-base-content/80">التصنيف (AR) *</label>
+              <input
+                id="blog-cat-ar"
+                name="categoryAr"
+                type="text"
+                dir="rtl"
+                lang="ar"
+                required
+                list="blog-categories-ar"
+                placeholder="مثال: تطوير المبيعات"
+                class="input w-full bg-base-200/50 border-base-content/20 text-sm"
+              />
+              <datalist id="blog-categories-ar">
+                <option value="تطوير المبيعات"></option>
+                <option value="تجربة العملاء الرقمية"></option>
+                <option value="عمليات الخليج"></option>
+                <option value="خدمة العملاء"></option>
+              </datalist>
+            </fieldset>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-title-ar" class="fieldset-legend text-xs font-semibold text-base-content/80">العنوان (AR) *</label>
+              <input
+                id="blog-title-ar"
+                name="titleAr"
+                type="text"
+                dir="rtl"
+                lang="ar"
+                required
+                placeholder="عنوان المقال بالعربية…"
+                class="input w-full bg-base-200/50 border-base-content/20 text-sm font-semibold"
+              />
+            </fieldset>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-excerpt-ar" class="fieldset-legend text-xs font-semibold text-base-content/80">الملخص (AR) *</label>
+              <textarea
+                id="blog-excerpt-ar"
+                name="excerptAr"
+                rows="2"
+                dir="rtl"
+                lang="ar"
+                required
+                placeholder="ملخص موجز يظهر في بطاقة المقال…"
+                class="textarea w-full bg-base-200/50 border-base-content/20 text-sm leading-relaxed"
+              ></textarea>
+            </fieldset>
+
+            <fieldset class="fieldset p-0">
+              <label for="blog-body-ar" class="fieldset-legend text-xs font-semibold text-base-content/80">محتوى المقال (AR) *</label>
+              <div class="flex flex-wrap items-center gap-1.5 mb-1.5" role="toolbar" aria-label="Arabic formatting">
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyAr" data-md-action="bold"><strong>B</strong> عريض</button>
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyAr" data-md-action="heading">عنوان فرعي</button>
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyAr" data-md-action="quote">اقتباس</button>
+                <button type="button" class="btn btn-xs btn-outline border-base-content/20" data-md-target="bodyAr" data-md-action="bullet">قائمة نقطية</button>
+              </div>
+              <textarea
+                id="blog-body-ar"
+                name="bodyAr"
+                rows="11"
+                dir="rtl"
+                lang="ar"
+                required
+                placeholder="اكتب نص المقال الكامل هنا…"
+                class="textarea w-full bg-base-200/50 border-base-content/20 text-sm leading-relaxed"
+              ></textarea>
+            </fieldset>
+          </div>
+        </div>
+
+        <!-- Optional SEO & Reading Time -->
+        <div class="collapse collapse-arrow bg-base-100 border border-base-content/10 rounded-xl">
+          <input type="checkbox" aria-label="Toggle optional SEO settings" />
+          <div class="collapse-title text-sm font-semibold">
+            Optional Search Engine Titles, Descriptions &amp; Reading Time
+          </div>
+          <div class="collapse-content grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div>
+              <label for="blog-seo-title-en" class="block text-xs font-semibold mb-1">SEO Title (EN)</label>
+              <input id="blog-seo-title-en" name="seoTitleEn" type="text" dir="ltr" class="input input-sm w-full bg-base-200/50 border-base-content/20" />
+            </div>
+            <div>
+              <label for="blog-seo-title-ar" class="block text-xs font-semibold mb-1">عنوان SEO (AR)</label>
+              <input id="blog-seo-title-ar" name="seoTitleAr" type="text" dir="rtl" class="input input-sm w-full bg-base-200/50 border-base-content/20" />
+            </div>
+            <div>
+              <label for="blog-seo-desc-en" class="block text-xs font-semibold mb-1">SEO Description (EN)</label>
+              <textarea id="blog-seo-desc-en" name="seoDescEn" rows="2" dir="ltr" class="textarea textarea-sm w-full bg-base-200/50 border-base-content/20"></textarea>
+            </div>
+            <div>
+              <label for="blog-seo-desc-ar" class="block text-xs font-semibold mb-1">وصف SEO (AR)</label>
+              <textarea id="blog-seo-desc-ar" name="seoDescAr" rows="2" dir="rtl" class="textarea textarea-sm w-full bg-base-200/50 border-base-content/20"></textarea>
+            </div>
+            <div>
+              <label for="blog-reading-time" class="block text-xs font-semibold mb-1">Reading Time (minutes, auto-calculated if blank)</label>
+              <input id="blog-reading-time" name="readingTimeMin" type="number" min="1" max="60" class="input input-sm w-36 bg-base-200/50 border-base-content/20 tabular-nums" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-base-content/10">
+          <button
+            type="submit"
+            id="admin-save-post-btn"
+            class="btn rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-8"
+          >
+            Save Post
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,38 +1,203 @@
-import http from 'http';
+import { execSync, spawn, ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { HeadlessBrowser, CDPPage } from '../tests/e2e/cdp';
 import { runTier1Tests } from '../tests/e2e/tier1-routes';
 import { runTier2Tests } from '../tests/e2e/tier2-pillars';
 import { runTier3Tests } from '../tests/e2e/tier3-industries';
 import { runTier4Tests } from '../tests/e2e/tier4-overflow-reduced-motion';
-import { SuiteResult, TierResult, TestCaseResult } from '../tests/e2e/types';
+import { runTier5LeadGenWorkflowTests } from '../tests/e2e/tier5-lead-gen-workflow';
+import { runTier6Tests } from '../tests/e2e/tier6-blog';
+import { runTier7Tests } from '../tests/e2e/tier7-bilingual-rtl';
+import { runTier8Tests } from '../tests/e2e/tier8-motion-graphics';
+import { runTier9Tests } from '../tests/e2e/tier9-admin-cms';
+import { runTier10Tests } from '../tests/e2e/tier10-contact-webhook';
+import { runTier11Tests } from '../tests/e2e/tier11-analytics';
+import { SuiteContext, SuiteResult, TierResult, TestCaseResult } from '../tests/e2e/types';
+import { extractedPages } from '../src/utils/dataParser';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
-function pingServer(url: string): Promise<boolean> {
+function pingEndpoint(url: string): Promise<boolean> {
   return new Promise((resolve) => {
-    http
-      .get(url, (res) => {
-        resolve(res.statusCode === 200);
-      })
-      .on('error', () => resolve(false));
+    const req = http.get(url, (res) => {
+      res.resume();
+      resolve(res.statusCode === 200);
+    });
+    req.setTimeout(2500, () => {
+      req.destroy();
+      resolve(false);
+    });
+    req.on('error', () => resolve(false));
   });
 }
 
-function parseCliArgs(): { selectedTiers: number[]; verbose: boolean } {
+function allocateFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      if (!addr || typeof addr === 'string') {
+        srv.close();
+        reject(new Error('Failed to allocate free loopback port'));
+        return;
+      }
+      const port = addr.port;
+      srv.close((err) => {
+        if (err) reject(err);
+        else resolve(port);
+      });
+    });
+  });
+}
+
+class ManagedServerController {
+  public readonly port: number;
+  public readonly baseUrl: string;
+  public readonly tempRoot: string;
+  public readonly dataDir: string;
+  public readonly uploadsDir: string;
+  public readonly adminUser: string;
+  public readonly adminPass: string;
+  private readonly sessionSecret: string;
+  private child: ChildProcess | null = null;
+
+  constructor(port: number, adminUser: string, adminPass: string) {
+    this.port = port;
+    this.baseUrl = `http://127.0.0.1:${port}`;
+    this.tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'insource-e2e-'));
+    this.dataDir = path.join(this.tempRoot, 'data');
+    this.uploadsDir = path.join(this.tempRoot, 'uploads');
+    this.adminUser = adminUser;
+    this.adminPass = adminPass;
+    this.sessionSecret = crypto.randomBytes(32).toString('hex');
+  }
+
+  public async start(): Promise<void> {
+    fs.mkdirSync(this.dataDir, { recursive: true });
+    fs.mkdirSync(this.uploadsDir, { recursive: true });
+
+    let outputLog = '';
+    let earlyExitCode: number | null = null;
+
+    const proc = spawn(process.execPath, [path.resolve(process.cwd(), 'dist/server.js')], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        PORT: String(this.port),
+        HOST: '127.0.0.1',
+        DATA_DIR: this.dataDir,
+        UPLOADS_DIR: this.uploadsDir,
+        ADMIN_USERNAME: this.adminUser,
+        ADMIN_PASSWORD: this.adminPass,
+        SESSION_SECRET: this.sessionSecret,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    proc.stdout?.on('data', (c: Buffer) => {
+      outputLog += c.toString('utf8');
+    });
+    proc.stderr?.on('data', (c: Buffer) => {
+      outputLog += c.toString('utf8');
+    });
+    proc.once('exit', (code) => {
+      earlyExitCode = code ?? -1;
+    });
+
+    this.child = proc;
+
+    const deadline = Date.now() + 12000;
+    while (Date.now() < deadline) {
+      if (earlyExitCode !== null) {
+        throw new Error(`Managed server exited prematurely (code=${earlyExitCode}):\n${outputLog}`);
+      }
+      const healthy = await pingEndpoint(`${this.baseUrl}/health`);
+      if (healthy) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error(`Timed out waiting for managed server at ${this.baseUrl}/health:\n${outputLog}`);
+  }
+
+  public async stop(): Promise<void> {
+    const proc = this.child;
+    if (!proc) return;
+    this.child = null;
+
+    if (proc.exitCode !== null || proc.killed) {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      const killTimer = setTimeout(() => {
+        try {
+          proc.kill('SIGKILL');
+        } catch {}
+      }, 3000);
+
+      proc.once('exit', () => {
+        clearTimeout(killTimer);
+        resolve();
+      });
+
+      try {
+        proc.kill('SIGTERM');
+      } catch {
+        clearTimeout(killTimer);
+        resolve();
+      }
+    });
+  }
+
+  public async restartServer(): Promise<void> {
+    await this.stop();
+    await this.start();
+  }
+
+  public async resetData(): Promise<void> {
+    await this.stop();
+    fs.rmSync(this.dataDir, { recursive: true, force: true });
+    fs.rmSync(this.uploadsDir, { recursive: true, force: true });
+    await this.start();
+  }
+
+  public async cleanup(): Promise<void> {
+    await this.stop();
+    if (fs.existsSync(this.tempRoot)) {
+      try {
+        fs.rmSync(this.tempRoot, { recursive: true, force: true });
+      } catch {}
+    }
+  }
+}
+
+function parseCliArgs(): { selectedTiers: number[]; verbose: boolean; externalFlag: boolean } {
   const args = process.argv.slice(2);
-  let selectedTiers: number[] = [1, 2, 3, 4];
+  let selectedTiers: number[] = [...ALL_TIERS];
   let verbose = false;
+  let externalFlag = false;
 
   for (const arg of args) {
     if (arg.startsWith('--tier=')) {
-      const parts = arg.replace('--tier=', '').split(',').map((n) => parseInt(n.trim(), 10)).filter((n) => !isNaN(n));
+      const parts = arg
+        .replace('--tier=', '')
+        .split(',')
+        .map((n) => parseInt(n.trim(), 10))
+        .filter((n) => !isNaN(n));
       if (parts.length > 0) selectedTiers = parts;
     } else if (arg === '--verbose' || arg === '-v') {
       verbose = true;
+    } else if (arg === '--external') {
+      externalFlag = true;
     }
   }
 
-  return { selectedTiers, verbose };
+  return { selectedTiers, verbose, externalFlag };
 }
 
 function printTierHeader(tierResult: TierResult): void {
@@ -55,82 +220,157 @@ function printTestResult(test: TestCaseResult, verbose: boolean): void {
 
 async function main(): Promise<void> {
   const suiteStart = Date.now();
-  const { selectedTiers, verbose } = parseCliArgs();
+  const { selectedTiers, verbose, externalFlag } = parseCliArgs();
 
-  console.log(`================================================================================`);
-  console.log(`  INSOURCE MARKETING SITE — E2E TEST SUITE RUNNER`);
-  console.log(`  Target: ${BASE_URL} | Tiers: [${selectedTiers.join(', ')}] | Timestamp: ${new Date().toISOString()}`);
-  console.log(`================================================================================`);
+  const explicitBaseUrl = process.env.BASE_URL?.trim();
+  const isManaged = !externalFlag && !explicitBaseUrl;
+  const adminUser = process.env.ADMIN_USERNAME?.trim() || 'admin';
+  const adminPass = process.env.ADMIN_PASSWORD?.trim() || 'insource-admin-2026';
 
-  // Ensure dev server is reachable
-  const isServerUp = await pingServer(BASE_URL);
-  if (!isServerUp) {
-    console.error(`\n[FATAL] Server is not reachable at ${BASE_URL}. Please start the server first.`);
+  if (!isManaged && selectedTiers.some((t) => t === 6 || t === 9)) {
+    console.error(
+      '\n[FATAL] Tiers 6 and 9 require managed server mode (omit --external and unset BASE_URL) to test server restart persistence.'
+    );
     process.exit(1);
   }
-  console.log(`[CONNECTED] Target server verified responsive at ${BASE_URL}`);
 
-  const tierResults: TierResult[] = [];
+  let managedServer: ManagedServerController | null = null;
   let browser: HeadlessBrowser | null = null;
   let page: CDPPage | null = null;
+  const tierResults: TierResult[] = [];
 
   try {
-    // Tier 1: Infrastructure & Routes (HTTP client + child_process)
-    if (selectedTiers.includes(1)) {
-      console.log('\nExecuting Tier 1 tests (Build, 28 Routes, SEO & Assets)...');
-      const t1Result = await runTier1Tests(BASE_URL);
-      tierResults.push(t1Result);
-      printTierHeader(t1Result);
-      for (const t of t1Result.tests) {
-        printTestResult(t, verbose);
-      }
+    let baseUrl = explicitBaseUrl || 'http://localhost:3000';
+
+    if (isManaged) {
+      console.log('[PREFLIGHT] Building CSS and TypeScript (`npm run build`) before launching isolated E2E server...');
+      execSync('npm run build', { stdio: 'inherit' });
+
+      const port = await allocateFreePort();
+      managedServer = new ManagedServerController(port, adminUser, adminPass);
+      await managedServer.start();
+      baseUrl = managedServer.baseUrl;
+      process.env.BASE_URL = baseUrl;
     }
 
-    // Tiers 2, 3, 4 require HeadlessBrowser
-    const requiresBrowser = selectedTiers.some((t) => [2, 3, 4].includes(t));
+    console.log(`\n================================================================================`);
+    console.log(`  INSOURCE MARKETING SITE — E2E TEST SUITE RUNNER`);
+    console.log(`  Mode: ${isManaged ? 'Managed Isolated Server' : 'External Server'} | Target: ${baseUrl}`);
+    console.log(`  Tiers: [${selectedTiers.join(', ')}] | Timestamp: ${new Date().toISOString()}`);
+    console.log(`================================================================================`);
+
+    if (!isManaged) {
+      const ok = (await pingEndpoint(`${baseUrl}/health`)) || (await pingEndpoint(baseUrl));
+      if (!ok) {
+        console.error(`\n[FATAL] External server is not reachable at ${baseUrl}. Please start the server first.`);
+        process.exit(1);
+      }
+    }
+    console.log(`[CONNECTED] Target server verified responsive at ${baseUrl}`);
+
+    const ctx: SuiteContext = {
+      baseUrl,
+      isManaged,
+      restartServer: managedServer ? () => managedServer!.restartServer() : undefined,
+      resetData: managedServer ? () => managedServer!.resetData() : undefined,
+      adminUser,
+      adminPass,
+    };
+
+    const runAndRecord = async (label: string, fn: () => Promise<TierResult>): Promise<void> => {
+      console.log(`\n${label}`);
+      const result = await fn();
+      tierResults.push(result);
+      printTierHeader(result);
+      for (const t of result.tests) {
+        printTestResult(t, verbose);
+      }
+    };
+
+    // Tier 1: Infrastructure & Routes (HTTP client + child_process)
+    if (selectedTiers.includes(1)) {
+      await runAndRecord(
+        `Executing Tier 1 tests (Build, ${Object.keys(extractedPages).length} Extracted Routes, SEO & Assets)...`,
+        () => runTier1Tests(ctx.baseUrl)
+      );
+    }
+
+    // Tiers 2..11 require HeadlessBrowser
+    const requiresBrowser = selectedTiers.some((t) => t >= 2 && t <= 11);
     if (requiresBrowser) {
       console.log('\nLaunching headless Chromium for browser tiers...');
       browser = new HeadlessBrowser();
       page = await browser.start();
       console.log('[BROWSER] Headless Chromium launched & connected via CDP');
 
-      // Tier 2: Pillars Showcase
       if (selectedTiers.includes(2) && page) {
-        console.log('\nExecuting Tier 2 tests (Four Pillars Showcase)...');
-        const t2Result = await runTier2Tests(page, BASE_URL);
-        tierResults.push(t2Result);
-        printTierHeader(t2Result);
-        for (const t of t2Result.tests) {
-          printTestResult(t, verbose);
-        }
+        await runAndRecord('Executing Tier 2 tests (Four Pillars Showcase)...', () =>
+          runTier2Tests(page!, ctx.baseUrl)
+        );
       }
 
-      // Tier 3: Industries Section
       if (selectedTiers.includes(3) && page) {
-        console.log('\nExecuting Tier 3 tests (Industries Section & SVGs)...');
-        const t3Result = await runTier3Tests(page, BASE_URL);
-        tierResults.push(t3Result);
-        printTierHeader(t3Result);
-        for (const t of t3Result.tests) {
-          printTestResult(t, verbose);
-        }
+        await runAndRecord('Executing Tier 3 tests (Industries Section & SVGs)...', () =>
+          runTier3Tests(page!, ctx.baseUrl)
+        );
       }
 
-      // Tier 4: Cross-Cutting & Reduced Motion
       if (selectedTiers.includes(4) && page) {
-        console.log('\nExecuting Tier 4 tests (Overflow, Reduced Motion & Themes)...');
-        const t4Result = await runTier4Tests(page, BASE_URL);
-        tierResults.push(t4Result);
-        printTierHeader(t4Result);
-        for (const t of t4Result.tests) {
-          printTestResult(t, verbose);
-        }
+        await runAndRecord('Executing Tier 4 tests (Overflow, Reduced Motion & Themes)...', () =>
+          runTier4Tests(page!, ctx.baseUrl)
+        );
+      }
+
+      if (selectedTiers.includes(5) && page) {
+        await runAndRecord('Executing Tier 5 tests (7-Stage Lead Gen Engine Scroll-Stacking & Accessibility)...', () =>
+          runTier5LeadGenWorkflowTests(page!, ctx.baseUrl)
+        );
+      }
+
+      if (selectedTiers.includes(6) && page) {
+        await runAndRecord('Executing Tier 6 tests (Bilingual Blog, Admin Publishing & Restart Persistence)...', () =>
+          runTier6Tests(page!, ctx)
+        );
+      }
+
+      if (selectedTiers.includes(7) && page) {
+        await runAndRecord('Executing Tier 7 tests (Bilingual EN/AR RTL Routing, SEO & 16-State Overflow Matrix)...', () =>
+          runTier7Tests(page!, ctx)
+        );
+      }
+
+      if (selectedTiers.includes(8) && page) {
+        await runAndRecord('Executing Tier 8 tests (Peak Mobile-Friendly GPU Motion Graphics & Reduced Motion)...', () =>
+          runTier8Tests(page!, ctx)
+        );
+      }
+
+      if (selectedTiers.includes(9) && page) {
+        await runAndRecord('Executing Tier 9 tests (Protected /admin, Content/Media Editing & Restart Persistence)...', () =>
+          runTier9Tests(page!, ctx)
+        );
+      }
+
+      if (selectedTiers.includes(10) && page) {
+        await runAndRecord('Executing Tier 10 tests (Contact Inbox, CSV Export & Local Mock HTTP Webhook Sync)...', () =>
+          runTier10Tests(page!, ctx)
+        );
+      }
+
+      if (selectedTiers.includes(11) && page) {
+        await runAndRecord('Executing Tier 11 tests (Built-In Analytics & Optional Umami/GA4 Tag Injection)...', () =>
+          runTier11Tests(page!, ctx)
+        );
       }
     }
   } finally {
     if (browser) {
       await browser.close();
       console.log('\n[BROWSER] Headless Chromium closed cleanly');
+    }
+    if (managedServer) {
+      await managedServer.cleanup();
+      console.log('[SERVER] Managed isolated server stopped & temp storage cleaned up');
     }
   }
 
@@ -141,7 +381,7 @@ async function main(): Promise<void> {
   const failedTests = allTests.filter((t) => !t.passed).length;
   const totalDuration = Date.now() - suiteStart;
 
-  const suiteResult: SuiteResult = {
+  const _suiteResult: SuiteResult = {
     tiers: tierResults,
     totalTests,
     passedTests,
@@ -157,7 +397,9 @@ async function main(): Promise<void> {
     const pCount = tr.tests.filter((t) => t.passed).length;
     const fCount = tr.tests.filter((t) => !t.passed).length;
     const status = fCount === 0 ? '✓ ALL PASSED' : `✗ ${fCount} FAILED`;
-    console.log(`  Tier ${tr.tier} [${tr.name.padEnd(52)}]: ${status} (${pCount}/${tr.tests.length}) in ${(tr.durationMs / 1000).toFixed(2)}s`);
+    console.log(
+      `  Tier ${String(tr.tier).padEnd(2)} [${tr.name.slice(0, 52).padEnd(52)}]: ${status} (${pCount}/${tr.tests.length}) in ${(tr.durationMs / 1000).toFixed(2)}s`
+    );
   }
   console.log(`--------------------------------------------------------------------------------`);
   console.log(`  Total Tests: ${totalTests} | Passed: ${passedTests} | Failed: ${failedTests}`);

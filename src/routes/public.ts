@@ -1,0 +1,379 @@
+import express, { Router } from 'express';
+import type { Express, Request, Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { buildLocalizedPath, sanitizeRelativeRedirect } from '../middleware/locale';
+import {
+  classifyDevice,
+  extractReferrerHost,
+  trackPublicPageview,
+} from '../services/analyticsService';
+import { listPublishedPosts } from '../services/blogService';
+import { localizeBlogPost } from '../services/blogService';
+import { createLead } from '../services/leadService';
+import { AppError } from '../types/cms';
+import type { Locale } from '../types/cms';
+import {
+  extractedPages,
+  getContactPageData,
+  getDetailPageData,
+  getHomePageData,
+  getIndustriesHubData,
+  getPricingData,
+  getServicesHubData,
+  getUiDictionary,
+} from '../utils/dataParser';
+
+function extractSingleParam(param: string | string[] | undefined): string {
+  if (Array.isArray(param)) {
+    return param[0] ?? '';
+  }
+  return param ?? '';
+}
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function sitemapHandler(_req: Request, res: Response): void {
+  const baseUrl = 'https://insource-eg.com';
+  const staticPaths = [...Object.keys(extractedPages), '/blog'];
+  const publishedPosts = listPublishedPosts();
+
+  const urls: Array<{ enPath: string; arPath: string; lastmod?: string | undefined }> = [];
+
+  for (const routePath of staticPaths) {
+    const clean = routePath === '/' ? '' : routePath;
+    urls.push({
+      enPath: `${baseUrl}${clean}`,
+      arPath: `${baseUrl}/ar${clean}`,
+    });
+  }
+
+  for (const post of publishedPosts) {
+    urls.push({
+      enPath: `${baseUrl}/blog/${post.slug}`,
+      arPath: `${baseUrl}/ar/blog/${post.slug}`,
+      lastmod: (post.updatedAt || post.publishedAt || post.createdAt).slice(0, 10),
+    });
+  }
+
+  const entriesXml = urls
+    .flatMap((entry) => {
+      const lastmodTag = entry.lastmod ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : '';
+      const alternates = `
+    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(entry.enPath)}" />
+    <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(entry.arPath)}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(entry.enPath)}" />`;
+
+      return [
+        `  <url>\n    <loc>${escapeXml(entry.enPath)}</loc>${lastmodTag}${alternates}\n  </url>`,
+        `  <url>\n    <loc>${escapeXml(entry.arPath)}</loc>${lastmodTag}${alternates}\n  </url>`,
+      ];
+    })
+    .join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entriesXml}
+</urlset>
+`;
+
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.status(200).send(xml);
+}
+
+export function robotsHandler(_req: Request, res: Response): void {
+  const txt = `User-Agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/admin
+Disallow: /dashboard
+
+Host: https://insource-eg.com
+Sitemap: https://insource-eg.com/sitemap.xml
+`;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.status(200).send(txt);
+}
+
+export function langSwitchHandler(req: Request, res: Response): void {
+  const rawLocale = extractSingleParam(req.params.locale).toLowerCase();
+  if (rawLocale !== 'en' && rawLocale !== 'ar') {
+    res.status(400).json({ ok: false, error: 'Unsupported locale. Use en or ar.' });
+    return;
+  }
+
+  const targetLocale: Locale = rawLocale;
+  res.cookie('insource_lang', targetLocale, {
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+    sameSite: 'lax',
+    path: '/',
+  });
+
+  const safeRaw = sanitizeRelativeRedirect(req.query.redirect);
+  let targetUrl = buildLocalizedPath('/', targetLocale);
+
+  try {
+    const parsed = new URL(safeRaw, 'https://insource-eg.com');
+    const strippedPath = parsed.pathname.replace(/^\/ar(?=\/|$)/, '') || '/';
+    if (strippedPath.startsWith('/admin') || strippedPath.startsWith('/api')) {
+      targetUrl = buildLocalizedPath('/', targetLocale);
+    } else {
+      targetUrl = `${buildLocalizedPath(strippedPath, targetLocale)}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    targetUrl = buildLocalizedPath('/', targetLocale);
+  }
+
+  res.redirect(302, targetUrl);
+}
+
+export function registerOgBannerRoutes(app: Express, ogDir: string): void {
+  function serveOgBanner(res: Response, filename: string): void {
+    const filePath = path.join(ogDir, filename);
+    if (fs.existsSync(filePath)) {
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.sendFile(filePath);
+      return;
+    }
+    const fallback = path.join(ogDir, 'home-og.png');
+    res.setHeader('Content-Type', 'image/png');
+    res.sendFile(fallback);
+  }
+
+  app.get('/opengraph-image', (_req: Request, res: Response): void => {
+    serveOgBanner(res, 'home-og.png');
+  });
+
+  app.get('/twitter-image', (_req: Request, res: Response): void => {
+    serveOgBanner(res, 'home-twitter.png');
+  });
+
+  app.get('/services/:slug/opengraph-image', (req: Request, res: Response): void => {
+    const slug = extractSingleParam(req.params.slug);
+    serveOgBanner(res, `services-${slug || 'digital-cx'}-og.png`);
+  });
+
+  app.get('/services/:slug/twitter-image', (req: Request, res: Response): void => {
+    const slug = extractSingleParam(req.params.slug);
+    serveOgBanner(res, `services-${slug || 'digital-cx'}-twitter.png`);
+  });
+
+  app.get('/industries/:slug/opengraph-image', (req: Request, res: Response): void => {
+    const slug = extractSingleParam(req.params.slug);
+    serveOgBanner(res, `industries-${slug || 'saas'}-og.png`);
+  });
+
+  app.get('/industries/:slug/twitter-image', (req: Request, res: Response): void => {
+    const slug = extractSingleParam(req.params.slug);
+    serveOgBanner(res, `industries-${slug || 'saas'}-twitter.png`);
+  });
+}
+
+export function createPublicRouter(locale: Locale): Router {
+  const router = express.Router();
+
+  router.get('/', (req: Request, res: Response): void => {
+    const data = getHomePageData(locale);
+    const latestPosts = listPublishedPosts({ locale, limit: 3 }).map((p) =>
+      localizeBlogPost(p, locale)
+    );
+    trackPublicPageview(req, locale, buildLocalizedPath('/', locale));
+    res.render('pages/home', {
+      title: data.title,
+      currentPath: '/',
+      data,
+      latestPosts,
+    });
+  });
+
+  router.get('/services', (req: Request, res: Response): void => {
+    const data = getServicesHubData(locale);
+    trackPublicPageview(req, locale, buildLocalizedPath('/services', locale));
+    res.render('pages/services-hub', {
+      title: data.title,
+      currentPath: '/services',
+      data,
+    });
+  });
+
+  router.get('/services/:slug', (req: Request, res: Response): void => {
+    const slug = extractSingleParam(req.params.slug);
+    const routeKey = `/services/${slug}`;
+    const data = getDetailPageData(routeKey, locale);
+    const ui = getUiDictionary(locale);
+
+    if (!data) {
+      res.status(404).render('pages/404', {
+        title: ui.detail.notFoundServiceTitle,
+        currentPath: routeKey,
+      });
+      return;
+    }
+
+    trackPublicPageview(req, locale, buildLocalizedPath(routeKey, locale));
+    res.render('pages/detail', {
+      title: data.title,
+      currentPath: routeKey,
+      data,
+    });
+  });
+
+  router.get('/industries', (req: Request, res: Response): void => {
+    const data = getIndustriesHubData(locale);
+    trackPublicPageview(req, locale, buildLocalizedPath('/industries', locale));
+    res.render('pages/industries-hub', {
+      title: data.title,
+      currentPath: '/industries',
+      data,
+    });
+  });
+
+  router.get('/industries/:slug', (req: Request, res: Response): void => {
+    const slug = extractSingleParam(req.params.slug);
+    const routeKey = `/industries/${slug}`;
+    const data = getDetailPageData(routeKey, locale);
+    const ui = getUiDictionary(locale);
+
+    if (!data) {
+      res.status(404).render('pages/404', {
+        title: ui.detail.notFoundIndustryTitle,
+        currentPath: routeKey,
+      });
+      return;
+    }
+
+    trackPublicPageview(req, locale, buildLocalizedPath(routeKey, locale));
+    res.render('pages/detail', {
+      title: data.title,
+      currentPath: routeKey,
+      data,
+    });
+  });
+
+  router.get('/pricing', (req: Request, res: Response): void => {
+    const data = getPricingData(locale);
+    trackPublicPageview(req, locale, buildLocalizedPath('/pricing', locale));
+    res.render('pages/pricing', {
+      title: data.title,
+      currentPath: '/pricing',
+      data,
+    });
+  });
+
+  router.get('/contact', (req: Request, res: Response): void => {
+    const data = getContactPageData(locale);
+    trackPublicPageview(req, locale, buildLocalizedPath('/contact', locale));
+    res.render('pages/contact', {
+      title: data.title,
+      currentPath: '/contact',
+      data,
+      submitted: false,
+      submissionData: null,
+      errorMessage: null,
+    });
+  });
+
+  router.post('/contact', async (req: Request, res: Response): Promise<void> => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const effectiveLocale: Locale =
+      locale === 'ar' ? 'ar' : body.locale === 'ar' ? 'ar' : 'en';
+    const data = getContactPageData(effectiveLocale);
+    const ui = getUiDictionary(effectiveLocale);
+    const wantsJson = Boolean(
+      (req.headers.accept && req.headers.accept.includes('application/json')) ||
+        req.is('application/json')
+    );
+
+    const readStr = (key: string): string =>
+      typeof body[key] === 'string' ? (body[key] as string) : '';
+
+    try {
+      const lead = await createLead(
+        {
+          fullName: readStr('fullName'),
+          email: readStr('email'),
+          company: readStr('company'),
+          phone: readStr('phone'),
+          focusArea: readStr('focusArea'),
+          monthlyVolume: readStr('monthlyVolume'),
+          message: readStr('message'),
+          locale: effectiveLocale,
+          sourcePage: buildLocalizedPath('/contact', effectiveLocale),
+        },
+        {
+          referrerHost: extractReferrerHost(req.get('referer')),
+          deviceClass: classifyDevice(req.get('user-agent')),
+        }
+      );
+
+      const submission = {
+        id: lead.id,
+        referenceId: lead.referenceId,
+        fullName: lead.fullName,
+        email: lead.email,
+        company: lead.company,
+        phone: lead.phone,
+        focusArea: lead.focusArea,
+        monthlyVolume: lead.monthlyVolume,
+        message: lead.message,
+        locale: lead.locale,
+        webhookStatus: lead.webhookStatus,
+      };
+
+      if (wantsJson) {
+        res.status(200).json({
+          ok: true,
+          message:
+            effectiveLocale === 'ar'
+              ? 'تم استلام طلبك التشغيلي. سيتواصل معك مهندس عمليات من إنسورس خلال 4 ساعات عمل.'
+              : 'Operational briefing received. An Insource architect will respond within 4 business hours.',
+          submission,
+        });
+        return;
+      }
+
+      res.status(200).render('pages/contact', {
+        title: data.title,
+        currentPath: '/contact',
+        data,
+        submitted: true,
+        submissionData: submission,
+        errorMessage: null,
+      });
+    } catch (err) {
+      const message =
+        err instanceof AppError ? err.message : ui.contact.validationErrorText;
+      const status = err instanceof AppError ? err.statusCode : 400;
+
+      if (wantsJson) {
+        res.status(status).json({
+          ok: false,
+          error: message,
+          code: err instanceof AppError ? err.code : 'VALIDATION_ERROR',
+        });
+        return;
+      }
+
+      res.status(status).render('pages/contact', {
+        title: data.title,
+        currentPath: '/contact',
+        data,
+        submitted: false,
+        submissionData: null,
+        errorMessage: message,
+      });
+    }
+  });
+
+  return router;
+}

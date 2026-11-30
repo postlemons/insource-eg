@@ -1,0 +1,340 @@
+<%
+  const serializeJson = (typeof safeJson === 'function') ? safeJson : function (v) {
+    return (JSON.stringify(v) || 'null')
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+  };
+  const safeAnalytics = typeof analytics !== 'undefined' && analytics ? analytics : {
+    totals: { pageviews: 0, conversions: 0, conversionRate: 0, enViews: 0, arViews: 0 },
+    localeSplit: { enPct: 0, arPct: 0 },
+    topPages: [],
+    dailySeries: []
+  };
+  const safeSettings = typeof settings !== 'undefined' && settings ? settings : {
+    webhookUrl: '',
+    webhookSecretSet: false,
+    umamiWebsiteId: '',
+    umamiScriptUrl: '',
+    ga4MeasurementId: ''
+  };
+  const safeUser = typeof adminUser !== 'undefined' && adminUser ? adminUser : { username: 'admin' };
+  const safeToken = typeof csrfToken === 'string' ? csrfToken : '';
+  const safeSections = typeof sections !== 'undefined' && Array.isArray(sections) ? sections : [];
+  const safeMediaAssets = typeof mediaAssets !== 'undefined' && Array.isArray(mediaAssets) ? mediaAssets : [];
+  const safeBuiltinImages = typeof builtinImages !== 'undefined' && Array.isArray(builtinImages) ? builtinImages : [];
+  const safePosts = typeof posts !== 'undefined' && Array.isArray(posts) ? posts : [];
+  const safeLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
+  const newLeadsCount = safeLeads.filter(function (l) { return l && l.status === 'New'; }).length;
+
+  const bootstrapPayload = {
+    csrfToken: safeToken,
+    user: safeUser,
+    analytics: safeAnalytics,
+    settings: safeSettings,
+    sections: safeSections,
+    mediaAssets: safeMediaAssets,
+    builtinImages: safeBuiltinImages,
+    posts: safePosts,
+    leads: safeLeads
+  };
+%>
+<%- include('../partials/admin-head', { title: typeof title !== 'undefined' ? title : 'Admin Dashboard | Insource', csrfToken: safeToken }) %>
+<body class="bg-base-100 text-base-content font-sans antialiased min-h-screen selection:bg-primary selection:text-primary-content">
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-sm bg-[#95eb4b] text-[#0b120e] border-0 font-bold"
+  >
+    Skip to dashboard content
+  </a>
+
+  <div class="drawer lg:drawer-open min-h-screen bg-base-100">
+    <input id="admin-drawer-toggle" type="checkbox" class="drawer-toggle" />
+
+    <div class="drawer-content flex flex-col min-w-0">
+      <!-- Top Navbar -->
+      <header class="navbar sticky top-0 z-30 bg-base-100/95 backdrop-blur-md border-b border-base-content/10 px-3 sm:px-6 min-h-16 gap-2">
+        <div class="navbar-start min-w-0 gap-2 sm:gap-3">
+          <label
+            for="admin-drawer-toggle"
+            aria-label="Open navigation menu"
+            class="btn btn-ghost btn-square drawer-button lg:hidden shrink-0"
+          >
+            <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </label>
+          <div class="min-w-0">
+            <h1 id="admin-page-title" class="text-base sm:text-lg font-extrabold tracking-tight truncate">
+              Overview &amp; Analytics
+            </h1>
+          </div>
+        </div>
+
+        <div class="navbar-end gap-1.5 sm:gap-2.5 shrink-0">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-ghost btn-sm hidden sm:inline-flex gap-1 text-xs font-semibold"
+          >
+            <span>Live Site (EN)</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            href="/ar"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-ghost btn-sm hidden sm:inline-flex gap-1 text-xs font-semibold"
+          >
+            <span>الموقع (AR)</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+
+          <label
+            class="swap swap-rotate inline-grid place-items-center w-9 h-9 rounded-full bg-base-200 hover:bg-base-300 border border-base-content/12 cursor-pointer transition-colors shrink-0"
+            aria-label="Toggle color theme"
+            title="Switch light or dark theme"
+          >
+            <input type="checkbox" value="winter" class="theme-controller" id="admin-theme-toggle" />
+            <svg class="swap-off w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-13.66 5.66-1.41 1.41m12.73-12.73-1.41 1.41" />
+            </svg>
+            <svg class="swap-on w-4 h-4 stroke-current fill-none text-[#233927] dark:text-[#95eb4b]" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </label>
+
+          <span class="badge badge-soft hidden md:inline-flex text-xs font-semibold" id="admin-user-label">
+            <%= safeUser.username %>
+          </span>
+
+          <form id="admin-logout-form" action="/admin/logout" method="POST" class="inline-flex">
+            <input type="hidden" name="_csrf" value="<%= safeToken %>" />
+            <button
+              type="submit"
+              class="btn btn-sm btn-outline border-base-content/20 hover:bg-error hover:text-error-content hover:border-error text-xs font-semibold"
+            >
+              Sign Out
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <!-- Active Workspace Panel Container -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <section id="admin-tab-analytics" data-admin-panel="analytics" role="tabpanel" aria-labelledby="tab-btn-analytics">
+          <%- include('../partials/admin-analytics-panel', { analytics: safeAnalytics, settings: safeSettings }) %>
+        </section>
+
+        <section id="admin-tab-content" data-admin-panel="content" role="tabpanel" aria-labelledby="tab-btn-content" class="hidden" hidden>
+          <%- include('../partials/admin-content-panel', { sections: safeSections, mediaAssets: safeMediaAssets, builtinImages: safeBuiltinImages }) %>
+        </section>
+
+        <section id="admin-tab-blog" data-admin-panel="blog" role="tabpanel" aria-labelledby="tab-btn-blog" class="hidden" hidden>
+          <%- include('../partials/admin-blog-panel', { posts: safePosts }) %>
+        </section>
+
+        <section id="admin-tab-inbox" data-admin-panel="inbox" role="tabpanel" aria-labelledby="tab-btn-inbox" class="hidden" hidden>
+          <%- include('../partials/admin-inbox-panel', { leads: safeLeads, settings: safeSettings }) %>
+        </section>
+      </main>
+    </div>
+
+    <!-- Sidebar Drawer -->
+    <aside class="drawer-side z-40 overscroll-contain">
+      <label for="admin-drawer-toggle" aria-label="Close navigation menu" class="drawer-overlay"></label>
+      <div class="w-72 min-h-full bg-base-200 border-e border-base-content/10 flex flex-col justify-between p-4">
+        <div>
+          <div class="flex items-center justify-between px-2 pt-1 pb-4 border-b border-base-content/10">
+            <a href="/admin" class="brand text-base-content hover:opacity-80 transition-opacity">
+              <img src="/logo-small.png" alt="Insource" width="128" height="155" decoding="async" class="brand-icon" />
+              <span class="brand-wordmark text-base-content" translate="no">insource</span>
+            </a>
+            <span class="badge badge-soft text-[11px] font-bold text-[#233927] dark:text-[#95eb4b]">Admin</span>
+          </div>
+
+          <nav id="admin-nav" aria-label="Admin sections" class="mt-4">
+            <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-base-content/60">
+              Workspace
+            </p>
+            <ul class="menu menu-md w-full gap-1 p-0" role="tablist" aria-orientation="vertical">
+              <li role="presentation">
+                <button
+                  id="tab-btn-analytics"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="analytics"
+                  aria-selected="true"
+                  aria-current="page"
+                  class="menu-active justify-between rounded-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+                      <path d="M3 3v18h18" />
+                      <path d="m19 9-5 5-4-4-3 3" />
+                    </svg>
+                    <span>Overview &amp; Analytics</span>
+                  </span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-content"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="content"
+                  aria-selected="false"
+                  class="justify-between rounded-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>Site Copy &amp; Media</span>
+                  </span>
+                  <span class="badge badge-xs badge-soft">EN/AR</span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-blog"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="blog"
+                  aria-selected="false"
+                  class="justify-between rounded-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+                      <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+                      <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z" />
+                    </svg>
+                    <span>Blog Manager</span>
+                  </span>
+                  <span id="admin-nav-blog-count" class="badge badge-xs badge-soft tabular-nums"><%= safePosts.length %></span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-inbox"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="inbox"
+                  aria-selected="false"
+                  class="justify-between rounded-xl font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+                      <rect width="20" height="16" x="2" y="4" rx="2" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                    <span>Contact Inbox &amp; Sync</span>
+                  </span>
+                  <span id="admin-nav-new-leads-count" class="badge badge-xs bg-[#95eb4b] text-[#0b120e] border-0 font-bold tabular-nums"><%= newLeadsCount %></span>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        <div class="pt-4 mt-6 border-t border-base-content/10">
+          <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-base-content/60">
+            Quick Site Preview
+          </p>
+          <ul class="menu menu-sm w-full gap-1 p-0">
+            <li>
+              <a href="/" target="_blank" rel="noopener noreferrer" class="justify-between rounded-lg">
+                <span>View English Site</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+            <li>
+              <a href="/ar" target="_blank" rel="noopener noreferrer" class="justify-between rounded-lg">
+                <span>View Arabic Site (RTL)</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+            <li>
+              <a href="/blog" target="_blank" rel="noopener noreferrer" class="justify-between rounded-lg">
+                <span>View Blog</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Shared Image Picker Modal -->
+  <dialog id="admin-media-picker-modal" class="modal">
+    <div class="modal-box max-w-4xl bg-base-100 border border-base-content/15 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-content/10 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold">Choose an Image</h3>
+          <p class="text-xs text-base-content/70">Select an uploaded image or a built-in site image, or upload a new file right here.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            type="file"
+            id="picker-inline-upload-input"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            class="hidden"
+          />
+          <button type="button" id="picker-inline-upload-btn" class="btn btn-sm bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold">
+            + Upload New Image
+          </button>
+          <button type="button" id="picker-close-btn" class="btn btn-ghost btn-sm">Close</button>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-2">Uploaded Images</h4>
+        <div id="picker-uploaded-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-56 overflow-y-auto p-1"></div>
+      </div>
+
+      <div class="border-t border-base-content/10 pt-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-2">Built-In Site Images</h4>
+        <div id="picker-builtin-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-64 overflow-y-auto p-1"></div>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close image picker">close</button>
+    </form>
+  </dialog>
+
+  <!-- Shared Confirmation Modal (Zero window.confirm) -->
+  <dialog id="admin-confirm-modal" class="modal">
+    <div class="modal-box max-w-md bg-base-100 border border-base-content/15 space-y-4">
+      <h3 id="admin-confirm-title" class="text-lg font-extrabold">Confirm Action</h3>
+      <p id="admin-confirm-message" class="text-sm text-base-content/80 leading-relaxed"></p>
+      <div class="modal-action">
+        <button type="button" id="admin-confirm-cancel-btn" class="btn btn-ghost btn-sm">Cancel</button>
+        <button type="button" id="admin-confirm-proceed-btn" class="btn btn-error btn-sm">Confirm</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button aria-label="Close confirmation dialog">close</button>
+    </form>
+  </dialog>
+
+  <!-- Toast Stack -->
+  <div
+    id="admin-toast"
+    class="toast toast-end toast-bottom z-50 pointer-events-none"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <script id="admin-bootstrap-data" type="application/json"><%- serializeJson(bootstrapPayload) %></script>
+  <script src="/js/admin.js?v=1" defer></script>
+</body>
+</html>

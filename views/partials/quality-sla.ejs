@@ -1,0 +1,119 @@
+<%
+  const slaData = (typeof data !== 'undefined' && data && data.qualitySla)
+    ? data.qualitySla
+    : ((typeof ui !== 'undefined' && ui && ui.sla) ? ui.sla : {
+        negativeTitle: 'WHAT IS NOT A LEAD TO US',
+        negativeItems: [],
+        positiveTitle: 'WHAT AN INSOURCE OPPORTUNITY LOOKS LIKE',
+        positiveItems: []
+      });
+  const cta = (typeof bottomCta !== 'undefined') ? bottomCta : null;
+  const revealClass = (typeof showReveal !== 'undefined' && showReveal) ? 'reveal-fade-up' : '';
+  const connectToWorkflow = (typeof isMergedWithWorkflow !== 'undefined' && isMergedWithWorkflow);
+%>
+
+<div class="<%= connectToWorkflow ? 'pb-0' : 'pb-20 sm:pb-24 lg:pb-28 px-4 sm:px-6 lg:px-8' %> cv-auto" id="quality-sla">
+  <div class="max-w-5xl mx-auto <%= revealClass %>">
+
+    <!-- Clean Two-Card Comparison (Minimalist Editorial Split Ledger) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch relative z-10">
+
+      <!-- Start Card: What Is Not A Lead To Us -->
+      <article class="rounded-[28px] sm:rounded-[32px] bg-base-200/70 dark:bg-[#111914] border border-base-content/10 p-8 sm:p-10 lg:p-12 flex flex-col justify-between shadow-sm">
+        <div>
+          <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-base-content/65 mb-7">
+            <%= slaData.negativeTitle %>
+          </h3>
+
+          <ul class="space-y-5">
+            <% slaData.negativeItems.forEach(function(item) { %>
+              <li class="sla-row flex items-start gap-4">
+                <span class="w-6 h-6 rounded-full border border-base-content/25 text-base-content/55 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5" aria-hidden="true">
+                  ✕
+                </span>
+                <span class="text-base sm:text-[17px] text-base-content/60 line-through decoration-base-content/35 leading-snug">
+                  <%= item %>
+                </span>
+              </li>
+            <% }); %>
+          </ul>
+        </div>
+      </article>
+
+      <!-- End Card: What An Insource Opportunity Looks Like -->
+      <article
+        class="relative rounded-[28px] sm:rounded-[32px] border-2 border-[#95eb4b] p-8 sm:p-10 lg:p-12 flex flex-col justify-between text-[#0b120e] shadow-[0_20px_50px_-15px_rgba(149,235,75,0.16)]"
+        style="background-color: #f3fcef; background-image: radial-gradient(circle at 90% 15%, rgba(149, 235, 75, 0.34) 0%, rgba(212, 243, 186, 0.48) 38%, rgba(255, 255, 255, 0.98) 78%), linear-gradient(135deg, #e5f8d2 0%, #f6fdf0 50%, #ffffff 100%);"
+      >
+        <div>
+          <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight text-[#0b120e] mb-7">
+            <%= slaData.positiveTitle %>
+          </h3>
+
+          <ul class="space-y-5">
+            <% slaData.positiveItems.forEach(function(item) { %>
+              <li class="sla-row flex items-start gap-4">
+                <span class="w-6 h-6 rounded-full bg-[#16261c] text-[#95eb4b] flex items-center justify-center text-xs font-black shrink-0 mt-0.5 shadow-2xs" aria-hidden="true">
+                  ✓
+                </span>
+                <span class="text-base sm:text-[17px] font-bold text-[#0b120e] leading-snug">
+                  <%= item %>
+                </span>
+              </li>
+            <% }); %>
+          </ul>
+        </div>
+      </article>
+
+    </div>
+
+    <% if (connectToWorkflow) { %>
+      <!-- Desktop S-Curve Connector: End SLA Card Bottom-Center -> Stage 01 Top-Center (Mirrors in RTL) -->
+      <div aria-hidden="true" class="hidden lg:block relative w-full h-24 xl:h-28 -my-0.5 pointer-events-none select-none z-0">
+        <!-- Origin pulse node at bottom-center of positive SLA card -->
+        <span
+          class="leadgen-spine-pulse-node !left-[75.8%] rtl:!left-[24.2%] top-0"
+        ></span>
+        <svg
+          id="sla-connector-svg"
+          viewBox="0 0 1000 112"
+          preserveAspectRatio="none"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          class="w-full h-full overflow-visible rtl:-scale-x-100"
+        >
+          <!-- Crisp 3px connector spine -->
+          <path
+            class="sla-connector-path"
+            d="M 758 0 C 758 62, 500 50, 500 112"
+            stroke="#95eb4b"
+            stroke-width="3"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+      </div>
+
+      <!-- Mobile/Tablet Straight Connector (<1024px) -->
+      <div aria-hidden="true" class="block lg:hidden relative w-[3px] h-14 sm:h-16 bg-[#95eb4b] mx-auto -my-0.5 pointer-events-none select-none z-0 shadow-[0_0_12px_rgba(149,235,75,0.5)]">
+        <span class="leadgen-spine-pulse-node top-0"></span>
+      </div>
+    <% } %>
+
+    <% if (cta) { %>
+      <div class="mt-10 sm:mt-12 rounded-[28px] sm:rounded-[32px] px-8 py-8 sm:px-10 sm:py-9 bg-base-200/70 dark:bg-[#111914] border border-base-content/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <h3 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-base-content leading-tight text-balance">
+          <%= cta.headline %>
+        </h3>
+        <a
+          href="<%= cta.button.href %>"
+          class="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:hover:bg-white dark:hover:text-[#0b120e] font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-colors shadow-sm shrink-0 focus-visible:ring-2 focus-visible:ring-[#95eb4b] outline-none"
+        >
+          <span><%= cta.button.text %></span>
+          <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+        </a>
+      </div>
+    <% } %>
+
+  </div>
+</div>

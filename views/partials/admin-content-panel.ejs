@@ -1,0 +1,316 @@
+<%
+  const cmsSections = typeof sections !== 'undefined' && Array.isArray(sections) ? sections : [];
+  const uploadedAssets = typeof mediaAssets !== 'undefined' && Array.isArray(mediaAssets) ? mediaAssets : [];
+  const builtInList = typeof builtinImages !== 'undefined' && Array.isArray(builtinImages) ? builtinImages : [];
+%>
+<div class="space-y-6">
+  <!-- Top Action Bar -->
+  <div class="card card-border bg-base-200/60 border-base-content/10">
+    <div class="card-body p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="min-w-0">
+        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-balance">
+          Site Copy &amp; Media (English &amp; Arabic)
+        </h2>
+        <p class="text-sm text-base-content/75 mt-0.5">
+          Edit website headlines, descriptions, buttons, and images side-by-side without touching code.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <label for="cms-section-filter" class="sr-only">Filter sections</label>
+        <input
+          id="cms-section-filter"
+          type="search"
+          placeholder="Filter sections…"
+          class="input input-sm bg-base-100 border-base-content/20 w-44 sm:w-52"
+        />
+        <button type="button" id="cms-expand-all-btn" class="btn btn-ghost btn-sm text-xs font-semibold">
+          Expand All
+        </button>
+        <button type="button" id="cms-collapse-all-btn" class="btn btn-ghost btn-sm text-xs font-semibold">
+          Collapse All
+        </button>
+        <button
+          type="button"
+          id="admin-save-content-btn"
+          class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-5"
+        >
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Upload & Library Card -->
+  <div class="card card-border bg-base-200/40 border-base-content/10">
+    <div class="card-body p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold">Image Library &amp; Upload</h3>
+          <p class="text-xs text-base-content/70 mt-0.5">
+            Upload PNG, JPEG, WebP, or GIF images up to 5 MB. Uploaded images can be assigned to any page section or blog post.
+          </p>
+        </div>
+        <span class="badge badge-soft text-xs font-semibold tabular-nums">
+          <span id="admin-media-uploaded-count"><%= uploadedAssets.length %></span>&nbsp;uploaded · <%= builtInList.length %> built-in
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end p-4 rounded-xl bg-base-100 border border-base-content/10">
+        <div class="md:col-span-5">
+          <label for="admin-media-file-input" class="label text-xs font-semibold text-base-content mb-1">
+            Select Image File
+          </label>
+          <input
+            id="admin-media-file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            class="file-input file-input-sm w-full bg-base-200 border-base-content/20"
+          />
+        </div>
+        <div class="md:col-span-3">
+          <label for="admin-media-alt-en" class="label text-xs font-semibold text-base-content mb-1">
+            Description (EN, optional)
+          </label>
+          <input
+            id="admin-media-alt-en"
+            type="text"
+            dir="ltr"
+            placeholder="e.g. Cairo CX operations pod"
+            class="input input-sm w-full bg-base-200 border-base-content/20"
+          />
+        </div>
+        <div class="md:col-span-2">
+          <label for="admin-media-alt-ar" class="label text-xs font-semibold text-base-content mb-1">
+            الوصف (AR)
+          </label>
+          <input
+            id="admin-media-alt-ar"
+            type="text"
+            dir="rtl"
+            placeholder="وصف الصورة"
+            class="input input-sm w-full bg-base-200 border-base-content/20"
+          />
+        </div>
+        <div class="md:col-span-2">
+          <button
+            type="button"
+            id="admin-media-upload-btn"
+            class="btn btn-sm w-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold"
+          >
+            Upload Image
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploaded Media Thumbnails -->
+      <div id="admin-media-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <% if (uploadedAssets.length === 0) { %>
+          <div id="admin-media-empty" class="col-span-full text-center py-5 text-xs text-base-content/65 rounded-xl border border-dashed border-base-content/15">
+            No custom images uploaded yet. Choose a file above to upload your first image.
+          </div>
+        <% } else { %>
+          <% uploadedAssets.forEach(function (asset) { %>
+            <div class="rounded-xl bg-base-100 border border-base-content/12 p-2 flex flex-col justify-between gap-2" data-media-card-id="<%= asset.id %>">
+              <div class="aspect-[16/10] rounded-lg overflow-hidden bg-base-300">
+                <img src="<%= asset.url %>" alt="<%= asset.altEn || asset.originalName %>" class="w-full h-full object-cover" loading="lazy" />
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold truncate" title="<%= asset.originalName %>"><%= asset.originalName %></p>
+                <p class="text-[10px] font-mono text-base-content/60 truncate"><%= Math.max(1, Math.round((asset.sizeBytes || 0) / 1024)) %> KB</p>
+              </div>
+              <div class="flex items-center justify-between gap-1">
+                <button type="button" class="btn btn-ghost btn-xs text-[11px]" data-media-copy-url="<%= asset.url %>">Copy</button>
+                <button type="button" class="btn btn-ghost btn-xs text-error text-[11px]" data-media-delete-id="<%= asset.id %>">Delete</button>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12 Editable Bilingual Page Sections -->
+  <div id="cms-sections-list" class="space-y-4">
+    <% cmsSections.forEach(function (section, idx) { %>
+      <div
+        class="collapse collapse-arrow bg-base-200/45 border border-base-content/10 rounded-box"
+        data-cms-section="<%= section.sectionKey %>"
+        data-cms-search-text="<%= (section.label + ' ' + section.description + ' ' + section.sectionKey).toLowerCase() %>"
+      >
+        <input type="checkbox" class="cms-section-toggle" <%= idx === 0 ? 'checked' : '' %> aria-label="Toggle <%= section.label %>" />
+        <div class="collapse-title flex flex-wrap items-center justify-between gap-2 pe-12">
+          <div class="min-w-0">
+            <span class="font-bold text-base"><%= section.label %></span>
+            <p class="text-xs text-base-content/70 font-normal mt-0.5"><%= section.description %></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <% if (section.hasOverrideEn || section.hasOverrideAr) { %>
+              <span class="badge badge-sm bg-[#95eb4b] text-[#0b120e] border-0 font-bold" data-cms-status-badge>Customized</span>
+            <% } else { %>
+              <span class="badge badge-ghost badge-sm" data-cms-status-badge>Default</span>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="collapse-content space-y-4 pt-2">
+          <% if (section.sectionKey === 'media.slots') { %>
+            <div class="alert alert-soft text-xs text-base-content/80">
+              <span>Tip: Image slots here control your main hero, hub, footer, and Four Pillars showcase photos across both English and Arabic pages.</span>
+            </div>
+          <% } %>
+
+          <% section.fields.forEach(function (field) {
+               const enVal = typeof section.en[field.key] === 'string' ? section.en[field.key] : '';
+               const arVal = typeof section.ar[field.key] === 'string' ? section.ar[field.key] : '';
+          %>
+            <div class="p-4 rounded-xl bg-base-100 border border-base-content/10 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-semibold text-sm"><%= field.label %></span>
+                <% if (field.type === 'image') { %>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs text-xs"
+                    data-cms-sync-image="<%= section.sectionKey %>"
+                    data-field-key="<%= field.key %>"
+                  >
+                    Use English image for Arabic
+                  </button>
+                <% } %>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- English (LTR) -->
+                <fieldset class="fieldset p-0" dir="ltr">
+                  <legend class="fieldset-legend text-xs uppercase tracking-wider text-base-content/70">
+                    English (LTR)
+                  </legend>
+                  <% if (field.type === 'textarea') { %>
+                    <textarea
+                      rows="3"
+                      class="textarea w-full bg-base-200/50 border-base-content/20 text-sm"
+                      dir="ltr"
+                      lang="en"
+                      data-cms-field="<%= field.key %>"
+                      data-cms-locale="en"
+                    ><%= enVal %></textarea>
+                  <% } else if (field.type === 'image') { %>
+                    <div class="flex items-center gap-2.5">
+                      <img
+                        src="<%= enVal || '/images/brand-hero.webp' %>"
+                        alt="<%= field.label %> EN preview"
+                        class="w-16 h-12 object-cover rounded-lg border border-base-content/15 shrink-0 bg-base-300"
+                        data-cms-preview="<%= section.sectionKey %>:<%= field.key %>:en"
+                      />
+                      <input
+                        type="text"
+                        class="input input-sm w-full font-mono text-xs bg-base-200/50 border-base-content/20"
+                        dir="ltr"
+                        value="<%= enVal %>"
+                        data-cms-field="<%= field.key %>"
+                        data-cms-locale="en"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm border-base-content/20 shrink-0"
+                        data-cms-pick-image
+                        data-target-section="<%= section.sectionKey %>"
+                        data-target-field="<%= field.key %>"
+                        data-target-locale="en"
+                      >
+                        Choose
+                      </button>
+                    </div>
+                  <% } else { %>
+                    <input
+                      type="text"
+                      class="input w-full bg-base-200/50 border-base-content/20 text-sm"
+                      dir="ltr"
+                      lang="en"
+                      value="<%= enVal %>"
+                      data-cms-field="<%= field.key %>"
+                      data-cms-locale="en"
+                    />
+                  <% } %>
+                </fieldset>
+
+                <!-- Arabic (RTL) -->
+                <fieldset class="fieldset p-0" dir="rtl">
+                  <legend class="fieldset-legend text-xs tracking-normal text-base-content/70">
+                    العربية (RTL)
+                  </legend>
+                  <% if (field.type === 'textarea') { %>
+                    <textarea
+                      rows="3"
+                      class="textarea w-full bg-base-200/50 border-base-content/20 text-sm leading-relaxed"
+                      dir="rtl"
+                      lang="ar"
+                      data-cms-field="<%= field.key %>"
+                      data-cms-locale="ar"
+                    ><%= arVal %></textarea>
+                  <% } else if (field.type === 'image') { %>
+                    <div class="flex items-center gap-2.5" dir="ltr">
+                      <img
+                        src="<%= arVal || '/images/brand-hero.webp' %>"
+                        alt="<%= field.label %> AR preview"
+                        class="w-16 h-12 object-cover rounded-lg border border-base-content/15 shrink-0 bg-base-300"
+                        data-cms-preview="<%= section.sectionKey %>:<%= field.key %>:ar"
+                      />
+                      <input
+                        type="text"
+                        class="input input-sm w-full font-mono text-xs bg-base-200/50 border-base-content/20"
+                        dir="ltr"
+                        value="<%= arVal %>"
+                        data-cms-field="<%= field.key %>"
+                        data-cms-locale="ar"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm border-base-content/20 shrink-0"
+                        data-cms-pick-image
+                        data-target-section="<%= section.sectionKey %>"
+                        data-target-field="<%= field.key %>"
+                        data-target-locale="ar"
+                      >
+                        Choose
+                      </button>
+                    </div>
+                  <% } else { %>
+                    <input
+                      type="text"
+                      class="input w-full bg-base-200/50 border-base-content/20 text-sm leading-relaxed"
+                      dir="rtl"
+                      lang="ar"
+                      value="<%= arVal %>"
+                      data-cms-field="<%= field.key %>"
+                      data-cms-locale="ar"
+                    />
+                  <% } %>
+                </fieldset>
+              </div>
+            </div>
+          <% }); %>
+
+          <!-- Section Footer Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-base-content/10">
+            <button
+              type="button"
+              class="btn btn-outline btn-error btn-sm"
+              data-cms-reset-section="<%= section.sectionKey %>"
+              data-section-label="<%= section.label %>"
+            >
+              Reset Section to Default
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-5"
+              data-cms-save-section="<%= section.sectionKey %>"
+            >
+              Save <%= section.label %>
+            </button>
+          </div>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+</div>

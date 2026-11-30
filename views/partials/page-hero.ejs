@@ -1,0 +1,68 @@
+<%
+  const lp = typeof localePrefix === 'string' ? localePrefix : '';
+  const defaultPrimaryCta = (typeof ui !== 'undefined' && ui && ui.services && ui.services.hubPrimaryCta)
+    ? ui.services.hubPrimaryCta
+    : 'Book A Strategy Session';
+  const headline = typeof heroHeadline !== 'undefined' ? heroHeadline : '';
+  const description = typeof heroDescription !== 'undefined' ? heroDescription : '';
+  const imageSrc = typeof heroImageSrc !== 'undefined' ? heroImageSrc : '/images/brand-hero.webp';
+  const imageAlt = typeof heroImageAlt !== 'undefined' ? heroImageAlt : headline;
+  const primaryText = typeof primaryCtaText !== 'undefined' ? primaryCtaText : defaultPrimaryCta;
+  const primaryHref = typeof primaryCtaHref !== 'undefined' ? primaryCtaHref : (lp + '/contact');
+%>
+<!-- ARCHITECTURAL SPLIT-STAGE PAGE HERO CARD -->
+<section class="px-3 pt-3 sm:px-6 sm:pt-4">
+  <div class="insource-page-hero-card relative max-w-[1380px] mx-auto rounded-[28px] sm:rounded-[36px] overflow-hidden min-h-[360px] sm:min-h-[420px] lg:min-h-[450px] flex flex-col lg:flex-row lg:items-center">
+    <!-- Seamless End-Bleed Hero Image Fading into Card Surface (Mirrors cleanly in RTL) -->
+    <div class="lg:absolute lg:inset-y-0 lg:end-0 lg:w-[58%] w-full h-[250px] sm:h-[320px] lg:h-full relative order-2 lg:order-none pointer-events-none select-none overflow-hidden hero-bleed-media-fade">
+      <img
+        src="<%= imageSrc %>"
+        alt="<%= imageAlt %>"
+        width="1200"
+        height="800"
+        fetchpriority="high"
+        decoding="async"
+        class="w-full h-full object-cover object-center"
+      />
+      <!-- Subtle ambient edge vignette for extra color harmony -->
+      <div class="absolute inset-0 bg-gradient-to-b lg:bg-gradient-to-r rtl:lg:bg-gradient-to-l from-[#effbe4] via-[#effbe4]/35 to-transparent dark:from-[#0f1c14] dark:via-[#0f1c14]/45 dark:to-transparent"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0b140e]/35 via-transparent to-[#0b140e]/15 pointer-events-none"></div>
+    </div>
+
+    <!-- Subtle Architectural Orbital Rings in Background -->
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 480 480"
+      fill="none"
+      class="pointer-events-none select-none absolute -end-20 -top-20 w-[440px] sm:w-[540px] h-[440px] sm:h-[540px] text-[#16261c] dark:text-[#95eb4b] opacity-[0.06] dark:opacity-[0.11] z-[1]"
+    >
+      <circle cx="240" cy="240" r="220" stroke="currentColor" stroke-width="1.25" stroke-dasharray="6 8" />
+      <circle cx="240" cy="240" r="165" stroke="currentColor" stroke-width="1.25" />
+      <circle cx="240" cy="240" r="110" stroke="currentColor" stroke-width="1.25" stroke-dasharray="3 6" />
+      <path d="M20 240H460M240 20V460" stroke="currentColor" stroke-width="1" opacity="0.55" />
+    </svg>
+
+    <div class="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center p-6 sm:p-10 lg:p-16">
+      <!-- Start Column: Display Headline, Lead Copy & Primary Action -->
+      <div class="lg:col-span-7 flex flex-col justify-center">
+        <h1 class="hero-h1 font-display text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold uppercase tracking-[-0.02em] leading-[1.0] text-[#0f1c14] dark:text-white text-balance">
+          <%= headline %>
+        </h1>
+
+        <p class="hero-desc mt-4 sm:mt-5 text-base sm:text-lg text-[#16261c]/75 dark:text-white/75 leading-relaxed max-w-xl">
+          <%= description %>
+        </p>
+
+        <div class="hero-ctas mt-7 sm:mt-9 flex flex-wrap items-center gap-3.5">
+          <a
+            href="<%= primaryHref %>"
+            class="btn border-0 inline-flex items-center gap-2.5 px-7 py-3.5 sm:px-8 sm:py-4 h-auto rounded-full bg-[#16261c] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-extrabold text-xs sm:text-[13px] uppercase tracking-wider transition-[transform,opacity,background-color,color,box-shadow] duration-200 hover:scale-[1.02] shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+          >
+            <span><%= primaryText %></span>
+            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

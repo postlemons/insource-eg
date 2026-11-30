@@ -1,17 +1,42 @@
-## 2026-10-31T02:21:03Z
-You are Challenger 2 for Milestone 1 (Four Pillars Showcase Upgrade).
+# Dispatch for Challenger M1-2
+
+You are Challenger M1-2 (teamwork_preview_challenger).
 Your working directory is:
-/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2/
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2
 
-Read the authoritative requirements:
-1. /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
-2. /home/postlemons/Documents/GitHub/insource-eg/PROJECT.md
-3. /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md
+MANDATORY FIRST STEP: Read the user request at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
+Specifically read the latest section under '## 2026-11-05T22:31:02Z'.
+Also read:
+- Project architecture & contracts: `/home/postlemons/Documents/GitHub/insource-eg/PROJECT.md`
+- Worker M1 handoff: `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md`
 
-Empirically challenge the Four Pillars implementation across viewport and responsive boundaries:
-- Test breakpoint switching: 1440px (desktop), 1024px (tablet landscape), 768px (tablet portrait), 375px (mobile).
-- At 375px: Confirm zero layout breakage, no peeking slides visible, 2-column stats intact, single photo vertical fade mask, dots active.
-- Test theme consistency: Verify that when toggling data-theme="insource-dark" and data-theme="winter", contrast remains high and no rogue colors appear (accent must be #95eb4b only).
-- Test touch swipe: Verify swipe left/right transitions slides.
-Write your findings in /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2/handoff.md with an explicit verdict: APPROVE or REQUEST_CHANGES.
-Send a concise completion message with your verdict back to parent.
+Tasks:
+1. Adversarially stress test responsiveness and edge cases:
+   - Viewport 375px mobile: verify cards render without horizontal overflow (`scrollWidth <= innerWidth`), no transform clipping, and count up animation still works.
+   - Viewports 768px tablet, 1024px, and 1440px desktop.
+   - Dual theme verification (`insource-dark` vs `winter`): verify contrast ratio and card readability.
+   - Verify all 88 existing E2E tests in `npx tsx scripts/run-e2e-tests.ts` pass with 0 failures.
+2. Record empirical findings and explicit verdict (APPROVE or REJECT) in:
+   `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2/handoff.md`.
+
+## 2026-11-05T22:52:33Z
+You are Challenger M1-2 (teamwork_preview_challenger).
+Your working directory is:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2
+
+MANDATORY FIRST STEP: Read the user request at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
+Specifically read the latest section under '## 2026-11-05T22:31:02Z'.
+Also read your full dispatch instructions at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2/DISPATCH.md
+And reference files:
+- Project architecture & contracts: /home/postlemons/Documents/GitHub/insource-eg/PROJECT.md
+- Worker M1 handoff: /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md
+
+Tasks:
+1. Empirically verify mobile layout (375px), responsiveness (768px, 1024px, 1440px), and dual themes (insource-dark & winter).
+2. Verify zero horizontal overflow (scrollWidth <= innerWidth).
+3. Verify all 88 existing tests in `npx tsx scripts/run-e2e-tests.ts` pass with 0 failures.
+4. Write your handoff report with explicit verdict (APPROVE or REJECT) to:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/challenger_m1_2/handoff.md. Send message when done.

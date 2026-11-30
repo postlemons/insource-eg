@@ -173,58 +173,6 @@
       }
     ]
   },
-  "/lead-gen": {
-    "title": "B2B Lead Generation Engine | Insource",
-    "description": "Explore Insource’s structured process for market intelligence, decision-maker outreach, BANT qualification, and meeting delivery.",
-    "canonical": "https://insource-eg.com/lead-gen",
-    "ogTitle": "B2B Lead Generation Engine",
-    "ogDescription": "Explore Insource’s structured process for market intelligence, decision-maker outreach, BANT qualification, and meeting delivery.",
-    "ogImage": "https://insource-eg.com/service-sales-growth.webp",
-    "ogImageAlt": "B2B Lead Generation Engine",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "B2B Lead Generation Engine",
-    "twitterDescription": "Explore Insource’s structured process for market intelligence, decision-maker outreach, BANT qualification, and meeting delivery.",
-    "twitterImage": "https://insource-eg.com/service-sales-growth.webp",
-    "twitterImageAlt": "",
-    "heroImg": "/_next/image?url=%2Fservice-sales-growth.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "A REPEATABLE PATH FROM PROSPECT TO PARTNERSHIP at Insource",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/lead-gen#webpage",
-        "url": "https://insource-eg.com/lead-gen",
-        "name": "B2B Lead Generation Engine",
-        "description": "Explore Insource’s structured process for market intelligence, decision-maker outreach, BANT qualification, and meeting delivery.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Lead Generation",
-            "item": "https://insource-eg.com/lead-gen"
-          }
-        ]
-      }
-    ]
-  },
   "/pricing": {
     "title": "Pricing &amp; Engagement Models | Insource",
     "description": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
@@ -272,58 +220,6 @@
             "position": 2,
             "name": "Pricing",
             "item": "https://insource-eg.com/pricing"
-          }
-        ]
-      }
-    ]
-  },
-  "/implementation": {
-    "title": "Implementation Roadmap | Insource",
-    "description": "See how Insource designs, launches, measures, and scales dedicated customer experience and revenue operations.",
-    "canonical": "https://insource-eg.com/implementation",
-    "ogTitle": "Implementation Roadmap",
-    "ogDescription": "See how Insource designs, launches, measures, and scales dedicated customer experience and revenue operations.",
-    "ogImage": "https://insource-eg.com/partnership-cta.webp",
-    "ogImageAlt": "Implementation Roadmap",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Implementation Roadmap",
-    "twitterDescription": "See how Insource designs, launches, measures, and scales dedicated customer experience and revenue operations.",
-    "twitterImage": "https://insource-eg.com/partnership-cta.webp",
-    "twitterImageAlt": "",
-    "heroImg": "/_next/image?url=%2Fpartnership-cta.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "FROM CONCEPT TO LAUNCH at Insource",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/implementation#webpage",
-        "url": "https://insource-eg.com/implementation",
-        "name": "Implementation Roadmap",
-        "description": "See how Insource designs, launches, measures, and scales dedicated customer experience and revenue operations.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Implementation",
-            "item": "https://insource-eg.com/implementation"
           }
         ]
       }

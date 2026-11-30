@@ -1,20 +1,41 @@
-## 2026-10-31T02:21:03Z
-[Message] timestamp=2026-10-31T02:21:03Z sender=abc3b609-e454-44b2-97fe-354d000d2671 priority=MESSAGE_PRIORITY_HIGH content=You are Reviewer 2 for Milestone 1 (Four Pillars Showcase Upgrade).
+# Dispatch for Reviewer M1-2
+
+You are Reviewer M1-2 (teamwork_preview_reviewer).
 Your working directory is:
-/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2/
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2
 
-Read the authoritative requirements and implementation files:
-1. /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
-2. /home/postlemons/Documents/GitHub/insource-eg/PROJECT.md
-3. /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md
-4. Code files: views/pages/home.ejs, public/js/animations.js, views/partials/head.ejs
+MANDATORY FIRST STEP: Read the user request at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
+Specifically read the latest section under '## 2026-11-05T22:31:02Z'.
+Also read:
+- Project architecture & contracts: `/home/postlemons/Documents/GitHub/insource-eg/PROJECT.md`
+- Worker M1 handoff: `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md`
 
-Perform independent review:
-- Verify build: Run `npm run build` (must exit 0).
-- Run E2E Tier 2 test: `npx tsx scripts/run-e2e-tests.ts --tier=2`.
-- Examine accessibility: ARIA labels on prev/next buttons, role="button", tabindex="0" on shelf panels, keyboard reachability (Enter/Space), screen reader labels.
-- Verify pause on hover: timing resumes properly on mouseleave.
-- Verify mobile phone view (<768px) preserves single photo with vertical fade, 2-column stats, dots, counter, swipe, and hides shelf panels.
+Tasks:
+1. Conduct an independent, rigorous code review of Milestone M1 changes.
+2. Run `npm run build` and `npx tsx scripts/run-e2e-tests.ts`.
+3. Check markup semantics, DaisyUI token usage, responsiveness across viewports (375px, 768px, 1024px, 1440px), reduced motion handling, and CSS animation performance (compositor transforms vs layout thrashing).
+4. Verify the 4 cards have only number and label, divider line is removed, initial alignment <= 2px delta, and scrolled ascending staircase is strictly true.
+5. Provide your explicit verdict (APPROVE or REQUEST_CHANGES) in your 5-component handoff report at:
+   `/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2/handoff.md`.
 
-Write your report in /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2/handoff.md with an explicit verdict: APPROVE or REQUEST_CHANGES.
-Send a concise completion message with your verdict back to parent.
+## 2026-11-05T22:52:33Z
+You are Reviewer M1-2 (teamwork_preview_reviewer).
+Your working directory is:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2
+
+MANDATORY FIRST STEP: Read the user request at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/ORIGINAL_REQUEST.md
+Specifically read the latest section under '## 2026-11-05T22:31:02Z'.
+Also read your full dispatch instructions at:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2/DISPATCH.md
+And reference files:
+- Project architecture & contracts: /home/postlemons/Documents/GitHub/insource-eg/PROJECT.md
+- Worker M1 handoff: /home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/worker_m1/handoff.md
+
+Review Worker M1's changes:
+1. Independently inspect all code edits, responsive rules, keyframe definitions, and JS fallback logic.
+2. Run `npm run build` and `npx tsx scripts/run-e2e-tests.ts`.
+3. Verify all acceptance criteria for Milestone M1.
+4. Write your 5-component handoff report with explicit verdict (APPROVE or REQUEST_CHANGES) to:
+/home/postlemons/Documents/GitHub/insource-eg/.agents/teamwork/reviewer_m1_2/handoff.md. Send message when done.
