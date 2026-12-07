@@ -114,7 +114,7 @@
         <span class="inline-block font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#233927] dark:text-[#95eb4b] mb-3">
           <%= ui.pillars.eyebrow %>
         </span>
-        <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-base-content leading-[1.05] text-balance">
+        <h2 class="reveal-headline font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-base-content leading-[1.05] text-balance">
           <%= ui.pillars.headline %>
         </h2>
         <p class="mt-4 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-lg text-base-content/75 max-w-2xl mx-auto leading-relaxed">
@@ -281,7 +281,7 @@
       <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-3">
         <%= data.featuredIndustries.eyebrow %>
       </span>
-      <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
+      <h2 class="reveal-headline font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
         <%= data.featuredIndustries.headline %>
       </h2>
       <p class="mt-4 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-xl text-base-content/75 leading-relaxed">
@@ -302,7 +302,7 @@
           id="industries-btn-left"
           type="button"
           aria-label="<%= rtlActive ? 'تمرير القطاعات لليسار' : 'Scroll industries left' %>"
-          class="pointer-events-auto w-12 h-12 rounded-full bg-base-100/90 dark:bg-[#121f17]/90 backdrop-blur-md border border-base-content/15 dark:border-[#95eb4b]/30 text-base-content shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] hover:scale-105 active:scale-95 transition-[transform,background-color,color,border-color] duration-200 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b] touch-manipulation"
+          class="pointer-events-auto w-12 h-12 rounded-full bg-base-100/90 dark:bg-[#181a1f]/90 backdrop-blur-md border border-base-content/15 dark:border-white/15 text-base-content shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] hover:scale-105 active:scale-95 transition-[transform,background-color,color,border-color] duration-200 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b] touch-manipulation"
         >
           <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
@@ -313,7 +313,7 @@
           id="industries-btn-right"
           type="button"
           aria-label="<%= rtlActive ? 'تمرير القطاعات لليمين' : 'Scroll industries right' %>"
-          class="pointer-events-auto w-12 h-12 rounded-full bg-base-100/90 dark:bg-[#121f17]/90 backdrop-blur-md border border-base-content/15 dark:border-[#95eb4b]/30 text-base-content shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] hover:scale-105 active:scale-95 transition-[transform,background-color,color,border-color] duration-200 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b] touch-manipulation"
+          class="pointer-events-auto w-12 h-12 rounded-full bg-base-100/90 dark:bg-[#181a1f]/90 backdrop-blur-md border border-base-content/15 dark:border-white/15 text-base-content shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] hover:scale-105 active:scale-95 transition-[transform,background-color,color,border-color] duration-200 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b] touch-manipulation"
         >
           <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
@@ -332,7 +332,8 @@
                 aria-roledescription="slide"
                 aria-label="<%= (idx + 1) + ' / ' + data.featuredIndustries.items.length + ' — ' + ind.title %>"
                 aria-hidden="<%= loop === 0 ? 'false' : 'true' %>"
-                class="w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 dark:bg-[#121c17] border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5"
+                style="--sector-accent: <%= (cfg && cfg.darkAccent) || '#95eb4b' %>; --sector-border: <%= (cfg && cfg.darkBorder) || 'rgba(255, 255, 255, 0.14)' %>;"
+                class="industry-sector-card w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 dark:bg-[#14161a] border border-base-content/10 dark:border-white/[0.09] overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/35 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5"
               >
                 <div>
                   <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
@@ -340,13 +341,13 @@
                   <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
                     <div class="flex items-start gap-3">
                       <% if (cfg && cfg.iconSvg) { %>
-                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
+                        <div class="industry-card-icon w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 dark:bg-white/[0.06] border border-base-content/15 dark:border-white/12 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
                           <svg aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
                             <%- cfg.iconSvg %>
                           </svg>
                         </div>
                       <% } %>
-                      <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
+                      <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-white transition-colors">
                         <%= ind.title %>
                       </h3>
                     </div>
@@ -356,12 +357,12 @@
                   </div>
                 </div>
 
-                <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between border-t border-base-content/8">
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#233927] dark:text-[#95eb4b]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
+                <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between border-t border-base-content/8 dark:border-white/[0.07]">
+                  <span class="industry-card-tag inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#233927]">
+                    <span class="industry-card-dot w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
                     <span><%= ind.subtitleTag || (cfg && cfg.badge) || '' %></span>
                   </span>
-                  <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
+                  <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-base-content transition-colors tabular-nums">
                     <%= ind.number %>
                   </span>
                 </div>
@@ -380,7 +381,8 @@
         %>
           <article
             data-mobile-industry-card="<%= idx %>"
-            class="<%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 dark:bg-[#121c17] border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300"
+            style="--sector-accent: <%= (cfg && cfg.darkAccent) || '#95eb4b' %>; --sector-border: <%= (cfg && cfg.darkBorder) || 'rgba(255, 255, 255, 0.14)' %>;"
+            class="industry-sector-card <%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 dark:bg-[#14161a] border border-base-content/10 dark:border-white/[0.09] overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/35 transition-[transform,box-shadow,border-color] duration-300"
           >
             <div>
               <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
@@ -388,13 +390,13 @@
               <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
                 <div class="flex items-start gap-3">
                   <% if (cfg && cfg.iconSvg) { %>
-                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
+                    <div class="industry-card-icon w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 dark:bg-white/[0.06] border border-base-content/15 dark:border-white/12 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
                       <svg aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
                         <%- cfg.iconSvg %>
                       </svg>
                     </div>
                   <% } %>
-                  <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
+                  <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-white transition-colors">
                     <%= ind.title %>
                   </h3>
                 </div>
@@ -404,12 +406,12 @@
               </div>
             </div>
 
-            <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between border-t border-base-content/8">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#233927] dark:text-[#95eb4b]">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
+            <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between border-t border-base-content/8 dark:border-white/[0.07]">
+              <span class="industry-card-tag inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#233927]">
+                <span class="industry-card-dot w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
                 <span><%= ind.subtitleTag || (cfg && cfg.badge) || '' %></span>
               </span>
-              <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
+              <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-base-content transition-colors tabular-nums">
                 <%= ind.number %>
               </span>
             </div>
@@ -706,86 +708,102 @@
     <%# </div> %>
   <%# </section> %>
 
-  <!-- 09 // LATEST FIELD DISPATCHES (EDITORIAL BLOG PREVIEW) -->
-  <% if (typeof latestPosts !== 'undefined' && Array.isArray(latestPosts) && latestPosts.length > 0) { %>
-    <section id="latest-dispatches-section" class="py-16 sm:py-24 px-4 sm:px-6 bg-base-100 border-t border-base-content/10">
-      <div class="max-w-[1380px] mx-auto">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 mb-10 border-b border-base-content/10 reveal-fade-up">
+  <!-- 09 // SLEEK EDITORIAL ABOUT TEASER BAND -->
+  <section
+    id="home-about-teaser"
+    aria-labelledby="home-about-teaser-heading"
+    class="relative py-20 sm:py-24 lg:py-28 px-4 sm:px-6 bg-base-100 border-t border-base-content/10"
+  >
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <!-- Start Column: Crisp Headline, Positioning, Grounded Facts & Actions -->
+      <div class="lg:col-span-6">
+        <h2
+          id="home-about-teaser-heading"
+          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[3.05rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content text-balance"
+        >
+          <% if (rtlActive) { %>
+            فريق من القاهرة يدير المبيعات وتجربة العملاء بملكية كاملة كل يوم.
+          <% } else { %>
+            The Cairo operators running the <em class="font-serif italic font-light pe-[0.12em]">pipeline</em> behind the work.
+          <% } %>
+        </h2>
+
+        <p class="mt-5 text-base sm:text-[17px] text-base-content/68 leading-relaxed max-w-xl">
+          <%= rtlActive
+            ? 'نعمل كامتداد فعلي لفرق الشركات في مصر والشرق الأوسط والسوق الأمريكي—بعقود مرنة، وفرق ثنائية اللغة، ومراجعة جودة أسبوعية واضحة.'
+            : 'We operate from Cairo as a dedicated bilingual extension for B2B teams across MENA and the United States—built around clear playbooks, daily supervision, and transparent weekly QA.' %>
+        </p>
+
+        <!-- Grounded 3-Point Operating Facts Strip (Zero Invented Metrics) -->
+        <dl class="mt-8 pt-6 border-t border-base-content/10 grid grid-cols-3 gap-4 sm:gap-6">
           <div>
-            <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-2">
-              <%= ui.blog.latestSectionEyebrow %>
-            </span>
-            <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
-              <%= ui.blog.latestSectionHeadline %>
-            </h2>
+            <dt class="font-display text-base sm:text-lg font-medium text-base-content">
+              <%= rtlActive ? 'القاهرة' : 'Cairo HQ' %>
+            </dt>
+            <dd class="mt-1 text-xs sm:text-[13px] text-base-content/58 leading-snug">
+              <%= rtlActive ? 'إشراف ميداني مباشر' : 'Dedicated floor leads' %>
+            </dd>
           </div>
+          <div class="border-s border-base-content/10 ps-4 sm:ps-5">
+            <dt class="font-display text-base sm:text-lg font-medium text-base-content">
+              <%= rtlActive ? 'ثنائي اللغة' : 'EN / AR' %>
+            </dt>
+            <dd class="mt-1 text-xs sm:text-[13px] text-base-content/58 leading-snug">
+              <%= rtlActive ? 'عربي مصري وخليجي وإنجليزي' : 'Bilingual specialists' %>
+            </dd>
+          </div>
+          <div class="border-s border-base-content/10 ps-4 sm:ps-5">
+            <dt class="font-display text-base sm:text-lg font-medium text-base-content">
+              <%= rtlActive ? 'الشرق الأوسط وأمريكا' : 'MENA & U.S.' %>
+            </dt>
+            <dd class="mt-1 text-xs sm:text-[13px] text-base-content/58 leading-snug">
+              <%= rtlActive ? 'مناوبات متوافقة مع سوقك' : 'Aligned shift coverage' %>
+            </dd>
+          </div>
+        </dl>
+
+        <div class="mt-9 flex flex-wrap items-center gap-5">
           <a
-            href="<%= lp %>/blog"
-            class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4 shrink-0"
+            href="<%= lp %>/about"
+            class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#16261c] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
           >
-            <span><%= ui.blog.latestSectionCta %></span>
+            <span><%= rtlActive ? 'تعرّف على إنسورس' : 'About Insource' %></span>
+            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+          </a>
+
+          <a
+            href="<%= lp %>/about#success-partners"
+            class="inline-flex items-center gap-2 text-sm font-medium text-base-content/70 hover:text-base-content transition-colors"
+          >
+            <span><%= rtlActive ? 'شركاء النجاح' : 'Success partners' %></span>
             <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
           </a>
         </div>
+      </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-7 reveal-stagger">
-          <% latestPosts.forEach(function(post) {
-               const postIso = post.publishedAt || post.createdAt;
-          %>
-            <article class="blog-dispatch-card group flex flex-col justify-between pb-6 border-b border-base-content/12 hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/50 transition-colors">
-              <div>
-                <a
-                  href="<%= post.href %>"
-                  class="block aspect-[16/10] w-full rounded-[20px] overflow-hidden bg-base-200 border border-base-content/10 mb-5"
-                >
-                  <img
-                    src="<%= post.featuredImage %>"
-                    alt="<%= post.featuredImageAlt %>"
-                    width="800"
-                    height="500"
-                    loading="lazy"
-                    decoding="async"
-                    class="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                  />
-                </a>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70 mb-3">
-                  <span class="font-bold text-[#233927] dark:text-[#95eb4b]"><%= post.category %></span>
-                  <div class="flex items-center gap-3">
-                    <% if (postIso) { %>
-                      <time datetime="<%= postIso %>"><%= formatPostDate(postIso) %></time>
-                    <% } %>
-                    <span class="tabular-nums"><%= post.readingTimeMin %> <%= ui.blog.minRead %></span>
-                  </div>
-                </div>
-
-                <h3 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-[1.2] text-base-content text-balance">
-                  <a href="<%= post.href %>" class="hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors">
-                    <%= post.title %>
-                  </a>
-                </h3>
-
-                <p class="mt-3 text-sm text-base-content/75 leading-relaxed line-clamp-3">
-                  <%= post.excerpt %>
-                </p>
-              </div>
-
-              <div class="mt-6 pt-4 border-t border-base-content/10 flex items-center justify-between gap-3 text-xs">
-                <span class="font-medium text-base-content/65 truncate"><%= post.authorName %></span>
-                <a
-                  href="<%= post.href %>"
-                  class="inline-flex items-center gap-1.5 font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4 shrink-0"
-                >
-                  <span><%= ui.blog.readMore %></span>
-                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-                </a>
-              </div>
-            </article>
-          <% }); %>
+      <!-- End Column: Crisp Editorial Photography Anchor -->
+      <div class="lg:col-span-6 reveal-fade-up">
+        <div class="relative overflow-hidden rounded-[24px] sm:rounded-[28px] aspect-[16/11] bg-[#101612]">
+          <img
+            src="/images/editorial/about-cairo-reach.webp"
+            alt="<%= rtlActive ? 'أفق مدينة القاهرة حيث تدير فرق إنسورس العمليات الإقليمية والدولية' : 'Cairo skyline where Insource runs dedicated bilingual operations across MENA and the U.S.' %>"
+            width="1000"
+            height="750"
+            loading="lazy"
+            decoding="async"
+            data-parallax="8"
+            class="w-full h-full object-cover object-center scale-[1.04]"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#0b120e]/50 via-transparent to-transparent pointer-events-none"></div>
+          <div class="absolute bottom-4 start-4 sm:bottom-5 sm:start-5">
+            <span class="editorial-glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium text-white/95">
+              <span><%= rtlActive ? 'القاهرة، مصر · عمليات الشرق الأوسط وأمريكا' : 'Cairo, Egypt · MENA & U.S. Operations' %></span>
+            </span>
+          </div>
         </div>
       </div>
-    </section>
-  <% } %>
+    </div>
+  </section>
 </main>
 
 <%- include('../partials/footer') %>

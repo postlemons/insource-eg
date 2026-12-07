@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { AR_DETAILS, AR_SEO } from '../data/i18n-ar';
+import {
+  getAllServiceEditorialEntries,
+  getServiceEditorialBySlug,
+  type ServiceEditorialEntry,
+} from '../data/servicesEditorial';
 import { getEffectiveUi } from '../services/cmsService';
 import type { Locale } from '../types/cms';
 import type { UiDictionary } from '../types/i18n';
@@ -317,6 +322,7 @@ export interface DetailPageData {
     href: string;
     image: string;
   }>;
+  editorial?: ServiceEditorialEntry | undefined;
 }
 
 export interface ContactPageData {
@@ -329,7 +335,7 @@ export interface ContactPageData {
   phoneHref: string;
   address: string;
   backLink: RawButton;
-  servicesList: Array<{ title: string; href: string }>;
+  servicesList: Array<{ slug: string; title: string; href: string }>;
   industriesList: Array<{ title: string; href: string }>;
 }
 
@@ -464,40 +470,42 @@ export function getFooterData(locale: Locale = 'en'): FooterData {
 
 export function getServicesHubData(locale: Locale = 'en'): ServicesHubData {
   const ui = getEffectiveUi(locale);
-  const page = extractedPages['/services'];
-  const gridSec = page?.sections[2];
-  const buttons = gridSec?.buttons || [];
-  const images = gridSec?.images || [];
+  const editorialEntries = getAllServiceEditorialEntries(locale);
 
-  const services: ServiceCardItem[] = ui.services.items.map((item, idx) => {
-    const img = images[idx];
-    const baseHref = buttons[idx]?.href || `/services/${item.slug}`;
-    return {
-      number: padIndex(idx + 1),
-      slug: item.slug,
-      title: item.title,
-      description: item.description,
-      href: prefixHref(baseHref, locale),
-      image: cleanImageUrl(img?.src),
-      imageAlt: locale === 'ar' ? item.title : img?.alt || item.title,
-      ctaText: `${ui.services.exploreCta} ↗`,
-      wide: idx === 0 || idx === 5,
-    };
-  });
+  const services: ServiceCardItem[] = editorialEntries.map((entry, idx) => ({
+    number: entry.number,
+    slug: entry.slug,
+    title: entry.name,
+    description: entry.hubSummary,
+    href: prefixHref(`/services/${entry.slug}`, locale),
+    image: entry.heroImage,
+    imageAlt: entry.heroImageAlt,
+    ctaText: locale === 'ar' ? 'عرض التفاصيل' : 'View service',
+    wide: idx === 0 || idx === 5,
+  }));
 
   return {
     title: ui.services.hubTitle,
     hero: {
-      eyebrow: ui.pillars.eyebrow,
-      headline: ui.services.hubHeroHeadline,
-      description: ui.services.hubHeroDescription,
+      eyebrow: '',
+      headline:
+        locale === 'ar'
+          ? 'عمليات متخصصة لخدمة العملاء والمبيعات والتقنية.'
+          : 'Dedicated teams for customer care, sales, and operations.',
+      description:
+        locale === 'ar'
+          ? 'نعمل من القاهرة لبناء وتشغيل فرق ثنائية اللغة تتكامل مع أدواتك اليومية دون أعباء التأسيس الداخلي.'
+          : 'Operating from Cairo, we run dedicated bilingual teams across customer support, outbound sales, technical helpdesks, and back-office operations.',
       image: {
-        src: ui.services.hubHeroImage,
-        alt: ui.services.hubHeroImageAlt,
+        src: '/images/editorial/service-strategy.webp',
+        alt: locale === 'ar' ? 'فرق العمليات وتجربة العملاء في إنسورس' : 'Insource customer care and growth operations team',
       },
     },
-    introIndex: ui.hero.scrollLabel,
-    introHeading: ui.services.hubIntroHeading,
+    introIndex: '',
+    introHeading:
+      locale === 'ar'
+        ? 'اختر المسار التشغيلي الذي تحتاجه.'
+        : 'Nine focused operational practices.',
     services,
   };
 }
@@ -786,57 +794,28 @@ export function getHomePageData(locale: Locale = 'en'): HomePageData {
   };
 }
 
-const SOLUTION_CARD_FALLBACK_IMAGES = [
-  '/images/service-digital-cx.webp',
-  '/images/service-customer-care.webp',
-  '/images/service-sales-growth.webp',
-  '/images/service-strategy-tech.webp',
-];
-
 export function getDetailPageData(routeKey: string, locale: Locale = 'en'): DetailPageData | null {
   if (!routeKey.startsWith('/services/')) {
     return null;
   }
-  const page = extractedPages[routeKey];
-  if (!page) {
+
+  const slug = routeKey.replace(/^\/services\//, '').trim();
+  const editorial = getServiceEditorialBySlug(slug, locale);
+  if (!editorial) {
     return null;
   }
 
   const ui = getEffectiveUi(locale);
-  const isService = true;
   const category: 'SERVICES' | 'INDUSTRIES' = 'SERVICES';
   const categoryLabel = ui.detail.servicesCategoryLabel;
   const categoryHref: '/services' | '/industries' | '/ar/services' | '/ar/industries' =
     locale === 'ar' ? '/ar/services' : '/services';
-  const slug = routeKey.replace(/^\/services\//, '');
 
   const servicesHub = getServicesHubData(locale).services;
-
-  let indexNumber = '01';
-  const found = servicesHub.find((s) => s.slug === slug);
-  if (found) indexNumber = found.number;
-
-  const heroSec = page.sections[1];
-  const frictionSec = page.sections[2];
-  const solutionSec = page.sections[3];
-  const methodSec = page.sections[4];
-  const whySec = page.sections[5];
-  const ctaSec = page.sections[6];
-
-  const heroImageSrc = cleanImageUrl(heroSec?.images[0]?.src);
-
-  const solH3s = (solutionSec?.headings || []).filter((h) => h.tag === 'H3');
-  const solParas = solutionSec?.paragraphs || [];
-  const methodH3s = (methodSec?.headings || []).filter((h) => h.tag === 'H3');
-  const methodParas = methodSec?.paragraphs || [];
-  const whyH3s = (whySec?.headings || []).filter((h) => h.tag === 'H3');
-  const whyParas = whySec?.paragraphs || [];
-
-  const pool = servicesHub;
-  const currentIdx = pool.findIndex((item) => item.slug === slug);
+  const currentIdx = servicesHub.findIndex((item) => item.slug === slug);
   const relatedItems: DetailPageData['relatedItems'] = [];
   for (let offset = 1; offset <= 3; offset++) {
-    const candidate = pool[(Math.max(0, currentIdx) + offset) % pool.length];
+    const candidate = servicesHub[(Math.max(0, currentIdx) + offset) % servicesHub.length];
     if (candidate && candidate.slug !== slug) {
       relatedItems.push({
         number: candidate.number,
@@ -848,101 +827,7 @@ export function getDetailPageData(routeKey: string, locale: Locale = 'en'): Deta
     }
   }
 
-  const arEntry = locale === 'ar' ? AR_DETAILS[routeKey] : undefined;
-  const contactHref = prefixHref('/contact', locale);
-
-  if (arEntry) {
-    return {
-      routeKey,
-      slug,
-      category,
-      categoryLabel,
-      categoryHref,
-      indexNumber,
-      breadcrumb: arEntry.breadcrumb,
-      name: arEntry.name,
-      title: arEntry.title,
-      hero: {
-        headline: arEntry.hero.headline,
-        description: arEntry.hero.description,
-        cta: { text: arEntry.hero.ctaText, href: contactHref },
-        image: {
-          src: heroImageSrc,
-          alt: arEntry.name,
-        },
-      },
-      frictionPoint: {
-        indexLabel: ui.detail.frictionIndexLabel,
-        headline: arEntry.frictionPoint.headline,
-        description: arEntry.frictionPoint.description,
-      },
-      solutionsGrid: {
-        indexLabel: ui.detail.solutionIndexLabel,
-        headline: arEntry.solutionsGrid.headline,
-        subtitle: arEntry.solutionsGrid.subtitle,
-        items: arEntry.solutionsGrid.items.map((item, i) => ({
-          number: padIndex(i + 1),
-          title: item.title,
-          description: item.description,
-          image:
-            i === 0
-              ? heroImageSrc
-              : SOLUTION_CARD_FALLBACK_IMAGES[i % SOLUTION_CARD_FALLBACK_IMAGES.length] ||
-                heroImageSrc,
-        })),
-      },
-      methodSteps: {
-        indexLabel: ui.detail.methodIndexLabel,
-        headline: arEntry.methodSteps.headline,
-        steps: arEntry.methodSteps.steps.map((step, i) => ({
-          number: padIndex(i + 1),
-          title: step.title,
-          description: step.description,
-        })),
-      },
-      whyInsource: {
-        indexLabel: ui.detail.whyIndexLabel,
-        headline: arEntry.whyInsource.headline,
-        items: arEntry.whyInsource.items.map((item, i) => ({
-          number: padIndex(i + 1),
-          title: item.title,
-          description: item.description,
-        })),
-      },
-      ctaSection: {
-        headline: arEntry.ctaSection.headline,
-        description: arEntry.ctaSection.description,
-        button: { text: arEntry.ctaSection.buttonText, href: contactHref },
-      },
-      relatedItems,
-    };
-  }
-
-  const breadcrumb = `${category} / ${indexNumber}`;
-  const name = page.title.split('|')[0]?.trim() || slug;
-
-  const solutionSubtitle = solParas[0] || '';
-  const solutionItems = solH3s.map((h, i) => ({
-    number: padIndex(i + 1),
-    title: h.text,
-    description: solParas[i + 1] || '',
-    image:
-      i === 0
-        ? heroImageSrc
-        : SOLUTION_CARD_FALLBACK_IMAGES[i % SOLUTION_CARD_FALLBACK_IMAGES.length] || heroImageSrc,
-  }));
-
-  const methodSteps = methodH3s.map((h, i) => ({
-    number: padIndex(i + 1),
-    title: h.text,
-    description: methodParas[i] || '',
-  }));
-
-  const whyItems = whyH3s.map((h, i) => ({
-    number: padIndex(i + 1),
-    title: h.text,
-    description: whyParas[i] || '',
-  }));
+  const contactHref = prefixHref(`/contact?service=${encodeURIComponent(slug)}`, locale);
 
   return {
     routeKey,
@@ -950,53 +835,67 @@ export function getDetailPageData(routeKey: string, locale: Locale = 'en'): Deta
     category,
     categoryLabel,
     categoryHref,
-    indexNumber,
-    breadcrumb,
-    name,
-    title: page.title,
+    indexNumber: editorial.number,
+    breadcrumb: `${categoryLabel} / ${editorial.number}`,
+    name: editorial.name,
+    title: editorial.seoTitle,
     hero: {
-      headline: heroSec?.headings[0]?.text || name.toUpperCase(),
-      description: heroSec?.paragraphs[0] || '',
-      cta: heroSec?.buttons[0] || { text: 'TALK TO AN OPERATIONS EXPERT', href: '/contact' },
+      headline: editorial.heroHeadline,
+      description: editorial.heroDescription,
+      cta: { text: editorial.heroCtaText, href: contactHref },
       image: {
-        src: heroImageSrc,
-        alt: heroSec?.images[0]?.alt || `${name} operations`,
+        src: editorial.heroImage,
+        alt: editorial.heroImageAlt,
       },
     },
     frictionPoint: {
-      indexLabel: ui.detail.frictionIndexLabel,
-      headline: frictionSec?.headings[0]?.text || '',
-      description: frictionSec?.paragraphs[0] || '',
+      indexLabel: '',
+      headline: editorial.capabilitiesHeading,
+      description: editorial.heroDescription,
     },
     solutionsGrid: {
-      indexLabel: ui.detail.solutionIndexLabel,
-      headline: solutionSec?.headings[0]?.text || 'HOW INSOURCE SOLVES IT',
-      subtitle: solutionSubtitle,
-      items: solutionItems,
+      indexLabel: '',
+      headline: editorial.capabilitiesHeading,
+      subtitle: '',
+      items: editorial.capabilities.map((cap, idx) => ({
+        number: padIndex(idx + 1),
+        title: cap.title,
+        description: cap.description,
+        image: editorial.heroImage,
+      })),
     },
     methodSteps: {
-      indexLabel: ui.detail.methodIndexLabel,
-      headline: methodSec?.headings[0]?.text || 'HOW WE DO IT',
-      steps: methodSteps,
+      indexLabel: '',
+      headline: editorial.processHeading,
+      steps: editorial.processSteps.map((step) => ({
+        number: step.num,
+        title: step.title,
+        description: step.description,
+      })),
     },
     whyInsource: {
-      indexLabel: ui.detail.whyIndexLabel,
-      headline: whySec?.headings[0]?.text || 'BUILT TO PERFORM.\nREADY TO SCALE.',
-      items: whyItems,
+      indexLabel: '',
+      headline: editorial.scopeHeading,
+      items: editorial.scopeSpecs.map((spec, idx) => ({
+        number: padIndex(idx + 1),
+        title: spec.label,
+        description: spec.value,
+      })),
     },
     ctaSection: {
-      headline: ctaSec?.headings[0]?.text || 'READY TO SCALE YOUR OPERATIONS?',
-      description:
-        ctaSec?.paragraphs[0] || 'Talk to Insource about a tailored operating plan for your market.',
-      button: ctaSec?.buttons[0] || { text: 'BOOK A STRATEGY SESSION', href: '/contact' },
+      headline: editorial.closingHeadline,
+      description: editorial.closingSubtitle,
+      button: { text: editorial.closingCtaText, href: contactHref },
     },
     relatedItems,
+    editorial,
   };
 }
 
 export function getContactPageData(locale: Locale = 'en'): ContactPageData {
   const ui = getEffectiveUi(locale);
   const services = getServicesHubData(locale).services.map((s) => ({
+    slug: s.slug,
     title: s.title,
     href: s.href,
   }));
@@ -1180,9 +1079,13 @@ export function getSeoMetadata(
 
   const arSeoEntry = locale === 'ar' ? AR_SEO[normalizedRoute] : undefined;
   const arDetailEntry = locale === 'ar' ? AR_DETAILS[normalizedRoute] : undefined;
+  const serviceEditorial = normalizedRoute.startsWith('/services/')
+    ? getServiceEditorialBySlug(normalizedRoute, locale)
+    : null;
 
   let pageTitle =
     override?.title ||
+    serviceEditorial?.seoTitle ||
     arSeoEntry?.title ||
     arDetailEntry?.title ||
     scraped?.title ||
@@ -1193,6 +1096,7 @@ export function getSeoMetadata(
 
   let description =
     override?.description ||
+    serviceEditorial?.seoDescription ||
     arSeoEntry?.description ||
     arDetailEntry?.hero.description ||
     scraped?.description ||
@@ -1211,8 +1115,8 @@ export function getSeoMetadata(
         : 'About Us & Success Partners | Insource';
     description =
       locale === 'ar'
-        ? 'تعرّف على إنسورس، ما يميزنا في حلول المبيعات وتوليد الفرص B2B، وشركاء النجاح في الشرق الأوسط والسوق الأمريكي، ونهجنا في العمل.'
-        : 'Meet Insource—your B2B sales and lead generation partner across MENA and the U.S. Explore what sets us apart, our success partners, and our 5-step methodology.';
+        ? 'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من القاهرة للشركات في الشرق الأوسط والسوق الأمريكي.'
+        : 'Meet Insource, a Cairo-based B2B sales, customer care, and operations partner serving organizations across MENA and the United States.';
   }
 
   const ogImageRemote = override?.ogImage

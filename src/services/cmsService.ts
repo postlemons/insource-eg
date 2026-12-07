@@ -112,13 +112,13 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       { key: 'm3Label', label: 'Metric 4 Label', type: 'text' },
     ],
     extractBase: (ui) => ({
-      m0Value: ui.metrics.items[0]?.rawValue ?? '8+',
+      m0Value: ui.metrics.items[0]?.rawValue ?? '12',
       m0Label: ui.metrics.items[0]?.label ?? '',
-      m1Value: ui.metrics.items[1]?.rawValue ?? '200+',
+      m1Value: ui.metrics.items[1]?.rawValue ?? '2',
       m1Label: ui.metrics.items[1]?.label ?? '',
-      m2Value: ui.metrics.items[2]?.rawValue ?? '4',
+      m2Value: ui.metrics.items[2]?.rawValue ?? 'Cairo HQ',
       m2Label: ui.metrics.items[2]?.label ?? '',
-      m3Value: ui.metrics.items[3]?.rawValue ?? '100%',
+      m3Value: ui.metrics.items[3]?.rawValue ?? 'EN / AR',
       m3Label: ui.metrics.items[3]?.label ?? '',
     }),
     applyToUi: (ui, ov) => {

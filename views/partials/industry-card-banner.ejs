@@ -2,24 +2,29 @@
   const feature = (typeof cfg !== 'undefined' && cfg) ? cfg : ((typeof ind !== 'undefined' && ind && ind.feature) ? ind.feature : null);
 %>
 <% if (feature) { %>
-<!-- Edge-to-Edge Flush Illustration with Gradual Multi-Stop Cosine Fade (Theme-Adaptive) -->
-<figure class="industry-banner-frame relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade">
-  <div class="industry-banner-bg w-full h-full bg-gradient-to-b <%= feature.bgGrad %> px-3.5 sm:px-4 pt-3.5 sm:pt-4 pb-6 sm:pb-7 flex flex-col">
-    <!-- Top Row: Electric Lime Pill Node (start) + Arrow Button (end) -->
-    <div class="w-full flex items-center justify-between gap-2 shrink-0 z-10">
-      <!-- Electric Lime Pill Node -->
-      <div class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-[#95eb4b] text-[#0b120e] shadow-xs border border-black/10 min-w-0 max-w-full">
-        <span aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#3f5714] text-[#95eb4b] flex items-center justify-center text-[8px] sm:text-[9px] font-extrabold leading-none shrink-0">
+<!-- Edge-to-Edge Flush Illustration with Per-Sector Light Gradient & Neutral Charcoal Dark Glow -->
+<figure
+  class="industry-banner-frame relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade"
+  style="--sector-glow: <%= feature.darkGlow || 'rgba(149, 235, 75, 0.18)' %>; --sector-accent: <%= feature.darkAccent || '#95eb4b' %>; --sector-border: <%= feature.darkBorder || 'rgba(255, 255, 255, 0.12)' %>;"
+>
+  <div class="industry-banner-bg relative w-full h-full bg-gradient-to-b <%= feature.bgGrad %> px-3.5 sm:px-4 pt-3.5 sm:pt-4 pb-6 sm:pb-7 flex flex-col">
+    <!-- Subtle Dark-Mode Per-Sector Top Radial Glow Layer (Hidden in Light Mode) -->
+    <div class="industry-banner-dark-glow pointer-events-none absolute inset-0 opacity-0" aria-hidden="true"></div>
+
+    <!-- Top Row: Clean Sector Pill Node -->
+    <div class="w-full flex items-center justify-between gap-2 shrink-0 relative z-10">
+      <div class="industry-node-pill inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-[#95eb4b] text-[#0b120e] shadow-xs border border-black/10 min-w-0 max-w-full">
+        <span aria-hidden="true" class="industry-node-star w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#3f5714] text-[#95eb4b] flex items-center justify-center text-[8px] sm:text-[9px] font-extrabold leading-none shrink-0">
           ✦
         </span>
-        <span class="text-[10px] sm:text-[11px] font-extrabold tracking-tight text-[#0b120e] truncate">
+        <span class="industry-node-label text-[10px] sm:text-[11px] font-extrabold tracking-tight text-[#0b120e] truncate">
           <%= feature.nodeLabel %>
         </span>
       </div>
     </div>
 
-    <!-- Bespoke Micro-UI Graphic Illustration Widget Area (Isolated in LTR so telemetry diagrams stay intact) -->
-    <div dir="ltr" class="industry-widget-wrap w-full mt-2 flex-1 flex flex-col justify-center relative z-1 text-left">
+    <!-- Bespoke Micro-UI Graphic Illustration Widget Area (Isolated in LTR so workflow diagrams stay intact) -->
+    <div dir="ltr" class="industry-widget-wrap w-full mt-2 flex-1 flex flex-col justify-center relative z-10 text-left">
       <%- feature.illustrationHtml %>
     </div>
   </div>

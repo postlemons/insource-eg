@@ -39,11 +39,16 @@
     directContactLabel: 'Direct Contact',
     ctaNowText: footer.ctaButton ? footer.ctaButton.text : 'Contact Us Now'
   };
-  const ctaHref = (footer.ctaButton && footer.ctaButton.href ? footer.ctaButton.href : (lp + '/contact')) + '#insource-contact-form';
+  const baseCtaHref =
+    (typeof ctaHrefOverride === 'string' && ctaHrefOverride)
+      ? ctaHrefOverride
+      : (footer.ctaButton && footer.ctaButton.href ? footer.ctaButton.href : (lp + '/contact'));
+  const ctaHref = baseCtaHref.includes('#') ? baseCtaHref : (baseCtaHref + '#insource-contact-form');
   const ctaText = (footer.ctaButton && footer.ctaButton.text) ? footer.ctaButton.text : labels.ctaNowText;
   const normalizedPath = (typeof currentPath === 'string') ? currentPath.replace(/\/+$/, '') : '';
   const shouldHideFooterCta =
     (typeof hideFooterCta !== 'undefined' && Boolean(hideFooterCta)) ||
+    (typeof hidePreFooterCta !== 'undefined' && Boolean(hidePreFooterCta)) ||
     normalizedPath === '/contact' ||
     normalizedPath === '/ar/contact';
 %>

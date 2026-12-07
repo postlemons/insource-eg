@@ -1,0 +1,211 @@
+<%
+  const formLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const formRtl = formLocale === 'ar';
+  const formLp = typeof localePrefix === 'string' ? localePrefix : (formRtl ? '/ar' : '');
+  const prefix = (typeof idPrefix === 'string' && idPrefix) ? idPrefix : 'lead';
+  const formSourcePage = (typeof sourcePage === 'string' && sourcePage) ? sourcePage : (formLp + '/contact');
+  const formInquiryType = (typeof inquiryType === 'string' && inquiryType)
+    ? inquiryType
+    : (formRtl ? 'استفسار تواصل عام' : 'General Contact Inquiry');
+
+  const defaultFocusOptions = formRtl ? [
+    { value: 'Digital CX & Customer Care', label: 'تجربة وخدمة العملاء الرقمية' },
+    { value: 'Outbound B2B Sales & Lead Generation', label: 'المبيعات الخارجية وتوليد الفرص B2B' },
+    { value: 'Technical Support (L1–L3)', label: 'الدعم الفني (L1–L3)' },
+    { value: 'Strategy, CRM & Back-Office BPO', label: 'الاستراتيجية وربط الـ CRM والمكاتب الخلفية' },
+    { value: 'Combined Custom Operation', label: 'فريق متكامل (أكثر من خدمة)' }
+  ] : [
+    { value: 'Digital CX & Customer Care', label: 'Digital CX & Customer Care' },
+    { value: 'Outbound B2B Sales & Lead Generation', label: 'Outbound B2B Sales & Lead Generation' },
+    { value: 'Technical Support (L1–L3)', label: 'Technical Support (L1–L3)' },
+    { value: 'Strategy, CRM & Back-Office BPO', label: 'Strategy, CRM & Back-Office BPO' },
+    { value: 'Combined Custom Operation', label: 'Combined Multi-Team Operation' }
+  ];
+
+  const resolvedFocusOptions = (typeof focusOptions !== 'undefined' && Array.isArray(focusOptions) && focusOptions.length > 0)
+    ? focusOptions
+    : defaultFocusOptions;
+
+  const resolvedFocusLabel = (typeof focusLabel === 'string' && focusLabel)
+    ? focusLabel
+    : (formRtl ? 'الخدمة أو مجال التركيز *' : 'Service or Focus Area *');
+  const resolvedMessageLabel = (typeof messageLabel === 'string' && messageLabel)
+    ? messageLabel
+    : ui.contact.fields.messageLabel;
+  const resolvedMessagePlaceholder = (typeof messagePlaceholder === 'string' && messagePlaceholder)
+    ? messagePlaceholder
+    : ui.contact.fields.messagePlaceholder;
+  const resolvedMessageRows = (typeof messageRows === 'number' && messageRows > 0) ? messageRows : 4;
+  const resolvedSubmitLabel = (typeof submitLabel === 'string' && submitLabel)
+    ? submitLabel
+    : ui.contact.submitText;
+  const resolvedSubmittingLabel = (typeof submittingLabel === 'string' && submittingLabel)
+    ? submittingLabel
+    : ui.contact.submittingText;
+  const isSubmitted = Boolean(typeof submitted !== 'undefined' && submitted);
+  const subData = (typeof submissionData !== 'undefined' && submissionData) ? submissionData : null;
+  const errMsg = (typeof errorMessage !== 'undefined' && errorMessage) ? errorMessage : '';
+%>
+
+<!-- Confirmation State (Unified E2E Contract: #contact-confirmation, #confirm-ref, #confirm-name, #confirm-body) -->
+<div
+  id="contact-confirmation"
+  role="status"
+  aria-live="polite"
+  class="<%= isSubmitted ? '' : 'hidden' %> p-5 rounded-2xl border border-[#233927]/30 dark:border-[#95eb4b]/60 bg-[#f2faec] dark:bg-[#19241c] mb-6"
+>
+  <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-base-content/10">
+    <span class="px-2.5 py-0.5 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[11px] font-bold uppercase tracking-wider">
+      <%= ui.contact.confirmBadge %>
+    </span>
+    <span id="confirm-ref" dir="ltr" class="font-mono text-xs font-bold text-[#233927] dark:text-[#95eb4b] tabular-nums">
+      <%= (subData && subData.referenceId) ? subData.referenceId : 'INS-LIVE' %>
+    </span>
+  </div>
+  <p class="text-sm text-base-content/90 leading-relaxed">
+    <%= ui.contact.confirmGreeting %><span id="confirm-name"><%= (subData && subData.fullName) ? ((formRtl ? '، ' : ', ') + subData.fullName) : '' %></span>. <span id="confirm-body"><%= ui.contact.confirmBody %></span>
+  </p>
+</div>
+
+<!-- Error Alert (Unified E2E Contract: #contact-error) -->
+<div
+  id="contact-error"
+  role="alert"
+  aria-live="polite"
+  class="<%= errMsg ? '' : 'hidden' %> p-4 rounded-xl border border-error/40 bg-error/10 text-error text-sm font-medium mb-6"
+><%= errMsg %></div>
+
+<!-- Unified Lead Capture Form (Shared by /contact & /pricing -> POST /contact -> leadService.ts) -->
+<form
+  id="insource-contact-form"
+  action="<%= formLp %>/contact"
+  method="POST"
+  data-locale="<%= formLocale %>"
+  data-source-page="<%= formSourcePage %>"
+  data-submitting-text="<%= resolvedSubmittingLabel %>"
+  data-error-text="<%= ui.contact.errorText %>"
+  data-validation-error-text="<%= ui.contact.validationErrorText %>"
+  data-confirm-separator="<%= formRtl ? '، ' : ', ' %>"
+  data-confirm-body="<%= ui.contact.confirmBody %>"
+  class="space-y-4 sm:space-y-5"
+>
+  <input type="hidden" name="locale" value="<%= formLocale %>" />
+  <input type="hidden" name="sourcePage" value="<%= formSourcePage %>" />
+  <input type="hidden" name="inquiryType" value="<%= formInquiryType %>" />
+  <input type="hidden" name="monthlyVolume" value="<%= formInquiryType %>" />
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <label for="<%= prefix %>-fullName" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+        <%= ui.contact.fields.fullNameLabel %>
+      </label>
+      <input
+        id="<%= prefix %>-fullName"
+        type="text"
+        name="fullName"
+        required
+        autocomplete="name"
+        placeholder="<%= ui.contact.fields.fullNamePlaceholder %>"
+        class="input w-full rounded-xl bg-base-100/80 dark:bg-[#0f1115] text-base-content border-base-content/15 dark:border-white/12 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+      />
+    </div>
+
+    <div>
+      <label for="<%= prefix %>-email" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+        <%= ui.contact.fields.emailLabel %>
+      </label>
+      <input
+        id="<%= prefix %>-email"
+        type="email"
+        name="email"
+        required
+        inputmode="email"
+        autocomplete="email"
+        spellcheck="false"
+        dir="ltr"
+        placeholder="<%= ui.contact.fields.emailPlaceholder %>"
+        class="input w-full rounded-xl bg-base-100/80 dark:bg-[#0f1115] text-base-content border-base-content/15 dark:border-white/12 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+      />
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <label for="<%= prefix %>-company" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+        <%= ui.contact.fields.companyLabel %>
+      </label>
+      <input
+        id="<%= prefix %>-company"
+        type="text"
+        name="company"
+        required
+        autocomplete="organization"
+        placeholder="<%= ui.contact.fields.companyPlaceholder %>"
+        class="input w-full rounded-xl bg-base-100/80 dark:bg-[#0f1115] text-base-content border-base-content/15 dark:border-white/12 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+      />
+    </div>
+
+    <div>
+      <label for="<%= prefix %>-phone" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+        <%= ui.contact.fields.phoneLabel %>
+      </label>
+      <input
+        id="<%= prefix %>-phone"
+        type="tel"
+        name="phone"
+        required
+        inputmode="tel"
+        autocomplete="tel"
+        dir="ltr"
+        placeholder="<%= ui.contact.fields.phonePlaceholder %>"
+        class="input w-full rounded-xl bg-base-100/80 dark:bg-[#0f1115] text-base-content border-base-content/15 dark:border-white/12 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+      />
+    </div>
+  </div>
+
+  <div>
+    <label for="<%= prefix %>-focusArea" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+      <%= resolvedFocusLabel %>
+    </label>
+    <select
+      id="<%= prefix %>-focusArea"
+      name="focusArea"
+      required
+      class="select w-full rounded-xl bg-base-100/80 dark:bg-[#0f1115] text-base-content border-base-content/15 dark:border-white/12 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+    >
+      <%
+        const preselectedFocus = (typeof selectedFocusValue === 'string' && selectedFocusValue) ? selectedFocusValue : '';
+        resolvedFocusOptions.forEach(function(opt) {
+          const isSelected = Boolean(preselectedFocus && (opt.value === preselectedFocus || opt.slug === preselectedFocus));
+      %>
+        <option value="<%= opt.value %>" <%= isSelected ? 'selected' : '' %>><%= opt.label %></option>
+      <% }); %>
+    </select>
+  </div>
+
+  <div>
+    <label for="<%= prefix %>-message" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+      <%= resolvedMessageLabel %>
+    </label>
+    <textarea
+      id="<%= prefix %>-message"
+      name="message"
+      rows="<%= resolvedMessageRows %>"
+      placeholder="<%= resolvedMessagePlaceholder %>"
+      class="textarea w-full rounded-xl bg-base-100/80 dark:bg-[#0f1115] text-base-content border-base-content/15 dark:border-white/12 focus:border-[#233927] dark:focus:border-[#95eb4b] leading-relaxed"
+    ></textarea>
+  </div>
+
+  <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <button
+      type="submit"
+      class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:hover:bg-white dark:hover:text-[#0b120e] hover:-translate-y-0.5 font-extrabold text-sm whitespace-nowrap shrink-0 transition-[transform,background-color,color] duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+    >
+      <span class="submit-text"><%= resolvedSubmitLabel %></span>
+      <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+    </button>
+    <p class="text-xs text-base-content/55">
+      <%= ui.contact.ndaNote %>
+    </p>
+  </div>
+</form>

@@ -1,8 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 import { trackPublicPageview } from '../services/analyticsService';
-import { safeJsonForHtmlScript } from '../services/blogService';
+import {
+  listPublishedPosts,
+  localizeBlogPost,
+  safeJsonForHtmlScript,
+} from '../services/blogService';
 import { getAnalyticsConfig } from '../services/settingsService';
-import type { AnalyticsConfig, Locale, TextDir } from '../types/cms';
+import type { AnalyticsConfig, Locale, LocalizedBlogPostView, TextDir } from '../types/cms';
 import {
   getFooterData,
   getFooterLinks,
@@ -166,9 +170,21 @@ export function localeAndLocalsMiddleware(
   const navLinks = getNavigationLinks(locale);
   const footerLinks = getFooterLinks(locale);
   const footerData = getFooterData(locale);
-  const analyticsConfig: AnalyticsConfig = req.path.startsWith('/admin')
+  const isAdminPath = req.path.startsWith('/admin');
+  const analyticsConfig: AnalyticsConfig = isAdminPath
     ? { umamiWebsiteId: '', umamiScriptUrl: '', ga4MeasurementId: '' }
     : getAnalyticsConfig();
+
+  let navLatestPosts: LocalizedBlogPostView[] = [];
+  if (!isAdminPath && req.method === 'GET') {
+    try {
+      navLatestPosts = listPublishedPosts({ locale, limit: 3 }).map((post) =>
+        localizeBlogPost(post, locale)
+      );
+    } catch {
+      navLatestPosts = [];
+    }
+  }
 
   res.locals.locale = locale;
   res.locals.dir = dir;
@@ -182,6 +198,7 @@ export function localeAndLocalsMiddleware(
   res.locals.seo = seo;
   res.locals.ui = ui;
   res.locals.navLinks = navLinks;
+  res.locals.navLatestPosts = navLatestPosts;
   res.locals.footerLinks = footerLinks;
   res.locals.footerData = footerData;
   res.locals.analyticsConfig = analyticsConfig;

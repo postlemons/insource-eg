@@ -136,7 +136,7 @@ export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
     if (quoteLines.length > 0) {
       const joined = quoteLines.map((l) => formatInlineMarkdown(l)).join('<br>');
       blocks.push(
-        `<blockquote class="border-s-4 border-[#95eb4b] ps-4 italic my-6 text-base-content/80">${joined}</blockquote>`
+        `<blockquote>${joined}</blockquote>`
       );
       quoteLines = [];
     }
@@ -158,7 +158,7 @@ export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
       flushQuote();
       const content = formatInlineMarkdown(trimmed.slice(4).trim());
       blocks.push(
-        `<h3 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight mt-8 mb-3 text-base-content">${content}</h3>`
+        `<h3 class="font-display text-xl sm:text-2xl font-medium tracking-[-0.02em] mt-9 mb-3 text-base-content">${content}</h3>`
       );
       continue;
     }
@@ -170,7 +170,7 @@ export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
       headingSeq += 1;
       const content = formatInlineMarkdown(trimmed.slice(3).trim());
       blocks.push(
-        `<h2 id="section-${headingSeq}" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-10 mb-4 text-base-content">${content}</h2>`
+        `<h2 id="section-${headingSeq}" class="font-display text-2xl sm:text-[1.85rem] font-medium tracking-[-0.025em] mt-12 mb-4 text-base-content">${content}</h2>`
       );
       continue;
     }
@@ -181,7 +181,7 @@ export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
       flushQuote();
       const content = formatInlineMarkdown(trimmed.slice(2).trim());
       blocks.push(
-        `<h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-10 mb-4 text-base-content">${content}</h2>`
+        `<h2 class="font-display text-2xl sm:text-[1.85rem] font-medium tracking-[-0.025em] mt-12 mb-4 text-base-content">${content}</h2>`
       );
       continue;
     }
@@ -265,7 +265,7 @@ export function localizeBlogPost(post: BlogPost, locale: Locale): LocalizedBlogP
   const title = locale === 'ar' ? post.titleAr || post.titleEn : post.titleEn;
   const excerpt = locale === 'ar' ? post.excerptAr || post.excerptEn : post.excerptEn;
   const category = locale === 'ar' ? post.categoryAr || post.categoryEn : post.categoryEn;
-  const featuredImage = post.featuredImage || '/images/brand-hero.webp';
+  const featuredImage = post.featuredImage || '/images/editorial/blog-pod-launch.webp';
   const featuredImageAlt =
     locale === 'ar'
       ? post.featuredImageAltAr || post.featuredImageAltEn || title
@@ -401,7 +401,7 @@ export function getPostById(id: string): BlogPost | null {
 function validateImagePath(raw: string | undefined): string {
   const trimmed = (raw ?? '').trim();
   if (!trimmed) {
-    return '/images/brand-hero.webp';
+    return '/images/editorial/blog-pod-launch.webp';
   }
   if (trimmed.startsWith('/images/') || trimmed.startsWith('/uploads/')) {
     if (

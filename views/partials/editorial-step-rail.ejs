@@ -1,0 +1,82 @@
+<%
+  const railSectionId = typeof sectionId === 'string' && sectionId ? sectionId : 'editorial-rail';
+  const railHeadingId = typeof headingId === 'string' && headingId ? headingId : (railSectionId + '-heading');
+  const railAria = typeof ariaLabel === 'string' && ariaLabel ? ariaLabel : 'Process steps';
+  const railSteps = Array.isArray(steps) ? steps : [];
+%>
+<section
+  id="<%= railSectionId %>"
+  aria-labelledby="<%= railHeadingId %>"
+  class="editorial-rail-stage step-accordion-scroll-stage relative bg-base-100 border-t border-base-content/10 lg:min-h-[168vh]"
+>
+  <div class="editorial-rail-sticky step-accordion-sticky lg:sticky lg:top-20 pt-16 sm:pt-20 lg:pt-24 pb-10 lg:pb-14">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-8 mb-10 lg:mb-12">
+      <h2
+        id="<%= railHeadingId %>"
+        class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content max-w-2xl"
+      >
+        <%- heading %>
+      </h2>
+    </div>
+
+    <!-- Full-Width Open-Canvas Borderless 1-2-3 Vertical Hairline Rail -->
+    <div
+      data-step-accordion
+      role="region"
+      aria-label="<%= railAria %>"
+      class="editorial-rail-track"
+    >
+      <% railSteps.forEach(function(step, idx) { %>
+        <article
+          data-accordion-panel="<%= idx %>"
+          data-active="<%= idx === 0 ? 'true' : 'false' %>"
+          class="editorial-rail-panel editorial-rail-tone-<%= idx + 1 %>"
+        >
+          <button
+            type="button"
+            data-accordion-trigger
+            aria-expanded="<%= idx === 0 ? 'true' : 'false' %>"
+            aria-label="<%= step.num %> — <%= step.title %>"
+            class="editorial-rail-hit"
+          ></button>
+
+          <div class="editorial-rail-inner <%= step.image ? 'editorial-rail-has-media' : '' %>">
+            <span dir="ltr" aria-hidden="true" class="editorial-rail-num tabular-nums">
+              <%= step.num %>
+            </span>
+
+            <div class="editorial-rail-copy">
+              <% if (step.iconPath) { %>
+                <span aria-hidden="true" class="editorial-rail-icon inline-flex items-center justify-center w-9 h-9 rounded-full border border-base-content/12 dark:border-white/14 text-base-content/75 mb-4">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="<%= step.iconPath %>" />
+                  </svg>
+                </span>
+              <% } %>
+              <h3 class="font-display text-xl sm:text-2xl lg:text-[1.6rem] font-medium tracking-[-0.02em] leading-[1.22] text-base-content">
+                <%= step.title %>
+              </h3>
+              <p class="mt-3 text-sm sm:text-[15px] text-base-content/68 leading-relaxed max-w-md">
+                <%= step.description %>
+              </p>
+            </div>
+
+            <% if (step.image) { %>
+              <figure class="editorial-rail-media">
+                <img
+                  src="<%= step.image %>"
+                  alt="<%= step.imageAlt || step.title %>"
+                  width="640"
+                  height="480"
+                  loading="lazy"
+                  decoding="async"
+                  class="w-full h-full object-cover object-center"
+                />
+              </figure>
+            <% } %>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  </div>
+</section>

@@ -2,75 +2,99 @@
 <%- include('../partials/navbar') %>
 
 <%
-  const lp = typeof localePrefix === 'string' ? localePrefix : '';
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const rtlActive = currentLocale === 'ar';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
 %>
 
-<main id="main-content" class="flex-grow">
-  <%- include('../partials/page-hero', {
-    heroHeadline: data.hero.headline,
-    heroDescription: data.hero.description,
-    heroImageSrc: data.hero.image.src,
-    heroImageAlt: data.hero.image.alt,
-    primaryCtaText: ui.services.hubPrimaryCta,
-    primaryCtaHref: lp + '/contact',
-    secondaryCtaText: ui.services.hubSecondaryCta,
-    secondaryCtaHref: '#services-catalog',
-    heroStats: ui.services.hubHeroStats
-  }) %>
-
-  <section id="services-catalog" class="py-20 lg:py-28 px-4 sm:px-6 scroll-mt-24">
-    <div class="max-w-6xl mx-auto">
-      <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-        <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-base-content text-balance">
-          <%= data.introHeading %>
-        </h2>
+<main id="main-content" class="flex-grow bg-base-100">
+  <!-- 01 // OPEN EDITORIAL HERO -->
+  <section class="pt-16 sm:pt-24 lg:pt-28 pb-14 lg:pb-20 bg-base-100">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+      <div class="lg:col-span-7">
+        <h1 class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.7rem] font-medium tracking-[-0.03em] leading-[1.06] text-base-content text-balance">
+          <%= data.hero.headline %>
+        </h1>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-        <% data.services.forEach(function(service) { %>
+      <div class="lg:col-span-5">
+        <p class="hero-desc text-base sm:text-[17px] text-base-content/68 leading-relaxed max-w-lg">
+          <%= data.hero.description %>
+        </p>
+        <div class="hero-ctas mt-7 flex flex-wrap items-center gap-4">
           <a
-            href="<%= service.href %>"
-            class="group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#233927] dark:focus-visible:ring-[#95eb4b]"
+            href="<%= lp %>/contact"
+            class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#16261c] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
           >
-            <div>
-              <figure class="relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade">
-                <img
-                  src="<%= service.image %>"
-                  alt="<%= service.imageAlt %>"
-                  width="800"
-                  height="500"
-                  loading="lazy"
-                  decoding="async"
-                  class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-              </figure>
-
-              <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
-                <h3 class="font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
-                  <%= service.title %>
-                </h3>
-                <p class="mt-2.5 text-xs sm:text-sm text-base-content/75 leading-relaxed">
-                  <%= service.description %>
-                </p>
-              </div>
-            </div>
-
-            <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
-              <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/85 group-hover:bg-[#95eb4b] text-base-content group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-colors duration-200">
-                <span><%= service.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
-                <span class="card-arrow inline-block transition-transform duration-200">
-                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-                </span>
-              </span>
-              <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
-                <%= service.number %>
-              </span>
-            </div>
+            <span><%= rtlActive ? 'تحدث مع فريق التشغيل' : 'Talk to our operations team' %></span>
+            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
           </a>
-        <% }); %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Softly Framed Editorial Visual -->
+    <div class="hero-panel mt-12 sm:mt-16 max-w-[1380px] mx-auto px-4 sm:px-8">
+      <div class="relative overflow-hidden rounded-[24px] sm:rounded-[32px] h-[250px] sm:h-[340px] lg:h-[420px] bg-[#101612]">
+        <img
+          src="<%= data.hero.image.src %>"
+          alt="<%= data.hero.image.alt %>"
+          width="1600"
+          height="900"
+          fetchpriority="high"
+          decoding="async"
+          data-parallax="12"
+          class="w-full h-full object-cover object-center scale-[1.03]"
+        />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0b120e]/35 via-transparent to-transparent pointer-events-none"></div>
       </div>
     </div>
   </section>
+
+  <!-- 02 // OPEN HAIRLINE INDEX OF ALL 9 SERVICES (ZERO BENTO CARDS OR SHADOW BOXES) -->
+  <section id="services-catalog" class="py-16 sm:py-20 lg:py-28 bg-base-100 border-t border-base-content/10 scroll-mt-24">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 lg:mb-14">
+        <h2 class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-medium tracking-[-0.03em] leading-[1.1] text-base-content">
+          <%= data.introHeading %>
+        </h2>
+        <span class="text-sm text-base-content/55">
+          <%= rtlActive ? 'اختر خدمة لاستعراض نطاق العمل والمنهجية' : 'Select any practice to inspect scope and workflow' %>
+        </span>
+      </div>
+
+      <ol class="reveal-stagger border-t border-base-content/10">
+        <% data.services.forEach(function(service) { %>
+          <li class="border-b border-base-content/10">
+            <a
+              href="<%= service.href %>"
+              class="group py-7 sm:py-8 grid grid-cols-12 gap-4 sm:gap-6 items-baseline transition-colors duration-200 hover:bg-base-content/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#95eb4b]"
+            >
+              <span dir="ltr" class="col-span-2 sm:col-span-1 font-mono text-xs font-medium text-base-content/40 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
+                <%= service.number %>
+              </span>
+
+              <h3 class="col-span-10 sm:col-span-4 font-display text-xl sm:text-2xl font-medium tracking-[-0.02em] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
+                <%= service.title %>
+              </h3>
+
+              <p class="col-span-10 col-start-3 sm:col-span-6 sm:col-start-auto text-sm sm:text-[15px] text-base-content/65 leading-relaxed">
+                <%= service.description %>
+              </p>
+
+              <span
+                aria-hidden="true"
+                class="hidden sm:flex sm:col-span-1 justify-end text-base-content/40 group-hover:text-base-content transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+              >
+                <span class="inline-block rtl:-scale-x-100">→</span>
+              </span>
+            </a>
+          </li>
+        <% }); %>
+      </ol>
+    </div>
+  </section>
+
 </main>
 
 <%- include('../partials/footer') %>

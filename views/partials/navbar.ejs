@@ -1,6 +1,7 @@
 <%
   const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
-  const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
+  const rtlActive = currentLocale === 'ar';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
   const homeHref = lp || '/';
   const rawActivePath = typeof currentPath !== 'undefined' ? currentPath : '/';
   const normalizedActivePath = rawActivePath.replace(/^\/ar(?=\/|$)/, '') || '/';
@@ -19,30 +20,45 @@
     ],
     megaNavItems: [
       { key: 'services', text: 'Services', href: lp + '/services', megaId: 'services' },
-      { key: 'pricing', text: 'Pricing', href: lp + '/pricing', megaId: 'pricing' },
-      { key: 'company', text: 'About Us', href: lp + '/about', megaId: 'implementation' }
+      { key: 'pricing', text: 'Pricing', href: lp + '/pricing', megaId: '' },
+      { key: 'company', text: 'About Us', href: lp + '/about', megaId: '' }
     ],
     blogLink: { text: 'Blog', href: lp + '/blog' },
     contactCta: 'Contact Us',
     themeSwitchTitle: 'Switch Theme (Light Editorial / Dark Forest)',
     themeSwitchAria: 'Toggle color theme',
-    langToggleLabel: currentLocale === 'ar' ? 'EN' : 'AR',
-    langToggleAria: currentLocale === 'ar' ? 'Switch language to English' : 'Switch language to Arabic',
+    langToggleLabel: rtlActive ? 'EN' : 'AR',
+    langToggleAria: rtlActive ? 'Switch language to English' : 'Switch language to Arabic',
     mobileMenuOpenAria: 'Open navigation drawer',
     mobileMenuCloseAria: 'Close navigation drawer',
     mobileSectionLabel: 'NAVIGATION',
     mobileCtaEyebrow: 'READY TO SCALE?',
-    mobileCtaText: 'Build your dedicated CX, sales, or technical operations pod across Egypt & the GCC.',
+    mobileCtaText: 'Build your dedicated CX, sales, or technical operations team from Cairo.',
     mobileCtaButton: 'Contact Us Now'
   };
 
   const uiMega = (typeof ui !== 'undefined' && ui && ui.megaMenu) ? ui.megaMenu : null;
+  const recentBlogPosts = (typeof navLatestPosts !== 'undefined' && Array.isArray(navLatestPosts))
+    ? navLatestPosts.slice(0, 3)
+    : [];
+
+  const navDateFormatter = new Intl.DateTimeFormat(rtlActive ? 'ar-EG' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+  function formatNavDate(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    return Number.isNaN(d.getTime()) ? '' : navDateFormatter.format(d);
+  }
+
   const links = (typeof navLinks !== 'undefined' && Array.isArray(navLinks)) ? navLinks : uiNav.links;
   const contactLink = links.find(function(l) {
     return l.key === 'contact' || (l.href && l.href.endsWith('/contact'));
   }) || { text: uiNav.contactCta, href: lp + '/contact' };
 
-  const targetLang = currentLocale === 'ar' ? 'en' : 'ar';
+  const targetLang = rtlActive ? 'en' : 'ar';
   const langSwitchHref = typeof switchLocaleUrl === 'string' && switchLocaleUrl
     ? switchLocaleUrl
     : ('/lang/' + targetLang + '?redirect=' + encodeURIComponent(normalizedActivePath));
@@ -101,25 +117,39 @@
           <span class="brand-wordmark text-base-content" dir="ltr" translate="no">insource</span>
         </a>
 
-        <!-- Desktop Nav Items (Mega-menu triggers + Blog link) -->
+        <!-- Desktop Nav Items (Dropdowns restricted strictly to Services & Blog; Pricing & About Us are direct links) -->
         <ul class="hidden lg:flex items-center gap-1 xl:gap-2" role="menubar">
           <% uiNav.megaNavItems.forEach(function(item) {
                const active = isNavActive(item.href);
+               const isServicesDropdown = item.key === 'services' || item.megaId === 'services';
           %>
             <li role="none">
-              <a
-                href="<%= item.href %>"
-                role="menuitem"
-                aria-haspopup="true"
-                aria-expanded="false"
-                data-mega-trigger="<%= item.megaId %>"
-                class="mega-nav-link relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= active ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
-              >
-                <span><%= item.text %></span>
-                <% if (active) { %>
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#233927] dark:bg-[#95eb4b]"></span>
-                <% } %>
-              </a>
+              <% if (isServicesDropdown) { %>
+                <a
+                  href="<%= item.href %>"
+                  role="menuitem"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  data-mega-trigger="services"
+                  class="mega-nav-link relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= active ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
+                >
+                  <span><%= item.text %></span>
+                  <% if (active) { %>
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#233927] dark:bg-[#95eb4b]"></span>
+                  <% } %>
+                </a>
+              <% } else { %>
+                <a
+                  href="<%= item.href %>"
+                  role="menuitem"
+                  class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= active ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
+                >
+                  <span><%= item.text %></span>
+                  <% if (active) { %>
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#233927] dark:bg-[#95eb4b]"></span>
+                  <% } %>
+                </a>
+              <% } %>
             </li>
           <% }); %>
 
@@ -128,7 +158,10 @@
             <a
               href="<%= uiNav.blogLink.href %>"
               role="menuitem"
-              class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= blogActive ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
+              aria-haspopup="true"
+              aria-expanded="false"
+              data-mega-trigger="blog"
+              class="mega-nav-link relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-semibold tracking-[-0.01em] transition-colors duration-150 <%= blogActive ? 'text-[#233927] dark:text-[#95eb4b] font-bold' : 'text-base-content hover:text-base-content/80' %>"
             >
               <span><%= uiNav.blogLink.text %></span>
               <% if (blogActive) { %>
@@ -271,11 +304,11 @@
                     aria-label="<%= uiNav.langToggleAria %>"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-base-200 hover:bg-[#95eb4b] text-xs font-extrabold text-base-content hover:text-[#0b120e] border border-base-content/12 transition-colors"
                   >
-                    <span><%= currentLocale === 'ar' ? 'English · EN' : 'العربية · AR' %></span>
+                    <span><%= rtlActive ? 'English · EN' : 'العربية · AR' %></span>
                   </a>
                 </div>
 
-                <!-- Primary Navigation Links (Includes Blog) -->
+                <!-- Primary Navigation Links -->
                 <ul class="menu p-0 w-full space-y-1.5">
                   <% links.forEach(function(item) {
                        const active = isNavActive(item.href);
@@ -316,7 +349,7 @@
         </div>
       </div>
 
-      <!-- Upward Concave Cutout Notch on Bottom Edge of Navbar (Keep left-64 because JS computes caret.style.left) -->
+      <!-- Upward Concave Cutout Notch on Bottom Edge of Navbar -->
       <svg
         id="insource-mega-caret"
         aria-hidden="true"
@@ -340,12 +373,12 @@
       </svg>
     </nav>
 
-    <% if (uiMega) { %>
     <div
       id="insource-mega-drawer"
       class="hidden lg:block absolute start-0 w-fit max-w-full top-full -mt-5 pt-7 px-2.5 pb-2.5 rounded-b-[32px] bg-base-200 border-x border-b border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.16)] z-10 opacity-0 pointer-events-none translate-y-1.5 transition-[opacity,transform] duration-200 ease-out"
     >
-      <!-- 1. SERVICES MEGA-MENU PANEL (Unified Brand Accent #95eb4b / #233927, Zero Rainbow Colors) -->
+      <!-- 1. SERVICES MEGA-MENU PANEL (Untouched Structure) -->
+      <% if (uiMega && uiMega.services) { %>
       <div data-mega-panel="services" class="mega-panel hidden">
         <div class="flex items-stretch gap-3">
           <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
@@ -379,174 +412,65 @@
           </div>
         </div>
       </div>
+      <% } %>
 
-      <!-- 2. PRICING MEGA-MENU PANEL -->
-      <div data-mega-panel="pricing" class="mega-panel hidden">
-        <div class="flex items-stretch gap-3">
-          <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
-            <div class="grid grid-cols-3 gap-6 xl:gap-8">
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
-                  <%= uiMega.pricing.tierColTitle %>
-                </div>
-                <ul class="space-y-2.5">
-                  <% uiMega.pricing.tiers.forEach(function(tier) {
-                       const tileCls = tier.featured
-                         ? 'bg-[#95eb4b] text-[#0b120e]'
-                         : (tier.dark ? 'bg-[#16261c] text-[#95eb4b]' : 'bg-base-200/90 border border-base-content/10 text-base-content');
-                  %>
-                    <li>
-                      <a href="<%= tier.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                        <span dir="ltr" class="w-11 h-11 rounded-[13px] <%= tileCls %> flex items-center justify-center shrink-0 font-mono text-xs font-extrabold tabular-nums"><%= tier.badge %></span>
-                        <div>
-                          <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= tier.title %></div>
-                          <div class="text-xs text-base-content/60"><%= tier.subtitle %></div>
-                        </div>
-                      </a>
-                    </li>
-                  <% }); %>
-                </ul>
-              </div>
-
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
-                  <%= uiMega.pricing.includedTitle %>
-                </div>
-                <ul class="space-y-3 text-sm text-base-content/85 font-medium">
-                  <% uiMega.pricing.includedItems.forEach(function(inc) { %>
-                    <li class="flex items-center gap-2.5">
-                      <span aria-hidden="true" class="w-5 h-5 rounded-full bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] flex items-center justify-center text-xs font-bold shrink-0">✓</span>
-                      <span><%= inc %></span>
-                    </li>
-                  <% }); %>
-                </ul>
-              </div>
-
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
-                  <%= uiMega.pricing.customTitle %>
-                </div>
-                <p class="text-xs text-base-content/70 leading-relaxed mb-4">
-                  <%= uiMega.pricing.customBody %>
-                </p>
-                <a
-                  href="<%= lp %>/contact"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-base-200 hover:bg-[#95eb4b] hover:text-[#0b120e] text-xs font-bold text-base-content transition-colors"
-                >
-                  <span><%= uiMega.pricing.customCta %></span>
-                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-                </a>
-              </div>
-            </div>
+      <!-- 2. BLOG RECENT DISPATCHES DROPDOWN PANEL (Dynamically Populated From blogService) -->
+      <div data-mega-panel="blog" class="mega-panel hidden">
+        <div class="w-[680px] xl:w-[760px] max-w-full rounded-[26px] bg-base-100 dark:bg-[#14161a] border border-base-content/10 dark:border-white/[0.09] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.16)] p-6 xl:p-7">
+          <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-base-content/10 dark:border-white/[0.08]">
+            <span class="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-base-content/55">
+              <%= rtlActive ? 'أحدث المقالات المنشورة' : 'RECENT PUBLISHED ARTICLES' %>
+            </span>
+            <a
+              href="<%= lp %>/blog"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4"
+            >
+              <span><%= rtlActive ? 'عرض جميع المقالات' : 'View all articles' %></span>
+              <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+            </a>
           </div>
 
-          <a
-            href="<%= uiMega.pricing.spotlight.href %>"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-colors"
-          >
-            <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
-              <img
-                src="<%= uiMega.pricing.spotlight.image %>"
-                alt="<%= uiMega.pricing.spotlight.imageAlt %>"
-                width="640"
-                height="360"
-                loading="lazy"
-                decoding="async"
-                class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/60">
-                <%= uiMega.pricing.spotlight.eyebrow %>
-              </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-[#233927] dark:group-hover/spot:text-[#95eb4b] transition-colors">
-                <%= uiMega.pricing.spotlight.title %>
-              </div>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <!-- 4. COMPANY MEGA-MENU PANEL -->
-      <div data-mega-panel="implementation" class="mega-panel hidden">
-        <div class="flex items-stretch gap-3">
-          <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
-            <div class="grid grid-cols-2 gap-6 xl:gap-8">
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
-                  <%= uiMega.company.aboutTitle %>
-                </div>
-                <ul class="space-y-3">
-                  <% uiMega.company.aboutItems.forEach(function(item) {
-                       const tileCls = item.accent
-                         ? 'bg-[#95eb4b] text-[#0b120e]'
-                         : 'bg-base-200/90 border border-base-content/10 text-[#233927] dark:text-[#95eb4b]';
-                  %>
-                    <li>
-                      <a href="<%= item.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                        <span dir="ltr" class="w-11 h-11 rounded-[13px] <%= tileCls %> flex items-center justify-center shrink-0 font-mono text-xs font-extrabold tabular-nums"><%= item.num %></span>
-                        <div>
-                          <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= item.title %></div>
-                          <div class="text-xs text-base-content/60"><%= item.subtitle %></div>
-                        </div>
-                      </a>
-                    </li>
-                  <% }); %>
-                </ul>
-              </div>
-
-              <div>
-                <div class="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
-                  <%= uiMega.company.roadmapTitle %>
-                </div>
-                <ul class="space-y-3">
-                  <% uiMega.company.roadmapItems.forEach(function(item) {
-                       const tileCls = item.dark
-                         ? 'bg-[#16261c] text-[#95eb4b]'
-                         : 'bg-base-200/90 border border-base-content/10 text-[#233927] dark:text-[#95eb4b]';
-                  %>
-                    <li>
-                      <a href="<%= item.href %>" class="group/item flex items-center gap-3.5 p-1.5 -mx-1.5 rounded-2xl hover:bg-base-200/60 transition-colors">
-                        <span dir="ltr" class="w-11 h-11 rounded-[13px] <%= tileCls %> flex items-center justify-center shrink-0 font-mono text-xs font-extrabold tabular-nums"><%= item.num %></span>
-                        <div>
-                          <div class="text-[14.5px] font-bold text-base-content group-hover/item:text-[#233927] dark:group-hover/item:text-[#95eb4b] transition-colors"><%= item.title %></div>
-                          <div class="text-xs text-base-content/60"><%= item.subtitle %></div>
-                        </div>
-                      </a>
-                    </li>
-                  <% }); %>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <a
-            href="<%= uiMega.company.spotlight.href %>"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-colors"
-          >
-            <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
-              <img
-                src="<%= uiMega.company.spotlight.image %>"
-                alt="<%= uiMega.company.spotlight.imageAlt %>"
-                width="640"
-                height="360"
-                loading="lazy"
-                decoding="async"
-                class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/60">
-                <%= uiMega.company.spotlight.eyebrow %>
-              </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-[#233927] dark:group-hover/spot:text-[#95eb4b] transition-colors">
-                <%= uiMega.company.spotlight.title %>
-              </div>
-            </div>
-          </a>
+          <% if (recentBlogPosts.length > 0) { %>
+            <ul class="divide-y divide-base-content/8 dark:divide-white/[0.07]">
+              <% recentBlogPosts.forEach(function(post) {
+                   const postIso = post.publishedAt || post.createdAt;
+              %>
+                <li>
+                  <a
+                    href="<%= post.href %>"
+                    class="group/post flex items-start justify-between gap-5 py-3.5 px-3 -mx-3 rounded-2xl hover:bg-base-200/70 dark:hover:bg-white/[0.04] transition-colors"
+                  >
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2.5 text-[11px] mb-1">
+                        <span class="font-mono font-bold uppercase tracking-wider text-[#233927] dark:text-[#95eb4b]">
+                          <%= post.category %>
+                        </span>
+                        <% if (postIso) { %>
+                          <span aria-hidden="true" class="text-base-content/30">·</span>
+                          <time datetime="<%= postIso %>" class="text-base-content/55 tabular-nums">
+                            <%= formatNavDate(postIso) %>
+                          </time>
+                        <% } %>
+                      </div>
+                      <div class="text-[14.5px] font-bold text-base-content group-hover/post:text-[#233927] dark:group-hover/post:text-[#95eb4b] leading-snug transition-colors line-clamp-2">
+                        <%= post.title %>
+                      </div>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      class="mt-2 w-7 h-7 rounded-full border border-base-content/12 dark:border-white/12 flex items-center justify-center text-xs text-base-content/55 group-hover/post:border-[#233927] dark:group-hover/post:border-[#95eb4b] group-hover/post:text-[#233927] dark:group-hover/post:text-[#95eb4b] shrink-0 transition-colors rtl:-scale-x-100"
+                    >→</span>
+                  </a>
+                </li>
+              <% }); %>
+            </ul>
+          <% } else { %>
+            <p class="py-4 text-sm text-base-content/65">
+              <%= rtlActive ? 'تصفح جميع الأدلة والمقالات التشغيلية في المدونة.' : 'Browse operational guides and field notes in our blog.' %>
+            </p>
+          <% } %>
         </div>
       </div>
     </div>
-    <% } %>
   </div>
 </header>

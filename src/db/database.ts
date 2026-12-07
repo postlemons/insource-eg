@@ -208,6 +208,98 @@ function seedDefaults(db: DatabaseSync): void {
       db.prepare(
         "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('__internal_blog_seeded', '1', ?)"
       ).run(nowIso);
+      db.prepare(
+        "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('__internal_blog_editorial_v2', '1', ?)"
+      ).run(nowIso);
+    }
+
+    const v2MarkerRow = db
+      .prepare("SELECT value FROM site_settings WHERE key = '__internal_blog_editorial_v2'")
+      .get() as DatabaseRow | undefined;
+
+    if (!v2MarkerRow) {
+      const checkSlugStmt = db.prepare('SELECT id FROM blog_posts WHERE slug = ?');
+      const updateSeedStmt = db.prepare(`
+        UPDATE blog_posts SET
+          category_en = ?, category_ar = ?,
+          title_en = ?, title_ar = ?,
+          excerpt_en = ?, excerpt_ar = ?,
+          body_en = ?, body_ar = ?,
+          featured_image = ?, featured_image_alt_en = ?, featured_image_alt_ar = ?,
+          author_name = ?, reading_time_min = ?,
+          seo_title_en = ?, seo_title_ar = ?,
+          seo_desc_en = ?, seo_desc_ar = ?,
+          published_at = ?, updated_at = ?
+        WHERE slug = ?
+      `);
+      const insertSeedStmt = db.prepare(`
+        INSERT INTO blog_posts (
+          id, slug, status, category_en, category_ar, title_en, title_ar,
+          excerpt_en, excerpt_ar, body_en, body_ar,
+          featured_image, featured_image_alt_en, featured_image_alt_ar,
+          author_name, reading_time_min,
+          seo_title_en, seo_title_ar, seo_desc_en, seo_desc_ar,
+          published_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const post of INITIAL_BLOG_POSTS) {
+        const existing = checkSlugStmt.get(post.slug) as DatabaseRow | undefined;
+        if (existing) {
+          updateSeedStmt.run(
+            post.categoryEn,
+            post.categoryAr,
+            post.titleEn,
+            post.titleAr,
+            post.excerptEn,
+            post.excerptAr,
+            post.bodyEn,
+            post.bodyAr,
+            post.featuredImage ?? '',
+            post.featuredImageAltEn ?? '',
+            post.featuredImageAltAr ?? '',
+            post.authorName ?? 'Insource Editorial',
+            post.readingTimeMin ?? 6,
+            post.seoTitleEn ?? post.titleEn,
+            post.seoTitleAr ?? post.titleAr,
+            post.seoDescEn ?? post.excerptEn,
+            post.seoDescAr ?? post.excerptAr,
+            post.publishedAt,
+            nowIso,
+            post.slug
+          );
+        } else {
+          insertSeedStmt.run(
+            crypto.randomUUID(),
+            post.slug,
+            post.status,
+            post.categoryEn,
+            post.categoryAr,
+            post.titleEn,
+            post.titleAr,
+            post.excerptEn,
+            post.excerptAr,
+            post.bodyEn,
+            post.bodyAr,
+            post.featuredImage ?? '',
+            post.featuredImageAltEn ?? '',
+            post.featuredImageAltAr ?? '',
+            post.authorName ?? 'Insource Editorial',
+            post.readingTimeMin ?? 6,
+            post.seoTitleEn ?? post.titleEn,
+            post.seoTitleAr ?? post.titleAr,
+            post.seoDescEn ?? post.excerptEn,
+            post.seoDescAr ?? post.excerptAr,
+            post.publishedAt,
+            post.publishedAt,
+            nowIso
+          );
+        }
+      }
+
+      db.prepare(
+        "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('__internal_blog_editorial_v2', '1', ?)"
+      ).run(nowIso);
     }
 
     db.exec('COMMIT');

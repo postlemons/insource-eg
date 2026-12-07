@@ -9,7 +9,6 @@ import {
   trackPublicPageview,
 } from '../services/analyticsService';
 import { listPublishedPosts } from '../services/blogService';
-import { localizeBlogPost } from '../services/blogService';
 import { createLead } from '../services/leadService';
 import { AppError } from '../types/cms';
 import type { Locale } from '../types/cms';
@@ -174,20 +173,31 @@ export function registerOgBannerRoutes(app: Express, ogDir: string): void {
   });
 }
 
+const ALLOWED_LEAD_SOURCE_PAGES = new Set([
+  '/contact',
+  '/ar/contact',
+  '/pricing',
+  '/ar/pricing',
+]);
+
+function resolveLeadSourcePage(raw: string, locale: Locale): string {
+  const trimmed = raw.trim();
+  if (ALLOWED_LEAD_SOURCE_PAGES.has(trimmed)) {
+    return trimmed;
+  }
+  return buildLocalizedPath('/contact', locale);
+}
+
 export function createPublicRouter(locale: Locale): Router {
   const router = express.Router();
 
   router.get('/', (req: Request, res: Response): void => {
     const data = getHomePageData(locale);
-    const latestPosts = listPublishedPosts({ locale, limit: 3 }).map((p) =>
-      localizeBlogPost(p, locale)
-    );
     trackPublicPageview(req, locale, buildLocalizedPath('/', locale));
     res.render('pages/home', {
       title: data.title,
       currentPath: '/',
       data,
-      latestPosts,
     });
   });
 
@@ -246,11 +256,14 @@ export function createPublicRouter(locale: Locale): Router {
 
   router.get('/contact', (req: Request, res: Response): void => {
     const data = getContactPageData(locale);
+    const rawService = typeof req.query.service === 'string' ? req.query.service.trim() : '';
+    const selectedServiceSlug = /^[a-z0-9-]+$/i.test(rawService) ? rawService.toLowerCase() : '';
     trackPublicPageview(req, locale, buildLocalizedPath('/contact', locale));
     res.render('pages/contact', {
       title: data.title,
       currentPath: '/contact',
       data,
+      selectedServiceSlug,
       submitted: false,
       submissionData: null,
       errorMessage: null,
@@ -271,6 +284,20 @@ export function createPublicRouter(locale: Locale): Router {
     const readStr = (key: string): string =>
       typeof body[key] === 'string' ? (body[key] as string) : '';
 
+    const sourcePage = resolveLeadSourcePage(readStr('sourcePage'), effectiveLocale);
+    const rawInquiryType = readStr('inquiryType').trim();
+    const rawMonthlyVolume = readStr('monthlyVolume').trim();
+    const normalizedContext =
+      rawInquiryType ||
+      rawMonthlyVolume ||
+      (sourcePage.endsWith('/pricing')
+        ? effectiveLocale === 'ar'
+          ? 'طلب تسعير مخصص'
+          : 'Custom Pricing Inquiry'
+        : effectiveLocale === 'ar'
+          ? 'استفسار تواصل عام'
+          : 'General Contact Inquiry');
+
     try {
       const lead = await createLead(
         {
@@ -279,10 +306,10 @@ export function createPublicRouter(locale: Locale): Router {
           company: readStr('company'),
           phone: readStr('phone'),
           focusArea: readStr('focusArea'),
-          monthlyVolume: readStr('monthlyVolume'),
+          monthlyVolume: normalizedContext,
           message: readStr('message'),
           locale: effectiveLocale,
-          sourcePage: buildLocalizedPath('/contact', effectiveLocale),
+          sourcePage,
         },
         {
           referrerHost: extractReferrerHost(req.get('referer')),
@@ -299,6 +326,7 @@ export function createPublicRouter(locale: Locale): Router {
         phone: lead.phone,
         focusArea: lead.focusArea,
         monthlyVolume: lead.monthlyVolume,
+        sourcePage: lead.sourcePage,
         message: lead.message,
         locale: lead.locale,
         webhookStatus: lead.webhookStatus,
@@ -309,8 +337,8 @@ export function createPublicRouter(locale: Locale): Router {
           ok: true,
           message:
             effectiveLocale === 'ar'
-              ? 'تم استلام طلبك التشغيلي. سيتواصل معك مهندس عمليات من إنسورس خلال 4 ساعات عمل.'
-              : 'Operational briefing received. An Insource architect will respond within 4 business hours.',
+              ? 'تم استلام طلبك بنجاح. سيتواصل معك قائد العمليات في إنسورس خلال يوم عمل واحد.'
+              : 'Inquiry received. An Insource operations lead will respond within 1 business day.',
           submission,
         });
         return;

@@ -7,39 +7,41 @@
   const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
 
   const sellingPoints = rtlActive ? [
-    'خدمة عملاء ثنائية اللغة على مدار الساعة عبر الهاتف والدردشة وواتساب والبريد',
-    'اجتماعات B2B مؤهلة بمعيار BANT مع ضمان استبدال مجاني بنسبة 100%',
+    'خدمة عملاء ثنائية اللغة عبر الهاتف والدردشة وواتساب والبريد وفق ساعات التغطية المطلوبة',
+    'اجتماعات B2B مؤهلة بمعيار BANT وفق شروط العميل المثالي المتفق عليها',
     'ربط مباشر مع أنظمة الـ CRM ومراكز الدعم ولوحات التقارير لديك',
-    'فرق مخصصة في مصر والخليج مع تقييم جودة حي وتقارير أسبوعية',
+    'فرق مخصصة من مقرنا بالقاهرة مع مراجعات جودة وتقارير أسبوعية منتظمة',
     'مرونة في تعديل عدد المقاعد وساعات التغطية دون التزام طويل الأجل'
   ] : [
-    '24/7 bilingual customer care across voice, chat, email, and WhatsApp',
-    'BANT-qualified B2B outbound meetings with a 100% replacement guarantee',
+    'Bilingual EN / AR customer care across voice, chat, email, and WhatsApp scoped to your hours',
+    'BANT-qualified B2B outbound meetings vetted against your agreed ICP criteria',
     'Direct integration with your CRM, helpdesk, and reporting tools',
-    'Dedicated pods across Egypt and the GCC with live QA scorecards',
-    'Flexible seat counts and shift hours with no long-term lock-in'
+    'Dedicated teams operating from Cairo with structured QA and weekly reporting',
+    'Flexible seat counts and shift hours without rigid multi-year lock-in'
   ];
 
-  const focusOptions = rtlActive ? [
+  const pricingFocusOptions = rtlActive ? [
     { value: 'Digital CX & Customer Care', label: 'تجربة وخدمة العملاء الرقمية' },
-    { value: 'Outbound B2B & Lead Gen', label: 'المبيعات الخارجية وتوليد الفرص B2B' },
-    { value: 'Strategy, Tech & BPO', label: 'الاستراتيجية والتقنية والمكاتب الخلفية' },
+    { value: 'Outbound B2B Sales & Lead Generation', label: 'المبيعات الخارجية وتوليد الفرص B2B' },
+    { value: 'Technical Support (L1–L3)', label: 'الدعم الفني (L1–L3)' },
+    { value: 'Strategy, CRM & Back-Office BPO', label: 'الاستراتيجية وربط الـ CRM والمكاتب الخلفية' },
     { value: 'Combined Custom Operation', label: 'فريق متكامل (أكثر من خدمة)' }
   ] : [
     { value: 'Digital CX & Customer Care', label: 'Digital CX & Customer Care' },
-    { value: 'Outbound B2B & Lead Gen', label: 'Outbound B2B & Lead Gen' },
-    { value: 'Strategy, Tech & BPO', label: 'Strategy, Tech & BPO' },
+    { value: 'Outbound B2B Sales & Lead Generation', label: 'Outbound B2B Sales & Lead Generation' },
+    { value: 'Technical Support (L1–L3)', label: 'Technical Support (L1–L3)' },
+    { value: 'Strategy, CRM & Back-Office BPO', label: 'Strategy, CRM & Back-Office BPO' },
     { value: 'Combined Custom Operation', label: 'Combined Multi-Team Operation' }
   ];
 
   const faqs = rtlActive ? [
     {
       q: 'كيف يتم احتساب التكلفة في الخطة المخصصة؟',
-      a: 'نحدد التسعير بناءً على عدد المقاعد الفعلية، واللغات المطلوبة، وساعات التغطية (دوام عمل أو 24/7)، ومستوى التكامل التقني. تدفع فقط مقابل الفريق الذي تحتاجه دون تكاليف توظيف أو بنية تحتية خفية.'
+      a: 'نحدد التسعير بناءً على عدد المقاعد الفعلية، واللغات المطلوبة، وساعات التغطية (ساعات العمل القياسية أو الورديات الممتدة حسب منطقتك الزمنية)، ومستوى التكامل التقني. تدفع فقط مقابل الفريق الذي تحتاجه.'
     },
     {
       q: 'كم تستغرق جلسة تحديد النطاق ومن يفضّل حضوره؟',
-      a: 'تستغرق المكالمة نحو 25 دقيقة مع مدير العمليات لدينا لمراجعة قنواتك وأهدافك. يُفضَّل حضور المؤسس أو مدير العمليات أو مدير المبيعات لاتخاذ قرارات سريعة حول مؤشرات الأداء.'
+      a: 'تستغرق المكالمة نحو 25 دقيقة مع قائد العمليات لدينا لمراجعة قنواتك وأهدافك. يُفضَّل حضور المؤسس أو مدير العمليات أو مدير المبيعات لاتخاذ قرارات واضحة حول مؤشرات الأداء.'
     },
     {
       q: 'هل يوجد التزام تعاقدي طويل الأجل؟',
@@ -47,24 +49,24 @@
     },
     {
       q: 'هل يمكن دمج خدمة العملاء مع المبيعات الخارجية في خطة واحدة؟',
-      a: 'نعم. يبدأ العديد من عملائنا بفريق دعم أو مبيعات ثم يضيفون أدواراً مساندة تحت مدير حساب واحد وميثاق جودة موحّد.'
+      a: 'نعم. يبدأ العديد من عملائنا بفريق دعم أو مبيعات ثم يضيفون أدواراً مساندة تحت إدارة حساب موحدة وتقارير جودة مشتركة.'
     },
     {
-      q: 'ما المدة اللازمة لإطلاق الفريق بعد الاتفاق؟',
-      a: 'يستغرق الإطلاق الفعلي 14 يوماً في المتوسط، ويشمل تخصيص الفريق، وربط أنظمة الـ CRM ومراكز الاتصال، وضبط معايير مراقبة الجودة قبل التشغيل الكامل.'
+      q: 'كيف يتم تجهيز الفريق قبل الإطلاق؟',
+      a: 'يتم تحديد الجدول الزمني خلال جلسة تحديد النطاق حسب تعقيد الأدوات واللغات، ويشمل تخصيص الفريق، وربط أنظمة الـ CRM ومراكز الدعم، ومراجعة نصوص العمل ومعايير الجودة قبل البدء الفعلي.'
     },
     {
       q: 'ماذا لو أردت معرفة نطاق تقريبي للتكلفة قبل الالتزام؟',
-      a: 'أرسل لنا القنوات المطلوبة وعدد المقاعد التقريبي عبر النموذج أعلاه، وسنشاركك نطاقاً شفافاً وتصوراً أولياً دون أي ضغط للتعاقد.'
+      a: 'أرسل لنا القنوات المطلوبة وعدد المقاعد التقريبي عبر النموذج أعلاه، وسنشاركك نطاقاً شفافاً وتصوراً أولياً عبر البريد دون أي ضغط للتعاقد.'
     }
   ] : [
     {
       q: 'How is custom pricing calculated?',
-      a: 'Pricing is based on active seat count, shift coverage (business hours or 24/7), languages, and channel volume. You pay for the exact operation you need without local recruitment, payroll, or infrastructure overhead.'
+      a: 'Pricing is based on active seat count, shift coverage (business hours or extended shifts aligned to your time zones), languages, and channel scope. You pay for the exact operation you need without local hiring or infrastructure overhead.'
     },
     {
       q: 'How long is the scoping call and who should join?',
-      a: 'Plan for 25 minutes with our operations lead to walk through your channels, CRM stack, and KPIs. Bringing a founder, Head of Sales, or CX lead helps us map accurate numbers right away.'
+      a: 'Plan for 25 minutes with our operations lead to walk through your channels, CRM stack, and KPIs. Bringing a founder, Head of Sales, or CX lead helps us map an accurate scope right away.'
     },
     {
       q: 'Is there a long-term lock-in or commitment?',
@@ -72,11 +74,11 @@
     },
     {
       q: 'Can we combine customer care, outbound sales, and tech support in one plan?',
-      a: 'Yes. Many partners start with a single pod and add adjacent roles under one account director, shared reporting, and unified QA standards.'
+      a: 'Yes. Many partners start with a single team and add adjacent roles under one operations lead, shared reporting, and unified QA standards.'
     },
     {
-      q: 'How fast can a dedicated team go live?',
-      a: 'Standard launch takes 14 days from sign-off. That covers specialist allocation, CRM or helpdesk integration, playbook alignment, and live QA calibration.'
+      q: 'How is team onboarding and launch scheduled?',
+      a: 'Onboarding timelines are scoped during discovery based on seat count, languages, and tool complexity. Setup covers specialist allocation, CRM or helpdesk integration, playbook alignment, and QA calibration.'
     },
     {
       q: 'What if I just want a rough estimate before booking a call?',
@@ -86,31 +88,34 @@
 %>
 
 <main id="main-content" class="flex-grow bg-base-100">
-  <!-- 01 // SPLIT CUSTOM PRICING & SCOPING FORM STAGE -->
-  <section class="pt-12 sm:pt-16 lg:pt-20 pb-20 lg:pb-28 px-4 sm:px-6 bg-base-100">
-    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+  <!-- 01 // SPLIT CUSTOM PRICING & UNIFIED SCOPING FORM STAGE -->
+  <section class="relative pt-14 sm:pt-20 lg:pt-24 pb-20 lg:pb-28 px-4 sm:px-6 bg-base-100 overflow-hidden">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-20 end-[-8%] w-[520px] h-[520px] rounded-full bg-[#95eb4b]/[0.08] dark:bg-[#95eb4b]/[0.05] blur-3xl"
+    ></div>
 
-      <!-- Start Column: Concise Value Proposition & Proof Metrics -->
-      <div class="lg:col-span-6 lg:pt-4">
-        <span class="hero-eyebrow inline-block font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#233927] dark:text-[#95eb4b] mb-4">
-          <%= rtlActive ? 'تسعير مخصص' : 'CUSTOM PRICING' %>
+    <div class="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+
+      <!-- Start Column: Concise Value Proposition & Grounded Scope Markers -->
+      <div class="lg:col-span-6 lg:pt-2">
+        <span class="hero-eyebrow inline-flex items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-[0.18em] text-[#233927] dark:text-[#95eb4b] mb-4">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
+          <span><%= rtlActive ? 'تسعير مخصص' : 'CUSTOM PRICING' %></span>
         </span>
 
-        <h1
-          data-underline-last="true"
-          class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight leading-[1.06] text-base-content text-balance"
-        >
+        <h1 class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight leading-[1.06] text-base-content">
           <% if (rtlActive) { %>
-            تسعير مصمّم على مقاس <span class="hero-accent-word inline-block">عملياتك</span>
+            تسعير مصمّم على مقاس <span class="text-[#233927] dark:text-[#95eb4b]">عملياتك</span>
           <% } else { %>
-            Pricing built around your <span class="hero-accent-word inline-block">operations</span>
+            Pricing built around your <em class="font-serif italic font-normal text-[#233927] dark:text-[#95eb4b]">operations.</em>
           <% } %>
         </h1>
 
         <p class="hero-desc mt-6 text-base sm:text-lg text-base-content/75 leading-relaxed max-w-xl">
           <%= rtlActive
             ? 'نحدد التكلفة بناءً على حجم العمل الفعلي، وأهداف المبيعات، وساعات التغطية، والأنظمة التي تستخدمها. شاركنا احتياجك لنجهّز لك عرضاً واضحاً ومباشراً.'
-            : 'We scope every engagement around your actual ticket volume, sales targets, coverage hours, and tools. Tell us what you are building and we will put together a clear, tailored proposal.' %>
+            : 'We scope every engagement around your actual channel volume, sales targets, coverage hours, and tools. Tell us what you are building and we will put together a clear, tailored proposal.' %>
         </p>
 
         <ul class="reveal-stagger mt-8 space-y-3.5 max-w-xl">
@@ -122,202 +127,57 @@
           <% }); %>
         </ul>
 
-        <!-- Grounded Proof Metrics -->
+        <!-- Grounded Scope Markers (Zero Unverified Guarantees) -->
         <div class="reveal-fade-up mt-10 pt-8 border-t border-base-content/12 grid grid-cols-2 gap-8 max-w-md">
           <div>
             <strong
               dir="ltr"
-              class="stat-counter block font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#233927] dark:text-[#95eb4b] tabular-nums"
-              data-target="14"
-              data-suffix="<%= rtlActive ? ' يوماً' : ' Days' %>"
-            ><%= rtlActive ? '14 يوماً' : '14 Days' %></strong>
+              class="block font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#233927] dark:text-[#95eb4b] tabular-nums"
+            ><%= rtlActive ? 'يوم عمل واحد' : '1 Business Day' %></strong>
             <p class="mt-1.5 text-xs font-bold uppercase tracking-wider text-base-content/65 leading-snug">
-              <%= rtlActive ? 'متوسط الإطلاق الفعلي من التعاقد' : 'Average launch from sign-off to live ops' %>
+              <%= rtlActive ? 'رد مباشر من قائد العمليات بالقاهرة' : 'Direct operations lead response' %>
             </p>
           </div>
           <div>
             <strong
               dir="ltr"
-              class="stat-counter block font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#233927] dark:text-[#95eb4b] tabular-nums"
-              data-target="200"
-              data-suffix="+"
-            >200+</strong>
+              class="block font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#233927] dark:text-[#95eb4b]"
+            >MENA &amp; US</strong>
             <p class="mt-1.5 text-xs font-bold uppercase tracking-wider text-base-content/65 leading-snug">
-              <%= rtlActive ? 'متخصص في 4 مراكز بمصر والخليج' : 'Specialists across 4 sites in Egypt & GCC' %>
+              <%= rtlActive ? 'فرق ثنائية اللغة من مقرنا بالقاهرة' : 'Bilingual teams operating from Cairo' %>
             </p>
           </div>
         </div>
       </div>
 
-      <!-- End Column: Clean Live Custom Quote Form Card -->
+      <!-- End Column: Clean Frosted Unified Custom Quote Form Card -->
       <div class="lg:col-span-6">
         <article
           id="tailored-plan-card"
-          class="hero-panel rounded-[28px] bg-white dark:bg-[#121f17] border border-base-content/12 dark:border-[#95eb4b]/25 p-7 sm:p-9 shadow-[0_20px_50px_-20px_rgba(11,18,14,0.14)] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)] scroll-mt-28"
+          data-parallax="10"
+          class="hero-panel insource-glass rounded-[30px] p-7 sm:p-9 scroll-mt-28"
         >
-          <div class="mb-6">
+          <div class="pb-5 mb-6 border-b border-base-content/10 dark:border-white/[0.08]">
             <h2 class="font-display text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-base-content">
               <%= rtlActive ? 'اطلب تسعيراً مخصصاً' : 'Request Custom Pricing' %>
             </h2>
             <p class="mt-1.5 text-sm text-base-content/70">
-              <%= rtlActive ? 'يرد مهندس التشغيل لدينا خلال 4 ساعات عمل.' : 'An operations lead will reply within 4 business hours.' %>
+              <%= rtlActive ? 'يرد قائد العمليات لدينا خلال يوم عمل واحد (الأحد–الخميس، بتوقيت القاهرة).' : 'An operations lead will reply within 1 business day (Sun–Thu, Cairo Time).' %>
             </p>
           </div>
 
-          <!-- Confirmation State -->
-          <div
-            id="contact-confirmation"
-            role="status"
-            aria-live="polite"
-            class="hidden p-5 rounded-2xl border border-[#233927]/30 dark:border-[#95eb4b] bg-[#f2faec] dark:bg-[#16271d] mb-6"
-          >
-            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-base-content/10">
-              <span class="px-2.5 py-0.5 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[11px] font-bold uppercase tracking-wider">
-                <%= ui.contact.confirmBadge %>
-              </span>
-              <span id="confirm-ref" dir="ltr" class="font-mono text-xs font-bold text-[#233927] dark:text-[#95eb4b] tabular-nums">
-                INS-LIVE
-              </span>
-            </div>
-            <p class="text-sm text-base-content/90 leading-relaxed">
-              <%= ui.contact.confirmGreeting %><span id="confirm-name"></span>. <span id="confirm-body"><%= ui.contact.confirmBody %></span>
-            </p>
-          </div>
-
-          <!-- Error Alert -->
-          <div
-            id="contact-error"
-            role="alert"
-            aria-live="polite"
-            class="hidden p-4 rounded-xl border border-error/40 bg-error/10 text-error text-sm font-medium mb-6"
-          ></div>
-
-          <form
-            id="insource-contact-form"
-            action="<%= lp %>/contact"
-            method="POST"
-            data-locale="<%= currentLocale %>"
-            data-submitting-text="<%= rtlActive ? 'جارٍ إرسال الطلب...' : 'Sending request...' %>"
-            data-error-text="<%= ui.contact.errorText %>"
-            data-validation-error-text="<%= ui.contact.validationErrorText %>"
-            data-confirm-separator="<%= rtlActive ? '، ' : ', ' %>"
-            data-confirm-body="<%= ui.contact.confirmBody %>"
-            class="space-y-4"
-          >
-            <input type="hidden" name="locale" value="<%= currentLocale %>" />
-            <input type="hidden" name="monthlyVolume" value="<%= rtlActive ? 'طلب تسعير مخصص' : 'Custom Pricing Inquiry' %>" />
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="pricing-fullName" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-                  <%= rtlActive ? 'الاسم الكامل *' : 'Full Name *' %>
-                </label>
-                <input
-                  id="pricing-fullName"
-                  type="text"
-                  name="fullName"
-                  required
-                  autocomplete="name"
-                  placeholder="<%= ui.contact.fields.fullNamePlaceholder %>"
-                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-                />
-              </div>
-
-              <div>
-                <label for="pricing-email" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-                  <%= rtlActive ? 'بريد العمل *' : 'Work Email *' %>
-                </label>
-                <input
-                  id="pricing-email"
-                  type="email"
-                  name="email"
-                  required
-                  inputmode="email"
-                  autocomplete="email"
-                  spellcheck="false"
-                  dir="ltr"
-                  placeholder="name@company.com"
-                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="pricing-company" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-                  <%= rtlActive ? 'اسم الشركة *' : 'Company Name *' %>
-                </label>
-                <input
-                  id="pricing-company"
-                  type="text"
-                  name="company"
-                  required
-                  autocomplete="organization"
-                  placeholder="<%= ui.contact.fields.companyPlaceholder %>"
-                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-                />
-              </div>
-
-              <div>
-                <label for="pricing-phone" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-                  <%= rtlActive ? 'الهاتف أو واتساب *' : 'Phone / WhatsApp *' %>
-                </label>
-                <input
-                  id="pricing-phone"
-                  type="tel"
-                  name="phone"
-                  required
-                  inputmode="tel"
-                  autocomplete="tel"
-                  dir="ltr"
-                  placeholder="+20 / +966 / +971 ..."
-                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label for="pricing-focusArea" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-                <%= rtlActive ? 'ما الذي تريد بناءه أو توسيعه؟ *' : 'What are you looking to scale? *' %>
-              </label>
-              <select
-                id="pricing-focusArea"
-                name="focusArea"
-                required
-                class="select w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              >
-                <% focusOptions.forEach(function(opt) { %>
-                  <option value="<%= opt.value %>"><%= opt.label %></option>
-                <% }); %>
-              </select>
-            </div>
-
-            <div>
-              <label for="pricing-message" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-                <%= rtlActive ? 'تفاصيل إضافية (اختياري)' : 'Brief notes (optional)' %>
-              </label>
-              <textarea
-                id="pricing-message"
-                name="message"
-                rows="3"
-                placeholder="<%= rtlActive ? 'الأسواق المستهدفة، ساعات التغطية، أو عدد المقاعد التقريبي...' : 'Target markets, rough seat count, channels, or launch timeline...' %>"
-                class="textarea w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b] leading-relaxed"
-              ></textarea>
-            </div>
-
-            <div class="pt-2">
-              <button
-                type="submit"
-                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:hover:bg-white dark:hover:text-[#0b120e] hover:scale-[1.015] font-extrabold text-sm transition-[transform,background-color,color] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
-              >
-                <span class="submit-text"><%= rtlActive ? 'اطلب تسعيراً مخصصاً' : 'Get Custom Pricing' %></span>
-                <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-              </button>
-              <p class="mt-3 text-xs text-base-content/55">
-                <%= rtlActive ? 'سرية تامة للمعلومات · جاهزون لتوقيع NDA عند الطلب.' : '100% confidential. NDA available on request.' %>
-              </p>
-            </div>
-          </form>
+          <%- include('../partials/lead-capture-form', {
+            idPrefix: 'pricing',
+            sourcePage: lp + '/pricing',
+            inquiryType: rtlActive ? 'طلب تسعير مخصص' : 'Custom Pricing Inquiry',
+            focusOptions: pricingFocusOptions,
+            focusLabel: rtlActive ? 'ما الذي تريد بناءه أو توسيعه؟ *' : 'What are you looking to scale? *',
+            messageLabel: rtlActive ? 'تفاصيل إضافية (اختياري)' : 'Brief notes (optional)',
+            messagePlaceholder: rtlActive ? 'الأسواق المستهدفة، ساعات التغطية، أو عدد المقاعد التقريبي...' : 'Target markets, rough seat count, channels, or onboarding timeline...',
+            messageRows: 3,
+            submitLabel: rtlActive ? 'اطلب تسعيراً مخصصاً' : 'Get Custom Pricing',
+            submittingLabel: rtlActive ? 'جارٍ إرسال الطلب...' : 'Sending request...'
+          }) %>
         </article>
       </div>
 
@@ -332,16 +192,16 @@
         <span class="inline-block font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#233927] dark:text-[#95eb4b] mb-3">
           <%= rtlActive ? 'يمكننا مساعدتك' : 'WE CAN HELP' %>
         </span>
-        <h2 id="pricing-faq-heading" class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.08] text-base-content">
+        <h2 id="pricing-faq-heading" class="reveal-headline font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.08] text-base-content">
           <%= rtlActive ? 'الأسئلة الشائعة' : 'Frequently Asked Questions' %>
         </h2>
         <p class="mt-4 text-sm text-base-content/70 leading-relaxed">
           <% if (rtlActive) { %>
             هل لديك سؤال محدد؟ راسلنا مباشرة على
-            <a href="mailto:Bassant.Mohamed@insource-eg.com" class="font-semibold text-base-content underline decoration-[#95eb4b] underline-offset-4 hover:text-[#233927] dark:hover:text-[#95eb4b]">Bassant.Mohamed@insource-eg.com</a>.
+            <a href="mailto:Bassant.Mohamed@insource-eg.com" dir="ltr" class="inline-block font-semibold text-base-content underline decoration-[#95eb4b] underline-offset-4 hover:text-[#233927] dark:hover:text-[#95eb4b]">Bassant.Mohamed@insource-eg.com</a>.
           <% } else { %>
             Have a specific question? Reach us directly at
-            <a href="mailto:Bassant.Mohamed@insource-eg.com" class="font-semibold text-base-content underline decoration-[#95eb4b] underline-offset-4 hover:text-[#233927] dark:hover:text-[#95eb4b]">Bassant.Mohamed@insource-eg.com</a>.
+            <a href="mailto:Bassant.Mohamed@insource-eg.com" dir="ltr" class="inline-block font-semibold text-base-content underline decoration-[#95eb4b] underline-offset-4 hover:text-[#233927] dark:hover:text-[#95eb4b]">Bassant.Mohamed@insource-eg.com</a>.
           <% } %>
         </p>
       </div>
