@@ -82,7 +82,7 @@
             if (document.documentElement.getAttribute('data-preloader') === 'active') {
               document.documentElement.removeAttribute('data-preloader');
             }
-          }, 1800);
+          }, 3000);
         }
       } catch (e) {}
     })();
@@ -172,7 +172,7 @@
     <link rel="preload" as="image" href="<%= seoMeta.heroPreloadImage %>" fetchpriority="high">
   <% } %>
 
-  <link rel="stylesheet" href="/css/style.css?v=32">
+  <link rel="stylesheet" href="/css/style.css?v=34">
 
   <!-- Schema.org JSON-LD Structured Data (Safe Script Serialization) -->
   <% if (Array.isArray(seoMeta.jsonLd)) { %>
@@ -182,6 +182,7 @@
   <% } %>
 
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
+    <script src="/js/analytics.js?v=1" defer></script>
     <% if (analytics.umamiWebsiteId && analytics.umamiScriptUrl) { %>
       <script defer src="<%= analytics.umamiScriptUrl %>" data-website-id="<%= analytics.umamiWebsiteId %>"></script>
     <% } %>
@@ -201,29 +202,41 @@
   <script src="/js/vendor/gsap.min.js" defer></script>
   <script src="/js/vendor/ScrollTrigger.min.js" defer></script>
   <script src="/js/vendor/lenis.min.js" defer></script>
-  <script src="/js/animations.js?v=21" defer></script>
+  <script src="/js/animations.js?v=23" defer></script>
 </head>
 <body class="bg-base-100 text-base-content font-sans antialiased overflow-x-clip min-h-screen flex flex-col selection:bg-primary selection:text-primary-content">
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
-    <!-- Restrained First-Visit Editorial Preloader (Hidden unless html[data-preloader="active"]) -->
+    <!-- Signature First-Visit Editorial Curtain Preloader (Hidden unless html[data-preloader="active"]) -->
     <div id="insource-preloader" aria-hidden="true">
+      <div class="preloader-glow"></div>
       <div class="preloader-inner">
-        <div class="brand text-base-content" dir="ltr">
-          <img
-            src="/logo-small.png"
-            alt=""
-            width="128"
-            height="155"
-            decoding="sync"
-            class="brand-icon"
-          />
-          <span class="brand-wordmark text-base-content" dir="ltr" translate="no">insource</span>
+        <div class="preloader-brand-wrap">
+          <div class="brand text-white" dir="ltr">
+            <img
+              src="/logo-small.png"
+              alt=""
+              width="128"
+              height="155"
+              decoding="sync"
+              class="brand-icon brand-icon-always-light"
+            />
+            <span class="brand-wordmark text-white" dir="ltr" translate="no">insource</span>
+          </div>
+          <p class="preloader-tagline">
+            <%= currentLocale === 'ar' ? 'عمليات تجربة العملاء والمبيعات والنمو' : 'Customer experience & growth operations' %>
+          </p>
         </div>
-        <div class="preloader-progress-wrap">
+
+        <div class="preloader-meter">
           <div class="preloader-track">
             <div id="insource-preloader-bar" class="preloader-bar"></div>
           </div>
-          <span id="insource-preloader-pct" dir="ltr" class="preloader-pct tabular-nums">00%</span>
+          <div class="preloader-footer-row">
+            <span class="preloader-status-label">
+              <%= currentLocale === 'ar' ? 'جاري التهيئة' : 'Initializing' %>
+            </span>
+            <span id="insource-preloader-pct" dir="ltr" class="preloader-pct tabular-nums">00%</span>
+          </div>
         </div>
       </div>
     </div>

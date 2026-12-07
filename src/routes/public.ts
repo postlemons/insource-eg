@@ -12,8 +12,9 @@ import { listPublishedPosts } from '../services/blogService';
 import { createLead } from '../services/leadService';
 import { AppError } from '../types/cms';
 import type { Locale } from '../types/cms';
+import { ABOUT_PAGE, SUCCESS_PARTNERS } from '../content/about';
+import { getAllServiceSlugs } from '../content/services';
 import {
-  extractedPages,
   getContactPageData,
   getDetailPageData,
   getHomePageData,
@@ -41,11 +42,13 @@ function escapeXml(str: string): string {
 export function sitemapHandler(_req: Request, res: Response): void {
   const baseUrl = 'https://insource-eg.com';
   const staticPaths = [
-    ...Object.keys(extractedPages).filter(
-      (routePath) => routePath !== '/industries' && !routePath.startsWith('/industries/')
-    ),
+    '/',
+    '/services',
+    ...getAllServiceSlugs().map((slug) => `/services/${slug}`),
+    '/pricing',
     '/about',
     '/blog',
+    '/contact',
   ];
   const publishedPosts = listPublishedPosts();
 
@@ -234,13 +237,13 @@ export function createPublicRouter(locale: Locale): Router {
   });
 
   router.get('/about', (req: Request, res: Response): void => {
+    const about = ABOUT_PAGE[locale];
     trackPublicPageview(req, locale, buildLocalizedPath('/about', locale));
     res.render('pages/about', {
-      title:
-        locale === 'ar'
-          ? 'من نحن وشركاء النجاح | إنسورس'
-          : 'About Us & Success Partners | Insource',
+      title: about.pageTitle,
       currentPath: '/about',
+      about,
+      partners: SUCCESS_PARTNERS,
     });
   });
 

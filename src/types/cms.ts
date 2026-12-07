@@ -302,6 +302,8 @@ export interface AnalyticsTopPage {
   views: number;
   enViews: number;
   arViews: number;
+  avgDurationSec: number;
+  avgScrollPct: number;
 }
 
 export interface AnalyticsDailyPoint {
@@ -312,6 +314,65 @@ export interface AnalyticsDailyPoint {
   arViews: number;
 }
 
+export interface AnalyticsSectionMetric {
+  sectionKey: string;
+  sectionLabel: string;
+  path: string;
+  reads: number;
+  avgDwellSec: number;
+}
+
+export interface AnalyticsCountryMetric {
+  countryCode: string;
+  countryName: string;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsDeviceMetric {
+  device: DeviceClass;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsReferrerMetric {
+  source: string;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsClickMetric {
+  label: string;
+  targetHref: string;
+  path: string;
+  clicks: number;
+}
+
+export interface AnalyticsBeaconSectionInput {
+  key: string;
+  label: string;
+  dwellMs: number;
+}
+
+export interface AnalyticsBeaconClickInput {
+  label: string;
+  href: string;
+}
+
+export interface AnalyticsBeaconInput {
+  visitId: string;
+  sessionId: string;
+  path: string;
+  locale: Locale;
+  durationMs: number;
+  maxScrollPct: number;
+  timezone?: string | undefined;
+  utmSource?: string | undefined;
+  referrerHost?: string | undefined;
+  sections?: AnalyticsBeaconSectionInput[] | undefined;
+  clicks?: AnalyticsBeaconClickInput[] | undefined;
+}
+
 export interface AnalyticsSummary {
   totals: {
     pageviews: number;
@@ -319,6 +380,11 @@ export interface AnalyticsSummary {
     conversionRate: number;
     enViews: number;
     arViews: number;
+    uniqueSessions: number;
+    avgVisitSec: number;
+    avgScrollPct: number;
+    pagesPerSession: number;
+    bounceRatePct: number;
   };
   localeSplit: {
     enPct: number;
@@ -326,6 +392,11 @@ export interface AnalyticsSummary {
   };
   topPages: AnalyticsTopPage[];
   dailySeries: AnalyticsDailyPoint[];
+  topSections: AnalyticsSectionMetric[];
+  topCountries: AnalyticsCountryMetric[];
+  deviceBreakdown: AnalyticsDeviceMetric[];
+  topReferrers: AnalyticsReferrerMetric[];
+  topClicks: AnalyticsClickMetric[];
 }
 
 export class AppError extends Error {

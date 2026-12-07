@@ -1,4 +1,51 @@
-import type { Locale } from '../types/cms';
+/**
+ * ============================================================================
+ * SERVICES HUB & ALL 9 SERVICE PAGES (`/services` and `/services/:slug`)
+ * ============================================================================
+ * Edit the Services Hub header or any of the 9 service pages (hero, matrices,
+ * deep dives, 1-2-3 rails, operating specs, and FAQs) right here.
+ * ============================================================================
+ */
+
+import type { Locale } from "../types/cms";
+import type { UiDictionary } from "../types/i18n";
+
+export const SERVICES_HUB_UI: Record<"en" | "ar", UiDictionary["services"]> = {
+  en: {
+    hubTitle: "Customer Experience & Growth Services | Insource",
+    hubHeroHeadline: "Dedicated teams for customer care, sales, and operations.",
+    hubHeroDescription:
+      "Operating from Egypt, we run dedicated teams across customer support, outbound sales, technical helpdesks, and back-office operations.",
+    hubHeroImage: "/images/editorial/service-strategy.webp",
+    hubHeroImageAlt: "Insource customer care and growth operations team",
+    hubPrimaryCta: "Talk to our operations team",
+    hubSecondaryCta: "Browse all services",
+    hubIntroHeading: "Nine focused operational practices.",
+    exploreCta: "View service",
+    hubHeroStats: [
+      { value: "9 Services", label: "Specialized CX & Revenue" },
+      { value: "200+", label: "Dedicated Specialists" },
+    ],
+    items: [],
+  },
+  ar: {
+    hubTitle: "خدمات تجربة العملاء والنمو التجاري | إنسورس",
+    hubHeroHeadline: "عمليات متخصصة لخدمة العملاء والمبيعات والتقنية.",
+    hubHeroDescription:
+      "نعمل من مصر لبناء وتشغيل فرق مخصصة تتكامل مع أدواتك اليومية دون أعباء التأسيس الداخلي.",
+    hubHeroImage: "/images/editorial/service-strategy.webp",
+    hubHeroImageAlt: "فرق العمليات وتجربة العملاء في إنسورس",
+    hubPrimaryCta: "تحدث مع فريق التشغيل",
+    hubSecondaryCta: "تصفح جميع الخدمات",
+    hubIntroHeading: "اختر المسار التشغيلي الذي تحتاجه.",
+    exploreCta: "عرض التفاصيل",
+    hubHeroStats: [
+      { value: "9 خدمات", label: "حلول متخصصة للنمو والدعم" },
+      { value: "200+", label: "متخصص في التشغيل" },
+    ],
+    items: [],
+  },
+};
 
 export type ServiceLayoutVariant =
   | 'channel-matrix'
@@ -3347,3 +3394,14 @@ export function getServiceEditorialBySlug(
 export function getAllServiceSlugs(): string[] {
   return SERVICE_RECORDS.map((record) => record.slug);
 }
+
+SERVICES_HUB_UI.en.items = SERVICE_RECORDS.map((r) => ({
+  slug: r.slug,
+  title: r.en.name,
+  description: r.en.hubSummary,
+}));
+SERVICES_HUB_UI.ar.items = SERVICE_RECORDS.map((r) => ({
+  slug: r.slug,
+  title: r.ar.name,
+  description: r.ar.hubSummary,
+}));

@@ -5,173 +5,6 @@
   const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
   const rtlActive = currentLocale === 'ar';
   const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
-
-  const differentiators = rtlActive ? [
-    {
-      num: '1',
-      title: 'الملكية الكاملة لدورة المبيعات',
-      description: 'ندير مسار المبيعات من أبحاث العميل المثالي والتواصل متعدد القنوات حتى حجز الاجتماعات ومراجعة مؤشرات الأداء المتفق عليها.',
-      image: '/images/editorial/about-ownership.webp',
-      imageAlt: 'فريق المبيعات والتخطيط التشغيلي يناقش مسار العمل',
-      iconPath: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'
-    },
-    {
-      num: '2',
-      title: 'بيانات منظمة وتقارير واضحة',
-      description: 'نحافظ على نظافة مراحل الـ CRM ونجمع بين الأبحاث المساندة والتقارير الأسبوعية حتى ترى أين يتحرك خط المبيعات فعلياً.',
-      image: '/images/editorial/about-analytics.webp',
-      imageAlt: 'عمارة مكاتب أعمال حديثة تعكس الانضباط الهيكلي في التقارير',
-      iconPath: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'
-    },
-    {
-      num: '3',
-      title: 'تغطية إقليمية وأمريكية من القاهرة',
-      description: 'نعمل من مقرنا في القاهرة لدعم الشركات في مصر والشرق الأوسط إلى جانب حملات مبيعات خارجية مخصصة في السوق الأمريكي.',
-      image: '/images/editorial/about-cairo-reach.webp',
-      imageAlt: 'أفق مدينة القاهرة حيث يعمل مركز عمليات إنسورس',
-      iconPath: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-    }
-  ] : [
-    {
-      num: '1',
-      title: 'End-to-end ownership',
-      description: 'We run the outbound cycle from ICP research and multi-channel outreach through appointment setting and agreed KPI reviews.',
-      image: '/images/editorial/about-ownership.webp',
-      imageAlt: 'Operations and outbound planning team mapping a campaign board',
-      iconPath: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'
-    },
-    {
-      num: '2',
-      title: 'Structured data & reporting',
-      description: 'Disciplined CRM hygiene, AI-assisted account research, and clear weekly reporting keep pipeline visibility grounded in reality.',
-      image: '/images/editorial/about-analytics.webp',
-      imageAlt: 'Minimal glass corporate towers representing structured reporting architecture',
-      iconPath: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'
-    },
-    {
-      num: '3',
-      title: 'Cairo hub, MENA & U.S. reach',
-      description: 'Operating from Cairo, our bilingual teams support B2B operations across MENA alongside dedicated outbound campaigns in the U.S. market.',
-      image: '/images/editorial/about-cairo-reach.webp',
-      imageAlt: 'Cairo skyline from which Insource runs MENA and U.S. operations',
-      iconPath: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-    }
-  ];
-
-  const approachSteps = rtlActive ? [
-    {
-      num: '01',
-      title: 'الاكتشاف والمواءمة',
-      description: 'نراجع عرضك التجاري والجمهور المستهدف ونبرة التواصل ومعايير التأهيل قبل بدء أي نشاط، حتى نمنع أي تشتت في الرسائل أو استهداف غير دقيق.',
-      output: 'المخرج: وثيقة النطاق ومعايير التأهيل ونبرة العلامة'
-    },
-    {
-      num: '02',
-      title: 'التخطيط التشغيلي وبناء الأدلة',
-      description: 'نوثق أدلة العمل ونصوص المكالمات والردود ومسارات التصعيد وهيكل الحقول داخل الـ CRM أو مكتب المساعدة بما يطابق أدواتك اليومية.',
-      output: 'المخرج: دليل التشغيل ونصوص المحادثات ومصفوفة التصعيد'
-    },
-    {
-      num: '03',
-      title: 'تشكيل ومعايرة الفريق',
-      description: 'نخصص متخصصين ثنائيي اللغة متوافقين مع طبيعة قطاعك وساعات التغطية المطلوبة، ثم نجري اختبارات عملية ومكالمات تجريبية مقيمة قبل الإطلاق.',
-      output: 'المخرج: فريق معتمد جاهز على أنظمتك الفعلية'
-    },
-    {
-      num: '04',
-      title: 'التنفيذ اليومي ومراقبة الجودة',
-      description: 'نطلق التشغيل اليومي تحت إشراف مباشر من قائد فريق في القاهرة مع تقييم دوري لعينات المكالمات والتذاكر والتزام كامل بتوثيق السجلات.',
-      output: 'المخرج: تشغيل يومي منضبط وبطاقات تقييم جودة مستمرة'
-    },
-    {
-      num: '05',
-      title: 'التقارير الأسبوعية والتحسين المستمر',
-      description: 'نشارك تقارير أسبوعية شفافة توضح نشاط التواصل وأسباب الاعتراضات ونقاط الاختناق، ثم نعدّل النصوص أو التوجيه بناءً على ما يظهر في السوق فعلياً.',
-      output: 'المخرج: اجتماع مراجعة أسبوعي وتحديثات عملية للرسائل والأداء'
-    }
-  ] : [
-    {
-      num: '01',
-      title: 'Discovery & alignment',
-      description: 'We review your offer, target customer profile, brand tone, and qualification criteria before launching so outreach and replies stay focused from day one.',
-      output: 'Output: Written scope charter, ICP rules, and voice guardrails'
-    },
-    {
-      num: '02',
-      title: 'Operational blueprint',
-      description: 'We map messaging playbooks, objection responses, escalation paths, and required CRM or helpdesk fields directly around the tools your team already uses.',
-      output: 'Output: Playbooks, ticket/call dispositions, and escalation tree'
-    },
-    {
-      num: '03',
-      title: 'Team setup & calibration',
-      description: 'We assign dedicated bilingual specialists calibrated to your sector, dialect mix, and shift hours, then run scored roleplay calls and sandbox tickets before going live.',
-      output: 'Output: Certified specialists verified on live workflows'
-    },
-    {
-      num: '04',
-      title: 'Daily execution & QA',
-      description: 'Daily outbound or customer care execution runs under an active team lead in Cairo with recurring quality audits on call recordings, written replies, and CRM notes.',
-      output: 'Output: Managed daily coverage and recurring QA scorecards'
-    },
-    {
-      num: '05',
-      title: 'Weekly reporting & iteration',
-      description: 'Structured weekly reports surface conversion trends, recurring buyer objections, and ticket root causes so messaging and staffing improve steadily over time.',
-      output: 'Output: Weekly review cadence and iterative playbook updates'
-    }
-  ];
-
-  const usVerticals = rtlActive ? [
-    {
-      title: 'الطاقة الشمسية',
-      description: 'تواصل منظم وحجز مواعيد استشارات لمزودي أنظمة الطاقة الشمسية.'
-    },
-    {
-      title: 'الرعاية الصحية',
-      description: 'تنسيق استقبال المرضى وحجز المواعيد والمتابعة الدورية للعيادات.'
-    },
-    {
-      title: 'العقارات والإسكان',
-      description: 'تأهيل المشترين والمستثمرين وجدولة المعاينات والمكالمات المباشرة.'
-    },
-    {
-      title: 'تحسين المنازل',
-      description: 'حملات استقطاب وحجز مواعيد معاينة لشركات المقاولات والتطوير المنزلي.'
-    }
-  ] : [
-    {
-      title: 'Solar energy',
-      description: 'Structured outreach and consultation booking for residential and commercial solar providers.'
-    },
-    {
-      title: 'Healthcare',
-      description: 'Patient intake coordination, appointment booking, and follow-up calls for clinics.'
-    },
-    {
-      title: 'Housing & property',
-      description: 'Prospect qualification and consultation scheduling for real estate and brokerage teams.'
-    },
-    {
-      title: 'Home improvement',
-      description: 'Outbound homeowner outreach and in-home estimate booking for remodeling contractors.'
-    }
-  ];
-
-  const partners = [
-    { name: 'EGY Beauty Africa', logo: '/images/partners/egy-beauty-africa.png' },
-    { name: 'Anzemah', logo: '/images/partners/anzemah.png' },
-    { name: 'EVA Agriculture', logo: '/images/partners/eva-agriculture.png' },
-    { name: 'ACG-ITF', logo: '/images/partners/acg-itf.png' },
-    { name: 'Vision Fairs', logo: '/images/partners/vision-fairs.png' },
-    { name: 'Business Plus Fairs', logo: '/images/partners/business-plus-fairs.png' },
-    { name: 'BeWell', logo: '/images/partners/bewell.png' },
-    { name: 'Afro Plast', logo: '/images/partners/afro-plast.png' },
-    { name: 'Stone Africa', logo: '/images/partners/stone-africa.png' },
-    { name: 'AquaEnergy Expo', logo: '/images/partners/aquaenergy-expo.png' },
-    { name: 'North Africa Plast', logo: '/images/partners/north-africa-plast.png' },
-    { name: 'Izdaher', logo: '/images/partners/izdaher.png' }
-  ];
 %>
 
 <main id="main-content" class="flex-grow bg-base-100">
@@ -180,25 +13,19 @@
   <section class="relative bg-base-100 pt-16 sm:pt-24 lg:pt-28 pb-0 overflow-hidden">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
       <h1 class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.85rem] font-medium tracking-[-0.03em] leading-[1.06] text-base-content text-balance">
-        <% if (rtlActive) { %>
-          فرق تشغيلية من القاهرة تُدير المبيعات وتجربة العملاء بانضباط يومي.
-        <% } else { %>
-          Operational teams built for <em class="font-serif italic font-light">steady</em> commercial growth.
-        <% } %>
+        <%- about.hero.headlineHtml %>
       </h1>
 
       <p class="hero-desc mt-6 text-base sm:text-lg text-base-content/68 leading-relaxed max-w-2xl mx-auto">
-        <%= rtlActive
-          ? 'تعمل إنسورس كشريك تشغيلي للشركات في مصر والشرق الأوسط والسوق الأمريكي—نجمع بين الفرق الثنائية اللغة، والتخطيط المنظم، والمتابعة اليومية دون أعباء التأسيس الداخلي.'
-          : 'Based in Cairo, Insource runs dedicated bilingual outbound sales, appointment setting, and customer operations for B2B organizations across MENA and the United States.' %>
+        <%= about.hero.description %>
       </p>
 
       <div class="hero-ctas mt-9 flex justify-center">
         <a
           href="<%= lp %>/contact"
-          class="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#16261c] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+          class="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
         >
-          <span><%= rtlActive ? 'تحدث مع فريقنا' : 'Talk to our team' %></span>
+          <span><%= about.hero.ctaText %></span>
           <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
         </a>
       </div>
@@ -208,8 +35,8 @@
     <div class="hero-panel mt-14 sm:mt-16 lg:mt-20 max-w-[1380px] mx-auto px-3 sm:px-6">
       <div class="relative overflow-hidden rounded-t-[28px] sm:rounded-t-[36px] h-[290px] sm:h-[390px] lg:h-[470px] bg-[#101612]">
         <img
-          src="/images/editorial/blog-pod-launch.webp"
-          alt="<%= rtlActive ? 'مقر العمليات وبيئة العمل في إنسورس بالقاهرة' : 'Minimal architectural office corridor representing Insource Cairo operations' %>"
+          src="<%= about.hero.imageSrc %>"
+          alt="<%= about.hero.imageAlt %>"
           width="1400"
           height="900"
           fetchpriority="high"
@@ -221,10 +48,10 @@
 
         <div class="absolute inset-x-5 sm:inset-x-8 bottom-5 sm:bottom-7 flex flex-wrap items-center justify-between gap-3">
           <div class="editorial-glass-pill px-4 py-2 rounded-full text-xs font-medium text-white/95">
-            <%= rtlActive ? 'المقر الرئيسي: مدينة نصر، القاهرة' : 'Headquartered in Cairo · Nasr City' %>
+            <%= about.hero.pillStart %>
           </div>
           <div class="editorial-glass-pill px-4 py-2 rounded-full text-xs font-medium text-white/95">
-            <%= rtlActive ? 'عمليات ثنائية اللغة · الشرق الأوسط والسوق الأمريكي' : 'Bilingual EN / AR · MENA & U.S. markets' %>
+            <%= about.hero.pillEnd %>
           </div>
         </div>
       </div>
@@ -235,11 +62,9 @@
   <%- include('../partials/editorial-step-rail', {
     sectionId: 'what-sets-us-apart',
     headingId: 'about-apart-heading',
-    heading: rtlActive
-      ? 'مبنية على الملكية، ووضوح البيانات، والانتشار الدولي.'
-      : 'Built around ownership, clarity, and <em class="font-serif italic font-light">international</em> reach.',
-    ariaLabel: rtlActive ? 'ما يميز إنسورس' : 'What sets Insource apart',
-    steps: differentiators
+    heading: about.apartHeadingHtml,
+    ariaLabel: about.apartAriaLabel,
+    steps: about.differentiators
   }) %>
 
   <!-- 03 // OPEN BORDERLESS SUCCESS PARTNERS SHOWCASE -->
@@ -248,103 +73,100 @@
       <div class="max-w-2xl mb-12 lg:mb-16">
         <h2
           id="about-partners-heading"
-          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-medium tracking-[-0.03em] leading-[1.1] text-base-content text-balance"
+          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content"
         >
-          <% if (rtlActive) { %>
-            شركات ومنظمات عملنا معها في مصر والمنطقة.
-          <% } else { %>
-            Organizations we have partnered with across MENA.
-          <% } %>
+          <%= about.partnersHeading %>
         </h2>
-        <p class="mt-4 text-base text-base-content/65 leading-relaxed max-w-xl">
-          <%= rtlActive
-            ? 'شراكات تشغيلية ومبيعات وبناء علاقات عملاء مع علامات تجارية ومنظمي معارض وشركات في المنطقة.'
-            : 'Commercial partnerships across regional enterprises, trade fair organizers, healthcare brands, and B2B operators.' %>
+        <p class="mt-4 text-base text-base-content/65 leading-relaxed">
+          <%= about.partnersSubtitle %>
         </p>
       </div>
 
+      <!-- Full-Width Open Monochrome Partner Strip (Full Color on Hover) -->
       <div class="editorial-partner-band">
-        <ul class="editorial-partner-grid" aria-label="<%= rtlActive ? 'شعارات شركاء النجاح' : 'Partner logos' %>">
+        <ul class="editorial-partner-grid" aria-label="<%= about.partnersAriaLabel %>">
           <% partners.forEach(function(partner) { %>
-            <li class="editorial-partner-item" tabindex="0">
+            <li class="editorial-partner-item" tabindex="0" title="<%= partner.name %>">
               <img
                 src="<%= partner.logo %>"
                 alt="<%= partner.name %>"
+                width="160"
+                height="64"
                 loading="lazy"
                 decoding="async"
                 class="editorial-partner-logo"
               />
-              <span class="sr-only"><%= partner.name %></span>
             </li>
           <% }); %>
         </ul>
       </div>
 
-      <div class="mt-20 lg:mt-24 pt-12 border-t border-base-content/10">
-        <h3 class="font-display text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-base-content mb-10">
-          <%= rtlActive ? 'قطاعات نشطة نخدمها في السوق الأمريكي' : 'Active outbound sectors in the U.S. market' %>
-        </h3>
+      <!-- U.S. Market Verticals: Clean Open Hairline Grid -->
+      <div id="us-experience" class="mt-20 lg:mt-24 pt-14 lg:pt-16 border-t border-base-content/10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div class="lg:col-span-4">
+            <h3 class="reveal-headline font-display text-2xl sm:text-3xl font-medium tracking-[-0.025em] leading-[1.12] text-base-content">
+              <%= about.usHeading %>
+            </h3>
+            <p class="mt-3 text-sm sm:text-[15px] text-base-content/65 leading-relaxed">
+              <%= about.usSubtitle %>
+            </p>
+          </div>
 
-        <div class="reveal-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-base-content/10">
-          <% usVerticals.forEach(function(sector, idx) { %>
-            <article class="py-7 sm:pe-8 <%= idx > 0 ? 'lg:border-s lg:border-base-content/10 lg:ps-8' : '' %> border-b lg:border-b-0 border-base-content/10">
-              <h4 class="font-display text-lg font-medium tracking-[-0.015em] text-base-content">
-                <%= sector.title %>
-              </h4>
-              <p class="mt-2.5 text-sm text-base-content/65 leading-relaxed">
-                <%= sector.description %>
-              </p>
-            </article>
-          <% }); %>
+          <div class="reveal-stagger lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 border-t border-base-content/10">
+            <% about.usVerticals.forEach(function(vert, vIdx) { %>
+              <article
+                class="py-7 sm:py-8 border-b border-base-content/10 <%= vIdx % 2 === 1 ? 'sm:border-s sm:border-base-content/10 sm:ps-8' : 'sm:pe-8' %>"
+              >
+                <h4 class="font-display text-lg sm:text-xl font-medium tracking-[-0.015em] text-base-content">
+                  <%= vert.title %>
+                </h4>
+                <p class="mt-2 text-sm text-base-content/65 leading-relaxed">
+                  <%= vert.description %>
+                </p>
+              </article>
+            <% }); %>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 04 // HOW WE OPERATE — PINNED HEADING COLUMN + SCROLLING 5-STEP TIMELINE -->
+  <!-- 04 // OUR 5-STEP APPROACH (PINNED STICKY HEADLINE + SCROLLING STEP LIST) -->
   <section
     id="our-approach"
-    data-sticky-steps
     aria-labelledby="about-approach-heading"
-    class="py-20 sm:py-28 lg:py-36 bg-base-100 border-t border-base-content/10"
+    data-sticky-steps
+    class="py-20 sm:py-24 lg:py-32 bg-base-100 border-t border-base-content/10"
   >
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
-      <!-- Pinned Start Column (Right in Arabic RTL, Left in English LTR) -->
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
       <div class="lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
         <h2
           id="about-approach-heading"
-          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-medium tracking-[-0.03em] leading-[1.1] text-base-content text-balance"
+          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content"
         >
-          <% if (rtlActive) { %>
-            خمس خطوات عملية من تحديد النطاق إلى التشغيل اليومي.
-          <% } else { %>
-            Five disciplined steps from alignment to daily execution.
-          <% } %>
+          <%= about.approachHeading %>
         </h2>
-        <p class="mt-5 text-base text-base-content/65 leading-relaxed max-w-md">
-          <%= rtlActive
-            ? 'لا نعتمد على تسليم عشوائي أو وعود عامة؛ كل فريق يعمل وفق دليل واضح وتدريب مسبق ومراجعة أسبوعية.'
-            : 'Every engagement follows written playbooks, supervised calibration, and weekly visibility rather than ad-hoc outsourcing.' %>
+        <p class="mt-4 text-sm sm:text-base text-base-content/65 leading-relaxed max-w-md">
+          <%= about.approachSubtitle %>
         </p>
 
-        <!-- Quiet Live Step Scroll Progress Indicator -->
-        <div class="mt-10 pt-6 border-t border-base-content/10 hidden lg:flex items-center justify-between max-w-xs">
+        <div class="mt-9 pt-6 border-t border-base-content/10 hidden lg:flex items-center justify-between max-w-xs">
           <span class="text-xs font-medium text-base-content/50">
-            <%= rtlActive ? 'المرحلة الحالية' : 'Current stage' %>
+            <%= about.approachStageLabel %>
           </span>
           <span
-            data-sticky-step-counter
             dir="ltr"
+            data-sticky-step-counter
             class="font-mono text-sm font-medium text-[#233927] dark:text-[#95eb4b] tabular-nums"
           >
-            01 / 05
+            01 / 0<%= about.approachSteps.length %>
           </span>
         </div>
       </div>
 
-      <!-- Scrolling 5-Step Operational Breakdown -->
       <ol class="lg:col-span-7 border-t border-base-content/10">
-        <% approachSteps.forEach(function(step, idx) { %>
+        <% about.approachSteps.forEach(function(step, idx) { %>
           <li
             data-sticky-step-item="<%= idx %>"
             data-step-active="<%= idx === 0 ? 'true' : 'false' %>"

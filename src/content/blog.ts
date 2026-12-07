@@ -1,4 +1,59 @@
-import type { BlogPostSeed } from '../types/cms';
+/**
+ * ============================================================================
+ * BLOG PAGE LABELS & SEEDED ARTICLES (`/blog` and `/blog/:slug`)
+ * ============================================================================
+ * Edit blog headings/search labels in BLOG_UI, or edit the 6 initial essays
+ * in INITIAL_BLOG_POSTS. (Live posts can also be managed anytime in /admin.)
+ * ============================================================================
+ */
+
+import type { BlogPostSeed, Locale } from "../types/cms";
+import type { UiDictionary } from "../types/i18n";
+
+export const BLOG_UI: Record<Locale, UiDictionary["blog"]> = {
+  en: {
+    pageTitle: "Operations Journal | Insource Blog",
+    eyebrow: "Journal",
+    headline: "Field notes on customer care, outbound sales, and operations.",
+    description:
+      "Practical guides, QA frameworks, and operating habits written by our delivery leads in Egypt.",
+    searchPlaceholder: "Search articles or topics...",
+    searchButton: "Search",
+    allCategories: "All topics",
+    readMore: "Read article",
+    minRead: "min read",
+    backToBlog: "All articles",
+    relatedTitle: "Continue reading",
+    emptyTitle: "No matching articles found",
+    emptyBody: "Try another topic filter or search term to view published essays.",
+    publishedLabel: "Published",
+    authorLabel: "Written by",
+    latestSectionEyebrow: "Journal",
+    latestSectionHeadline: "Latest field notes",
+    latestSectionCta: "Read all articles",
+  },
+  ar: {
+    pageTitle: "مدونة التشغيل والعمليات | إنسورس",
+    eyebrow: "المدونة",
+    headline: "ملاحظات ميدانية حول خدمة العملاء والمبيعات والتشغيل.",
+    description:
+      "أدلة عملية وأطر ضبط جودة وعادات تشغيلية يكتبها قادة فرقنا في مصر.",
+    searchPlaceholder: "ابحث في المقالات أو المواضيع...",
+    searchButton: "بحث",
+    allCategories: "جميع المواضيع",
+    readMore: "اقرأ المقال",
+    minRead: "دقائق قراءة",
+    backToBlog: "جميع المقالات",
+    relatedTitle: "واصل القراءة",
+    emptyTitle: "لا توجد مقالات مطابقة لبحثك",
+    emptyBody: "جرّب تغيير التصنيف أو كلمة البحث لعرض المقالات المنشورة.",
+    publishedLabel: "تاريخ النشر",
+    authorLabel: "الكاتب",
+    latestSectionEyebrow: "المدونة",
+    latestSectionHeadline: "أحدث المقالات الميدانية",
+    latestSectionCta: "استعرض جميع المقالات",
+  },
+};
 
 export const INITIAL_BLOG_POSTS: readonly BlogPostSeed[] = [
   {

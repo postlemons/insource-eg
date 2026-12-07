@@ -1,9 +1,25 @@
 <%
   const a = typeof analytics !== 'undefined' && analytics ? analytics : {
-    totals: { pageviews: 0, conversions: 0, conversionRate: 0, enViews: 0, arViews: 0 },
+    totals: {
+      pageviews: 0,
+      conversions: 0,
+      conversionRate: 0,
+      enViews: 0,
+      arViews: 0,
+      uniqueSessions: 0,
+      avgVisitSec: 0,
+      avgScrollPct: 0,
+      pagesPerSession: 0,
+      bounceRatePct: 0
+    },
     localeSplit: { enPct: 0, arPct: 0 },
     topPages: [],
-    dailySeries: []
+    dailySeries: [],
+    topSections: [],
+    topCountries: [],
+    deviceBreakdown: [],
+    topReferrers: [],
+    topClicks: []
   };
   const s = typeof settings !== 'undefined' && settings ? settings : {
     umamiWebsiteId: '',
@@ -12,25 +28,51 @@
   };
   const umamiConfigured = Boolean(s.umamiWebsiteId && s.umamiWebsiteId.trim().length > 0);
   const ga4Configured = Boolean(s.ga4MeasurementId && s.ga4MeasurementId.trim().length > 0);
+  const daily = Array.isArray(a.dailySeries) ? a.dailySeries : [];
+  const topPages = Array.isArray(a.topPages) ? a.topPages : [];
+  const topSections = Array.isArray(a.topSections) ? a.topSections : [];
+  const topCountries = Array.isArray(a.topCountries) ? a.topCountries : [];
+  const devices = Array.isArray(a.deviceBreakdown) ? a.deviceBreakdown : [];
+  const referrers = Array.isArray(a.topReferrers) ? a.topReferrers : [];
+  const topClicks = Array.isArray(a.topClicks) ? a.topClicks : [];
+
+  const maxDailyViews = daily.reduce(function (m, pt) { return Math.max(m, Number(pt.pageviews || 0)); }, 1);
+  const maxTopViews = topPages.reduce(function (m, r) { return Math.max(m, Number(r.views || 0)); }, 1);
+  const maxSectionReads = topSections.reduce(function (m, r) { return Math.max(m, Number(r.reads || 0)); }, 1);
+  const maxCountryVisits = topCountries.reduce(function (m, r) { return Math.max(m, Number(r.visits || 0)); }, 1);
+
+  function fmtDur(secInput) {
+    const sec = Math.max(0, Math.round(Number(secInput || 0)));
+    if (sec === 0) return '0s';
+    const mins = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return mins > 0 ? (mins + 'm ' + (rem < 10 ? '0' : '') + rem + 's') : (rem + 's');
+  }
+
+  function fmtDeviceLabel(dev) {
+    if (dev === 'mobile') return 'Mobile';
+    if (dev === 'tablet') return 'Tablet';
+    return 'Desktop';
+  }
 %>
-<div class="space-y-6">
-  <!-- Section Header & Period Filter -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<div class="space-y-8">
+  <!-- Header & Period Controls -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div class="min-w-0">
-      <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-balance">
-        Website Traffic &amp; Conversions
+      <h2 class="font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.03em] text-base-content">
+        Traffic &amp; engagement
       </h2>
-      <p class="text-sm text-base-content/75 mt-0.5">
-        Privacy-first visitor metrics recorded automatically across your English and Arabic pages.
+      <p class="text-sm text-base-content/60 mt-1">
+        Privacy-first visitor metrics, active reading duration, most-read sections, and audience breakdown.
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <div class="flex items-center gap-2 shrink-0">
       <label for="analytics-days-select" class="sr-only">Analytics time range</label>
       <select
         id="analytics-days-select"
         aria-label="Analytics time range"
-        class="select select-sm bg-base-200 border-base-content/15 text-base-content font-medium"
+        class="select select-sm w-auto rounded-full bg-base-200/70 border-base-content/12 text-base-content font-medium ps-4 pe-9"
       >
         <option value="7">Last 7 days</option>
         <option value="30" selected>Last 30 days</option>
@@ -39,234 +81,464 @@
       <button
         id="analytics-refresh-btn"
         type="button"
-        class="btn btn-sm btn-outline border-base-content/20 font-semibold"
+        class="btn btn-sm btn-ghost rounded-full border border-base-content/12 font-medium text-xs px-4 shrink-0"
       >
-        Refresh Stats
+        Refresh
       </button>
     </div>
   </div>
 
-  <!-- KPI Stats Strip -->
-  <div class="stats stats-vertical md:stats-horizontal w-full bg-base-200/70 border border-base-content/10 shadow-xs">
-    <div class="stat">
-      <div class="stat-title text-xs font-semibold uppercase tracking-wider text-base-content/70">
-        Total Page Views
+  <!-- 2-Row Editorial KPI Ledger (Traffic + Engagement) -->
+  <div class="border-y border-base-content/10 divide-y divide-base-content/10">
+    <!-- Row 1: Traffic & Conversion Totals -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
+      <div class="py-5 pe-4 lg:pe-6">
+        <p class="text-xs font-medium text-base-content/60">Total page views</p>
+        <p id="analytics-total-views" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-base-content">
+          <%= Number(a.totals.pageviews || 0).toLocaleString('en-US') %>
+        </p>
+        <p class="mt-1.5 text-xs text-base-content/55">Public EN &amp; AR visits</p>
       </div>
-      <div id="analytics-total-views" class="stat-value text-3xl font-extrabold tabular-nums">
-        <%= Number(a.totals.pageviews || 0).toLocaleString('en-US') %>
+
+      <div class="py-5 ps-4 lg:px-6">
+        <p class="text-xs font-medium text-base-content/60">English share</p>
+        <p id="analytics-en-pct" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
+          <%= a.localeSplit.enPct %>%
+        </p>
+        <p id="analytics-en-views-desc" class="mt-1.5 text-xs text-base-content/55 tabular-nums">
+          <%= Number(a.totals.enViews || 0).toLocaleString('en-US') %> English visits
+        </p>
       </div>
-      <div class="stat-desc text-base-content/70">Public EN &amp; AR visits</div>
+
+      <div class="py-5 pe-4 lg:px-6">
+        <p class="text-xs font-medium text-base-content/60">Arabic share</p>
+        <p id="analytics-ar-pct" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-base-content">
+          <%= a.localeSplit.arPct %>%
+        </p>
+        <p id="analytics-ar-views-desc" class="mt-1.5 text-xs text-base-content/55 tabular-nums">
+          <%= Number(a.totals.arViews || 0).toLocaleString('en-US') %> Arabic visits
+        </p>
+      </div>
+
+      <div class="py-5 ps-4 lg:ps-6">
+        <p class="text-xs font-medium text-base-content/60">Contact submissions</p>
+        <p id="analytics-conversions" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-base-content">
+          <%= Number(a.totals.conversions || 0).toLocaleString('en-US') %>
+        </p>
+        <p id="analytics-conversion-rate-desc" class="mt-1.5 text-xs text-base-content/55 tabular-nums">
+          <%= a.totals.conversionRate %>% conversion rate
+        </p>
+      </div>
     </div>
 
-    <div class="stat">
-      <div class="stat-title text-xs font-semibold uppercase tracking-wider text-base-content/70">
-        English Share
+    <!-- Row 2: Active Engagement Metrics -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10 bg-base-200/20">
+      <div class="py-4 pe-4 lg:pe-6">
+        <p class="text-xs font-medium text-base-content/60">Avg. visit time</p>
+        <p id="analytics-avg-visit-time" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+          <%= fmtDur(a.totals.avgVisitSec) %>
+        </p>
+        <p class="mt-1 text-xs text-base-content/50">Active foreground time</p>
       </div>
-      <div id="analytics-en-pct" class="stat-value text-3xl font-extrabold tabular-nums text-[#233927] dark:text-[#95eb4b]">
-        <%= a.localeSplit.enPct %>%
-      </div>
-      <div id="analytics-en-views-desc" class="stat-desc text-base-content/70 tabular-nums">
-        <%= Number(a.totals.enViews || 0).toLocaleString('en-US') %> English visits
-      </div>
-    </div>
 
-    <div class="stat">
-      <div class="stat-title text-xs font-semibold uppercase tracking-wider text-base-content/70">
-        Arabic Share
+      <div class="py-4 ps-4 lg:px-6">
+        <p class="text-xs font-medium text-base-content/60">Avg. scroll depth</p>
+        <p id="analytics-avg-scroll" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
+          <%= Number(a.totals.avgScrollPct || 0) %>%
+        </p>
+        <p class="mt-1 text-xs text-base-content/50">Average page completion</p>
       </div>
-      <div id="analytics-ar-pct" class="stat-value text-3xl font-extrabold tabular-nums">
-        <%= a.localeSplit.arPct %>%
-      </div>
-      <div id="analytics-ar-views-desc" class="stat-desc text-base-content/70 tabular-nums">
-        <%= Number(a.totals.arViews || 0).toLocaleString('en-US') %> Arabic visits
-      </div>
-    </div>
 
-    <div class="stat">
-      <div class="stat-title text-xs font-semibold uppercase tracking-wider text-base-content/70">
-        Contact Submissions
+      <div class="py-4 pe-4 lg:px-6">
+        <p class="text-xs font-medium text-base-content/60">Unique sessions</p>
+        <p id="analytics-unique-sessions" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+          <%= Number(a.totals.uniqueSessions || 0).toLocaleString('en-US') %>
+        </p>
+        <p id="analytics-pages-per-session-desc" class="mt-1 text-xs text-base-content/50 tabular-nums">
+          <%= Number(a.totals.pagesPerSession || 0) %> pages / session
+        </p>
       </div>
-      <div id="analytics-conversions" class="stat-value text-3xl font-extrabold tabular-nums">
-        <%= Number(a.totals.conversions || 0).toLocaleString('en-US') %>
-      </div>
-      <div id="analytics-conversion-rate-desc" class="stat-desc text-base-content/70 tabular-nums">
-        <%= a.totals.conversionRate %>% conversion rate
+
+      <div class="py-4 ps-4 lg:ps-6">
+        <p class="text-xs font-medium text-base-content/60">Quick bounce rate</p>
+        <p id="analytics-bounce-rate" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+          <%= Number(a.totals.bounceRatePct || 0) %>%
+        </p>
+        <p class="mt-1 text-xs text-base-content/50">Single-page exits under 10s</p>
       </div>
     </div>
   </div>
 
-  <!-- Language Split Bar -->
-  <div class="card card-border bg-base-200/50 border-base-content/10">
-    <div class="card-body p-4 sm:p-5">
-      <div class="flex items-center justify-between gap-2 text-xs font-semibold">
-        <span>English vs. Arabic Traffic Split</span>
-        <span id="analytics-split-summary" class="text-base-content/70 tabular-nums">
+  <!-- Daily Activity Timeline + Language Ratio -->
+  <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Daily visitor activity</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">English and Arabic page views grouped by day.</p>
+      </div>
+      <div class="flex items-center gap-4 text-xs text-base-content/65">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-xs bg-[#95eb4b]"></span>
+          <span>English</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-xs bg-base-content/30"></span>
+          <span>Arabic</span>
+        </span>
+        <span id="analytics-split-summary" class="font-medium text-base-content/75 tabular-nums">
           EN <%= a.localeSplit.enPct %>% · AR <%= a.localeSplit.arPct %>%
         </span>
       </div>
-      <div class="w-full h-3 rounded-full bg-base-300 overflow-hidden flex mt-2" aria-hidden="true">
-        <div
-          id="analytics-split-bar-en"
-          class="h-full bg-[#95eb4b] transition-[width] duration-300"
-          style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.enPct || 0))) %>%"
-        ></div>
-        <div
-          id="analytics-split-bar-ar"
-          class="h-full bg-base-content/35 transition-[width] duration-300"
-          style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.arPct || 0))) %>%"
-        ></div>
+    </div>
+
+    <div id="analytics-daily-chart" class="h-36 flex items-end gap-1.5 sm:gap-2 pt-2">
+      <% if (daily.length === 0) { %>
+        <div class="w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55">
+          Visit any public page to see daily traffic bars appear here.
+        </div>
+      <% } else { %>
+        <% daily.slice(-21).forEach(function (pt) {
+             const total = Number(pt.pageviews || 0);
+             const enV = Number(pt.enViews || 0);
+             const arV = Number(pt.arViews || 0);
+             const totalH = Math.max(8, Math.round((total / maxDailyViews) * 100));
+             const enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
+             const arShare = Math.max(0, 100 - enShare);
+             const shortDate = String(pt.date || '').slice(5);
+        %>
+          <div
+            class="flex-1 min-w-[14px] h-full flex flex-col justify-end items-center gap-1.5 group"
+            title="<%= pt.date %> — <%= total %> views (EN <%= enV %>, AR <%= arV %>)<%= pt.conversions ? ', ' + pt.conversions + ' leads' : '' %>"
+          >
+            <div class="w-full max-w-[34px] flex-1 flex items-end">
+              <div
+                class="w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-85"
+                style="height: <%= totalH %>%"
+              >
+                <% if (arShare > 0) { %>
+                  <div class="w-full bg-base-content/30" style="height: <%= arShare %>%"></div>
+                <% } %>
+                <% if (enShare > 0) { %>
+                  <div class="w-full bg-[#95eb4b]" style="height: <%= enShare %>%"></div>
+                <% } %>
+              </div>
+            </div>
+            <span class="text-[10px] font-mono text-base-content/45 tabular-nums truncate max-w-full"><%= shortDate %></span>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+
+    <div class="w-full h-1.5 rounded-full bg-base-300 overflow-hidden flex" aria-hidden="true">
+      <div
+        id="analytics-split-bar-en"
+        class="h-full bg-[#95eb4b] transition-[width] duration-300"
+        style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.enPct || 0))) %>%"
+      ></div>
+      <div
+        id="analytics-split-bar-ar"
+        class="h-full bg-base-content/30 transition-[width] duration-300"
+        style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.arPct || 0))) %>%"
+      ></div>
+    </div>
+  </div>
+
+  <!-- Most Read Sections & Top Countries -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <!-- Most Read Sections -->
+    <div class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most read sections</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Sections visitors actively stop and read, ranked by reads and dwell time.</p>
+      </div>
+
+      <div id="analytics-top-sections" class="space-y-3">
+        <% if (topSections.length === 0) { %>
+          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
+            No section reads recorded yet. As visitors scroll through public pages, top sections appear here.
+          </div>
+        <% } else { %>
+          <% topSections.forEach(function (sec) {
+               const pct = Math.max(6, Math.round((Number(sec.reads || 0) / maxSectionReads) * 100));
+          %>
+            <div class="p-3.5 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 flex items-center gap-2">
+                  <span class="font-medium text-sm text-base-content truncate"><%= sec.sectionLabel %></span>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-base-200 text-base-content/60 shrink-0"><%= sec.path %></span>
+                </div>
+                <div class="flex items-center gap-3 shrink-0 text-xs tabular-nums">
+                  <span class="font-semibold text-base-content"><%= Number(sec.reads || 0).toLocaleString('en-US') %> reads</span>
+                  <span class="text-base-content/60">avg <%= fmtDur(sec.avgDwellSec) %></span>
+                </div>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= pct %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Top Countries -->
+    <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top countries</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Visitor regions detected via CDN geo headers or browser timezone (zero IP storage).</p>
+      </div>
+
+      <div id="analytics-top-countries" class="space-y-3">
+        <% if (topCountries.length === 0) { %>
+          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
+            No country signals recorded yet. Regions populate automatically on live visitor sessions.
+          </div>
+        <% } else { %>
+          <% topCountries.forEach(function (c) {
+               const pct = Math.max(6, Math.round((Number(c.visits || 0) / maxCountryVisits) * 100));
+          %>
+            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="inline-flex items-center justify-center w-8 h-6 rounded-md bg-base-200 font-mono text-[11px] font-semibold text-base-content/80 shrink-0"><%= c.countryCode %></span>
+                  <span class="text-sm font-medium text-base-content truncate"><%= c.countryName %></span>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0 text-xs tabular-nums">
+                  <span class="font-semibold text-base-content"><%= Number(c.visits || 0).toLocaleString('en-US') %></span>
+                  <span class="text-base-content/55"><%= c.sharePct %>%</span>
+                </div>
+              </div>
+              <div class="h-1 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= pct %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
       </div>
     </div>
   </div>
 
-  <!-- Top Pages Table & Tracking Integrations Grid -->
-  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-    <!-- Top Pages Table -->
-    <div class="xl:col-span-7 card card-border bg-base-200/50 border-base-content/10">
-      <div class="card-body p-5 sm:p-6">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 class="card-title text-base sm:text-lg font-bold">Most Visited Pages</h3>
-            <p class="text-xs text-base-content/70 mt-0.5">
-              Top public routes ranked by total page views.
-            </p>
-          </div>
-        </div>
+  <!-- Audience Insights Row: Devices, Traffic Sources, Top CTA Clicks -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <!-- Devices -->
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Devices</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, and tablet share.</p>
+      </div>
+      <div id="analytics-devices" class="space-y-3">
+        <% if (devices.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No device data yet.</p>
+        <% } else { %>
+          <% devices.forEach(function (d) { %>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-base-content"><%= fmtDeviceLabel(d.device) %></span>
+                <span class="tabular-nums text-base-content/70"><%= Number(d.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= d.sharePct %>%</strong></span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= Math.max(4, Number(d.sharePct || 0)) %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
 
-        <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
-          <table class="table table-zebra table-sm sm:table-md">
-            <thead>
-              <tr class="text-xs uppercase tracking-wider text-base-content/70">
-                <th>Page Path</th>
-                <th class="text-end">Total Views</th>
-                <th class="text-end">English</th>
-                <th class="text-end">Arabic</th>
+    <!-- Traffic Sources -->
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Traffic sources</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Referrers, UTM campaigns, and direct visits.</p>
+      </div>
+      <div id="analytics-referrers" class="space-y-2.5">
+        <% if (referrers.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No source data yet.</p>
+        <% } else { %>
+          <% referrers.forEach(function (ref) { %>
+            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">
+              <span class="font-medium text-base-content truncate"><%= ref.source %></span>
+              <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(ref.visits || 0).toLocaleString('en-US') %> (<%= ref.sharePct %>%)</span>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Top CTA Clicks -->
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top CTA clicks</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Contact, service, email, and phone actions.</p>
+      </div>
+      <div id="analytics-top-clicks" class="space-y-2.5">
+        <% if (topClicks.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No CTA clicks tracked yet.</p>
+        <% } else { %>
+          <% topClicks.forEach(function (clk) { %>
+            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">
+              <div class="min-w-0">
+                <div class="font-medium text-base-content truncate"><%= clk.label %></div>
+                <div class="font-mono text-[10px] text-base-content/50 truncate"><%= clk.path %> → <%= clk.targetHref %></div>
+              </div>
+              <span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold tabular-nums shrink-0">
+                <%= Number(clk.clicks || 0).toLocaleString('en-US') %>
+              </span>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Pages Table & External Tracking Grid -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <!-- Top Pages -->
+    <div class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most visited routes</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Top public pages with views, active time, and average scroll depth.</p>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
+        <table class="table table-sm sm:table-md">
+          <thead>
+            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+              <th>Route</th>
+              <th class="text-end">Views</th>
+              <th class="text-end">EN</th>
+              <th class="text-end">AR</th>
+              <th class="text-end">Avg. time</th>
+              <th class="text-end">Scroll</th>
+            </tr>
+          </thead>
+          <tbody id="analytics-top-pages">
+            <% if (topPages.length === 0) { %>
+              <tr>
+                <td colspan="6" class="text-center py-10 text-sm text-base-content/55">
+                  No page visits recorded yet. Traffic appears automatically as visitors browse the site.
+                </td>
               </tr>
-            </thead>
-            <tbody id="analytics-top-pages">
-              <% if (!a.topPages || a.topPages.length === 0) { %>
-                <tr>
-                  <td colspan="4" class="text-center py-8 text-sm text-base-content/65">
-                    No page visits recorded yet. Visit the live English or Arabic site to see traffic appear here.
+            <% } else { %>
+              <% topPages.forEach(function (row) {
+                   const barPct = Math.max(4, Math.round((Number(row.views || 0) / maxTopViews) * 100));
+              %>
+                <tr class="hover:bg-base-200/40">
+                  <td class="min-w-[160px]">
+                    <div class="font-medium text-sm text-base-content break-all"><%= row.path %></div>
+                    <div class="mt-1.5 h-1 w-full max-w-[180px] rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                      <div class="h-full rounded-full bg-[#95eb4b]/80" style="width: <%= barPct %>%"></div>
+                    </div>
                   </td>
+                  <td class="text-end tabular-nums font-semibold text-base-content"><%= Number(row.views || 0).toLocaleString('en-US') %></td>
+                  <td class="text-end tabular-nums text-base-content/70"><%= Number(row.enViews || 0).toLocaleString('en-US') %></td>
+                  <td class="text-end tabular-nums text-base-content/70"><%= Number(row.arViews || 0).toLocaleString('en-US') %></td>
+                  <td class="text-end tabular-nums text-base-content/75 whitespace-nowrap"><%= row.avgDurationSec > 0 ? fmtDur(row.avgDurationSec) : '—' %></td>
+                  <td class="text-end tabular-nums text-base-content/75"><%= row.avgScrollPct > 0 ? (row.avgScrollPct + '%') : '—' %></td>
                 </tr>
-              <% } else { %>
-                <% a.topPages.forEach(function (row) { %>
-                  <tr>
-                    <td class="font-semibold text-sm break-all"><%= row.path %></td>
-                    <td class="text-end tabular-nums font-bold"><%= Number(row.views || 0).toLocaleString('en-US') %></td>
-                    <td class="text-end tabular-nums text-base-content/80"><%= Number(row.enViews || 0).toLocaleString('en-US') %></td>
-                    <td class="text-end tabular-nums text-base-content/80"><%= Number(row.arViews || 0).toLocaleString('en-US') %></td>
-                  </tr>
-                <% }); %>
-              <% } %>
-            </tbody>
-          </table>
-        </div>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
       </div>
     </div>
 
     <!-- Optional External Analytics Tracking Settings -->
-    <div class="xl:col-span-5 card card-border bg-base-200/50 border-base-content/10">
-      <div class="card-body p-5 sm:p-6">
-        <div class="flex flex-wrap items-start justify-between gap-2">
+    <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-base-content/10">
+        <div>
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">External analytics</h3>
+          <p class="text-xs text-base-content/60 mt-0.5 leading-relaxed">
+            Optional Umami or GA4 scripts injected on public pages only.
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span
+            id="umami-status-badge"
+            class="badge badge-xs <%= umamiConfigured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
+          >
+            Umami: <%= umamiConfigured ? 'Active' : 'Off' %>
+          </span>
+          <span
+            id="ga4-status-badge"
+            class="badge badge-xs <%= ga4Configured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
+          >
+            GA4: <%= ga4Configured ? 'Active' : 'Off' %>
+          </span>
+        </div>
+      </div>
+
+      <div id="tracking-form-status" role="alert" aria-live="polite" class="hidden mt-3"></div>
+
+      <form id="admin-tracking-form" class="mt-4 space-y-4">
+        <fieldset class="fieldset gap-3.5 p-0">
+          <legend class="fieldset-legend sr-only">Umami and Google Analytics 4 Settings</legend>
+
           <div>
-            <h3 class="card-title text-base sm:text-lg font-bold">External Tracking (Optional)</h3>
-            <p class="text-xs text-base-content/70 mt-1 leading-relaxed">
-              Connect Umami or Google Analytics 4 to public pages. These scripts are never added to Admin screens.
+            <label for="umami-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+              Umami website ID
+            </label>
+            <input
+              id="umami-id-input"
+              name="umamiWebsiteId"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              value="<%= s.umamiWebsiteId || '' %>"
+              placeholder="9f8e7d6c-5b4a-3210-fedc-ba9876543210"
+              class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+            />
+            <p class="text-[11px] text-base-content/55 mt-1">
+              Leave blank to disable Umami tracking.
             </p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <span
-              id="umami-status-badge"
-              class="badge badge-xs <%= umamiConfigured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-bold' : 'badge-soft' %>"
-            >
-              Umami: <%= umamiConfigured ? 'Active' : 'Off' %>
-            </span>
-            <span
-              id="ga4-status-badge"
-              class="badge badge-xs <%= ga4Configured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-bold' : 'badge-soft' %>"
-            >
-              GA4: <%= ga4Configured ? 'Active' : 'Off' %>
-            </span>
+
+          <div>
+            <label for="umami-url-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+              Umami script URL (optional)
+            </label>
+            <input
+              id="umami-url-input"
+              name="umamiScriptUrl"
+              type="url"
+              autocomplete="off"
+              spellcheck="false"
+              value="<%= s.umamiScriptUrl || '' %>"
+              placeholder="https://cloud.umami.is/script.js"
+              class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+            />
           </div>
+
+          <div>
+            <label for="ga4-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+              Google Analytics 4 measurement ID
+            </label>
+            <input
+              id="ga4-id-input"
+              name="ga4MeasurementId"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              value="<%= s.ga4MeasurementId || '' %>"
+              placeholder="G-XXXXXXXXXX"
+              class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+            />
+            <p class="text-[11px] text-base-content/55 mt-1">
+              Leave blank to disable Google Analytics 4.
+            </p>
+          </div>
+        </fieldset>
+
+        <div class="pt-1">
+          <button
+            id="save-tracking-btn"
+            type="submit"
+            class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6"
+          >
+            Save tracking settings
+          </button>
         </div>
-
-        <div id="tracking-form-status" role="alert" aria-live="polite" class="hidden mt-3"></div>
-
-        <form id="admin-tracking-form" class="mt-3 space-y-4">
-          <fieldset class="fieldset gap-3">
-            <legend class="fieldset-legend sr-only">Umami and Google Analytics 4 Settings</legend>
-
-            <div>
-              <label for="umami-id-input" class="label text-sm font-semibold text-base-content mb-1">
-                Umami Website ID
-              </label>
-              <input
-                id="umami-id-input"
-                name="umamiWebsiteId"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                value="<%= s.umamiWebsiteId || '' %>"
-                placeholder="e.g. 9f8e7d6c-5b4a-3210-fedc-ba9876543210"
-                class="input w-full bg-base-100 border-base-content/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              />
-              <p class="label text-xs text-base-content/65 whitespace-normal mt-1">
-                Found in Umami → Websites → Edit. Leave blank to turn Umami off.
-              </p>
-            </div>
-
-            <div>
-              <label for="umami-url-input" class="label text-sm font-semibold text-base-content mb-1">
-                Umami Script URL (Optional)
-              </label>
-              <input
-                id="umami-url-input"
-                name="umamiScriptUrl"
-                type="url"
-                autocomplete="off"
-                spellcheck="false"
-                value="<%= s.umamiScriptUrl || '' %>"
-                placeholder="https://cloud.umami.is/script.js"
-                class="input w-full bg-base-100 border-base-content/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              />
-              <p class="label text-xs text-base-content/65 whitespace-normal mt-1">
-                Only needed if you self-host Umami. Defaults to Umami Cloud when blank.
-              </p>
-            </div>
-
-            <div>
-              <label for="ga4-id-input" class="label text-sm font-semibold text-base-content mb-1">
-                Google Analytics 4 Measurement ID
-              </label>
-              <input
-                id="ga4-id-input"
-                name="ga4MeasurementId"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                value="<%= s.ga4MeasurementId || '' %>"
-                placeholder="e.g. G-XXXXXXXXXX"
-                class="input w-full bg-base-100 border-base-content/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              />
-              <p class="label text-xs text-base-content/65 whitespace-normal mt-1">
-                Starts with G- (Google Analytics → Admin → Data Streams). Leave blank to turn GA4 off.
-              </p>
-            </div>
-          </fieldset>
-
-          <div class="pt-1 flex flex-wrap items-center gap-2">
-            <button
-              id="save-tracking-btn"
-              type="submit"
-              class="btn rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#95eb4b]"
-            >
-              Save Tracking Settings
-            </button>
-          </div>
-        </form>
-      </div>
+      </form>
     </div>
   </div>
 </div>

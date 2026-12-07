@@ -1,47 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AR_DETAILS, AR_SEO } from '../data/i18n-ar';
+import { HOME_ABOUT_TEASER, type HomeAboutTeaserContent } from '../content/home';
+import { PRICING_PAGE, type PricingPageContent } from '../content/pricing';
 import {
   getAllServiceEditorialEntries,
   getServiceEditorialBySlug,
   type ServiceEditorialEntry,
-} from '../data/servicesEditorial';
+} from '../content/services';
+import { AR_SEO } from '../data/i18n-ar';
 import { getEffectiveUi } from '../services/cmsService';
 import type { Locale } from '../types/cms';
 import type { UiDictionary } from '../types/i18n';
 import { SectorFeatureConfig, getSectorFeature } from './industryCards';
 
-export interface RawHeading {
-  tag: string;
-  text: string;
-}
-
 export interface RawButton {
-  text: string;
-  href: string;
-}
-
-export interface RawImage {
-  src: string;
-  alt: string;
-}
-
-export interface RawSection {
-  headings: RawHeading[];
-  paragraphs: string[];
-  lists: string[];
-  buttons: RawButton[];
-  images: RawImage[];
-}
-
-export interface RawPageData {
-  title: string;
-  sections: RawSection[];
-}
-
-export type ExtractedPagesMap = Record<string, RawPageData>;
-
-export interface NavLink {
   text: string;
   href: string;
 }
@@ -49,6 +21,11 @@ export interface NavLink {
 export interface ImageAsset {
   src: string;
   alt: string;
+}
+
+export interface NavLink {
+  text: string;
+  href: string;
 }
 
 export interface MetricItem {
@@ -166,6 +143,7 @@ export interface HomePageData {
     phases: ImplementationPhaseItem[];
     cta: RawButton;
   };
+  aboutTeaser: HomeAboutTeaserContent;
   whoIsInsource: {
     badge: string;
     headline: string;
@@ -195,36 +173,6 @@ export interface ServicesHubData {
   services: ServiceCardItem[];
 }
 
-export interface IndustriesHubData {
-  title: string;
-  hero: {
-    eyebrow: string;
-    headline: string;
-    description: string;
-    image: ImageAsset;
-  };
-  introIndex: string;
-  introHeading: string;
-  industries: IndustryCardItem[];
-}
-
-export interface LeadGenPageData {
-  title: string;
-  hero: {
-    eyebrow: string;
-    headline: string;
-    description: string;
-    cta: RawButton;
-    image: ImageAsset;
-  };
-  stages: LeadGenStageItem[];
-  qualitySla: HomePageData['qualitySla'];
-  bottomCta: {
-    headline: string;
-    button: RawButton;
-  };
-}
-
 export interface PricingPageData {
   title: string;
   hero: {
@@ -240,24 +188,7 @@ export interface PricingPageData {
     headline: string;
     button: RawButton;
   };
-}
-
-export interface ImplementationPageData {
-  title: string;
-  hero: {
-    eyebrow: string;
-    headline: string;
-    description: string;
-    cta: RawButton;
-    image: ImageAsset;
-  };
-  whoIsInsource: HomePageData['whoIsInsource'];
-  whyChooseUs: HomePageData['whyChooseUs'];
-  phases: ImplementationPhaseItem[];
-  bottomCta: {
-    headline: string;
-    button: RawButton;
-  };
+  content: PricingPageContent;
 }
 
 export interface DetailPageData {
@@ -361,33 +292,33 @@ export interface FooterData {
   };
 }
 
-const dataPath = path.resolve(process.cwd(), 'src/data/extracted-pages.json');
-const rawJson = fs.readFileSync(dataPath, 'utf-8');
-export const extractedPages: ExtractedPagesMap = JSON.parse(rawJson) as ExtractedPagesMap;
+/**
+ * Active public route index (exported as `extractedPages` for E2E & route verification compatibility).
+ */
+export const extractedPages: Record<string, { title: string }> = {
+  '/': { title: 'Insource | Customer Experience, Sales & Growth Operations' },
+  '/services': { title: 'Customer Experience & Growth Services | Insource' },
+  '/pricing': { title: 'Custom Operational Pricing | Insource' },
+  '/about': { title: 'About Us & Success Partners | Insource' },
+  '/contact': { title: 'Contact Us | Insource' },
+  ...Object.fromEntries(
+    getAllServiceEditorialEntries('en').map((svc) => [`/services/${svc.slug}`, { title: svc.seoTitle }])
+  ),
+};
 
 export function cleanImageUrl(rawSrc: string | undefined): string {
   if (!rawSrc) {
     return '/images/brand-hero.webp';
   }
+  if (rawSrc.includes('/_next/image')) {
+    const match = rawSrc.match(/[?&]url=([^&]+)/);
+    if (match?.[1]) {
+      const decoded = decodeURIComponent(match[1]).replace(/^\/+/, '');
+      return decoded.startsWith('images/') ? `/${decoded}` : `/images/${decoded}`;
+    }
+  }
   if (rawSrc.startsWith('/images/') || rawSrc.startsWith('/uploads/')) {
     return rawSrc;
-  }
-  try {
-    if (rawSrc.includes('url=')) {
-      const parsed = new URL(rawSrc, 'https://insource-eg.com');
-      const urlParam = parsed.searchParams.get('url');
-      if (urlParam) {
-        const cleanFilename = urlParam.replace(/^\/+/, '');
-        return `/images/${cleanFilename}`;
-      }
-    }
-  } catch {
-    // Fallback to regex parsing below
-  }
-  const match = rawSrc.match(/url=([^&]+)/);
-  if (match && match[1]) {
-    const decoded = decodeURIComponent(match[1]).replace(/^\/+/, '');
-    return `/images/${decoded}`;
   }
   const cleaned = rawSrc.replace(/^\/+/, '');
   return `/images/${cleaned}`;
@@ -401,7 +332,12 @@ function prefixHref(href: string, locale: Locale): string {
   if (locale !== 'ar') {
     return href;
   }
-  if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+  if (
+    href.startsWith('http://') ||
+    href.startsWith('https://') ||
+    href.startsWith('mailto:') ||
+    href.startsWith('tel:')
+  ) {
     return href;
   }
   if (href === '/') {
@@ -480,7 +416,7 @@ export function getServicesHubData(locale: Locale = 'en'): ServicesHubData {
     href: prefixHref(`/services/${entry.slug}`, locale),
     image: entry.heroImage,
     imageAlt: entry.heroImageAlt,
-    ctaText: locale === 'ar' ? 'عرض التفاصيل' : 'View service',
+    ctaText: ui.services.exploreCta,
     wide: idx === 0 || idx === 5,
   }));
 
@@ -488,125 +424,77 @@ export function getServicesHubData(locale: Locale = 'en'): ServicesHubData {
     title: ui.services.hubTitle,
     hero: {
       eyebrow: '',
-      headline:
-        locale === 'ar'
-          ? 'عمليات متخصصة لخدمة العملاء والمبيعات والتقنية.'
-          : 'Dedicated teams for customer care, sales, and operations.',
-      description:
-        locale === 'ar'
-          ? 'نعمل من القاهرة لبناء وتشغيل فرق ثنائية اللغة تتكامل مع أدواتك اليومية دون أعباء التأسيس الداخلي.'
-          : 'Operating from Cairo, we run dedicated bilingual teams across customer support, outbound sales, technical helpdesks, and back-office operations.',
+      headline: ui.services.hubHeroHeadline,
+      description: ui.services.hubHeroDescription,
       image: {
-        src: '/images/editorial/service-strategy.webp',
-        alt: locale === 'ar' ? 'فرق العمليات وتجربة العملاء في إنسورس' : 'Insource customer care and growth operations team',
+        src: ui.services.hubHeroImage,
+        alt: ui.services.hubHeroImageAlt,
       },
     },
     introIndex: '',
-    introHeading:
-      locale === 'ar'
-        ? 'اختر المسار التشغيلي الذي تحتاجه.'
-        : 'Nine focused operational practices.',
+    introHeading: ui.services.hubIntroHeading,
     services,
   };
 }
 
-export function getIndustriesHubData(locale: Locale = 'en'): IndustriesHubData {
+const DEFAULT_INDUSTRY_IMAGES = [
+  '/images/healthcare.webp',
+  '/images/technology.webp',
+  '/images/retail.webp',
+  '/images/back-office.webp',
+  '/images/energy.webp',
+  '/images/banking.webp',
+];
+
+function buildIndustryItems(locale: Locale): IndustryCardItem[] {
   const ui = getEffectiveUi(locale);
-  const page = extractedPages['/industries'];
-  const gridSec = page?.sections[2];
-  const images = gridSec?.images || [];
-
-  const industries: IndustryCardItem[] = ui.industries.items.map((item, idx) => {
-    const img = images[idx];
+  return ui.industries.items.map((item, idx) => {
     const baseFeature = getSectorFeature(item.slug, idx);
-    const localizedFeature: SectorFeatureConfig = {
-      ...baseFeature,
-      badge: item.badge || baseFeature.badge,
-      nodeLabel: item.nodeLabel || baseFeature.nodeLabel,
-    };
-
     return {
       number: padIndex(idx + 1),
       slug: item.slug,
       title: item.title,
       subtitleTag: item.subtitleTag,
       description: item.description,
-      href: prefixHref('/#industries-section', locale),
-      image: cleanImageUrl(img?.src),
-      imageAlt: locale === 'ar' ? item.title : img?.alt || item.title,
-      ctaText: `${ui.industries.exploreCta} ↗`,
-      wide: idx === 0 || idx === 5 || idx === 10,
-      feature: localizedFeature,
+      href: prefixHref('/contact', locale),
+      image: DEFAULT_INDUSTRY_IMAGES[idx % DEFAULT_INDUSTRY_IMAGES.length] ?? '/images/technology.webp',
+      imageAlt: item.title,
+      ctaText: ui.industries.exploreCta,
+      wide: idx === 0 || idx === 5,
+      feature: {
+        ...baseFeature,
+        badge: item.badge || baseFeature.badge,
+        nodeLabel: item.nodeLabel || baseFeature.nodeLabel,
+      },
     };
   });
-
-  return {
-    title: ui.industries.hubTitle,
-    hero: {
-      eyebrow: ui.industries.eyebrow,
-      headline: ui.industries.hubHeroHeadline,
-      description: ui.industries.hubHeroDescription,
-      image: {
-        src: ui.industries.hubHeroImage,
-        alt: ui.industries.hubHeroImageAlt,
-      },
-    },
-    introIndex: ui.hero.scrollLabel,
-    introHeading: ui.industries.hubIntroHeading,
-    industries,
-  };
 }
 
-export function getLeadGenData(locale: Locale = 'en'): LeadGenPageData {
-  const ui = getEffectiveUi(locale);
-  const page = extractedPages['/lead-gen'];
-  const heroSec = page?.sections[1];
-  const stagesSec = page?.sections[2];
-  const images = stagesSec?.images || [];
+const DEFAULT_STAGE_IMAGES = [
+  '/images/service-sales-growth.webp',
+  '/images/service-strategy-tech.webp',
+  '/images/service-digital-cx.webp',
+  '/images/service-customer-care.webp',
+  '/images/technology.webp',
+  '/images/healthcare.webp',
+  '/images/partnership-cta.webp',
+];
 
-  const stages: LeadGenStageItem[] = ui.leadGen.stages.map((st, idx) => ({
-    number: st.number,
-    title: st.title,
-    description: st.description,
-    image: cleanImageUrl(images[idx]?.src),
-    imageAlt: st.title,
-  }));
+const DEFAULT_TIER_IMAGES = [
+  '/images/service-customer-care.webp',
+  '/images/service-sales-growth.webp',
+  '/images/service-strategy-tech.webp',
+];
 
-  return {
-    title: ui.leadGen.pageTitle,
-    hero: {
-      eyebrow: ui.leadGen.eyebrow,
-      headline: ui.leadGen.headline,
-      description: ui.leadGen.description,
-      cta: { text: ui.leadGen.ctaText, href: prefixHref('/contact', locale) },
-      image: {
-        src: cleanImageUrl(heroSec?.images[0]?.src),
-        alt: locale === 'ar' ? ui.leadGen.headline : heroSec?.images[0]?.alt || 'Lead Gen Engine at Insource',
-      },
-    },
-    stages,
-    qualitySla: {
-      eyebrow: ui.sla.eyebrow,
-      headline: ui.sla.headline,
-      description: ui.sla.description,
-      negativeTitle: ui.sla.negativeTitle,
-      negativeItems: [...ui.sla.negativeItems],
-      positiveTitle: ui.sla.positiveTitle,
-      positiveItems: [...ui.sla.positiveItems],
-    },
-    bottomCta: {
-      headline: ui.leadGen.bottomHeadline,
-      button: { text: ui.leadGen.ctaText, href: prefixHref('/contact', locale) },
-    },
-  };
-}
+const DEFAULT_PHASE_IMAGES = [
+  '/images/service-strategy-tech.webp',
+  '/images/technology.webp',
+  '/images/service-sales-growth.webp',
+  '/images/partnership-cta.webp',
+];
 
 export function getPricingData(locale: Locale = 'en'): PricingPageData {
   const ui = getEffectiveUi(locale);
-  const page = extractedPages['/pricing'];
-  const heroSec = page?.sections[1];
-  const tiersSec = page?.sections[2];
-  const images = tiersSec?.images || [];
 
   const tiers: PricingTierItem[] = ui.pricing.tiers.map((tier, idx) => ({
     number: tier.number,
@@ -615,11 +503,11 @@ export function getPricingData(locale: Locale = 'en'): PricingPageData {
     period: tier.period,
     quota: tier.quota,
     features: [...tier.features],
-    image: cleanImageUrl(images[idx]?.src),
+    image: DEFAULT_TIER_IMAGES[idx] ?? '/images/service-sales-growth.webp',
     imageAlt: tier.name,
     recommended: tier.recommended,
     ctaText: tier.ctaText,
-    ctaHref: prefixHref('/contact', locale),
+    ctaHref: prefixHref(tier.ctaHref, locale),
   }));
 
   return {
@@ -629,10 +517,7 @@ export function getPricingData(locale: Locale = 'en'): PricingPageData {
       headline: ui.pricing.heroHeadline,
       description: ui.pricing.heroDescription,
       cta: { text: ui.pricing.heroCtaText, href: prefixHref('/contact', locale) },
-      image: {
-        src: cleanImageUrl(heroSec?.images[0]?.src),
-        alt: locale === 'ar' ? ui.pricing.heroHeadline : heroSec?.images[0]?.alt || 'Pricing at Insource',
-      },
+      image: { src: '/images/banking.webp', alt: ui.pricing.heroHeadline },
     },
     tiers,
     qualitySla: {
@@ -646,25 +531,24 @@ export function getPricingData(locale: Locale = 'en'): PricingPageData {
     },
     bottomCta: {
       headline: ui.pricing.bottomHeadline,
-      button: { text: ui.pricing.ctaText, href: prefixHref('/contact', locale) },
+      button: { text: ui.pricing.heroCtaText, href: prefixHref('/contact', locale) },
     },
+    content: PRICING_PAGE[locale],
   };
 }
 
-const DEFAULT_PHASE_IMAGES = [
-  '/images/service-strategy-tech.webp',
-  '/images/technology.webp',
-  '/images/service-sales-growth.webp',
-  '/images/partnership-cta.webp',
-];
-
-export function getImplementationData(locale: Locale = 'en'): ImplementationPageData {
+export function getHomePageData(locale: Locale = 'en'): HomePageData {
   const ui = getEffectiveUi(locale);
-  const home = extractedPages['/'];
-  const page = extractedPages['/implementation'];
-  const heroSec = page?.sections[1];
-  const whoSec = home?.sections[9];
-  const whySec = home?.sections[10];
+  const allServices = getServicesHubData(locale).services;
+  const pricingFull = getPricingData(locale);
+
+  const stages: LeadGenStageItem[] = ui.leadGen.stages.map((st, idx) => ({
+    number: st.number,
+    title: st.title,
+    description: st.description,
+    image: DEFAULT_STAGE_IMAGES[idx] ?? '/images/service-sales-growth.webp',
+    imageAlt: st.title,
+  }));
 
   const phases: ImplementationPhaseItem[] = ui.roadmap.phases.map((ph, idx) => ({
     number: ph.number,
@@ -674,60 +558,6 @@ export function getImplementationData(locale: Locale = 'en'): ImplementationPage
     image: DEFAULT_PHASE_IMAGES[idx] ?? '/images/service-strategy-tech.webp',
     imageAlt: ph.title,
   }));
-
-  return {
-    title:
-      locale === 'ar'
-        ? 'من هي إنسورس وخارطة التنفيذ | إنسورس'
-        : 'Who Is Insource & Implementation Roadmap | Insource',
-    hero: {
-      eyebrow: '',
-      headline: ui.roadmap.headline,
-      description: ui.roadmap.description,
-      cta: { text: ui.roadmap.ctaText, href: prefixHref('/contact', locale) },
-      image: {
-        src: cleanImageUrl(heroSec?.images[0]?.src),
-        alt: ui.roadmap.headline,
-      },
-    },
-    whoIsInsource: {
-      badge: ui.company.card1.badge,
-      headline: ui.company.card1.headline,
-      description: ui.company.card1.description,
-      stats: ui.company.card1.stats.map((s) => ({ ...s })),
-      images: (whoSec?.images || []).map((img, idx) => ({
-        src: cleanImageUrl(img.src),
-        alt: ui.company.card1.imageAlts[idx] ?? img.alt ?? 'Insource operations',
-      })),
-    },
-    whyChooseUs: {
-      badge: ui.company.card2.badge,
-      headline: ui.company.card2.headline,
-      description: ui.company.card2.description,
-      stats: ui.company.card2.stats.map((s) => ({ ...s })),
-      images: (whySec?.images || []).map((img, idx) => ({
-        src: cleanImageUrl(img.src),
-        alt: ui.company.card2.imageAlts[idx] ?? img.alt ?? 'Insource operations',
-      })),
-    },
-    phases,
-    bottomCta: {
-      headline: ui.leadGen.bottomHeadline,
-      button: { text: ui.roadmap.ctaText, href: prefixHref('/contact', locale) },
-    },
-  };
-}
-
-export function getHomePageData(locale: Locale = 'en'): HomePageData {
-  const ui = getEffectiveUi(locale);
-  const home = extractedPages['/'];
-  const leadGenSec = home?.sections[6];
-
-  const allServices = getServicesHubData(locale).services;
-  const allIndustries = getIndustriesHubData(locale).industries;
-  const leadGenFull = getLeadGenData(locale);
-  const pricingFull = getPricingData(locale);
-  const implementationFull = getImplementationData(locale);
 
   return {
     title: ui.hero.pageTitle,
@@ -754,19 +584,19 @@ export function getHomePageData(locale: Locale = 'en'): HomePageData {
       eyebrow: ui.industries.eyebrow,
       headline: ui.industries.headline,
       description: ui.industries.description,
-      items: allIndustries,
+      items: buildIndustryItems(locale),
       cta: {
         text: ui.industries.allCtaText,
         href: prefixHref(ui.industries.allCtaHref, locale),
       },
     },
-    qualitySla: leadGenFull.qualitySla,
+    qualitySla: pricingFull.qualitySla,
     leadGenPreview: {
       eyebrow: ui.leadGen.eyebrow,
       headline: ui.leadGen.headline,
       description: ui.leadGen.description,
-      backgroundImage: cleanImageUrl(leadGenSec?.images[0]?.src),
-      stages: leadGenFull.stages,
+      backgroundImage: '/images/service-sales-growth.webp',
+      stages,
       cta: { text: ui.leadGen.ctaText, href: prefixHref('/contact', locale) },
     },
     pricingPreview: {
@@ -783,14 +613,27 @@ export function getHomePageData(locale: Locale = 'en'): HomePageData {
       eyebrow: locale === 'ar' ? 'خارطة التنفيذ' : 'IMPLEMENTATION ROADMAP',
       headline: ui.roadmap.headline,
       description: ui.roadmap.description,
-      phases: implementationFull.phases,
+      phases,
       cta: {
         text: ui.roadmap.ctaText,
         href: prefixHref('/contact', locale),
       },
     },
-    whoIsInsource: implementationFull.whoIsInsource,
-    whyChooseUs: implementationFull.whyChooseUs,
+    aboutTeaser: HOME_ABOUT_TEASER[locale],
+    whoIsInsource: {
+      badge: ui.company.card1.badge,
+      headline: ui.company.card1.headline,
+      description: ui.company.card1.description,
+      stats: ui.company.card1.stats.map((s) => ({ ...s })),
+      images: [],
+    },
+    whyChooseUs: {
+      badge: ui.company.card2.badge,
+      headline: ui.company.card2.headline,
+      description: ui.company.card2.description,
+      stats: ui.company.card2.stats.map((s) => ({ ...s })),
+      images: [],
+    },
   };
 }
 
@@ -806,9 +649,7 @@ export function getDetailPageData(routeKey: string, locale: Locale = 'en'): Deta
   }
 
   const ui = getEffectiveUi(locale);
-  const category: 'SERVICES' | 'INDUSTRIES' = 'SERVICES';
-  const categoryLabel = ui.detail.servicesCategoryLabel;
-  const categoryHref: '/services' | '/industries' | '/ar/services' | '/ar/industries' =
+  const categoryHref: '/services' | '/ar/services' =
     locale === 'ar' ? '/ar/services' : '/services';
 
   const servicesHub = getServicesHubData(locale).services;
@@ -832,11 +673,11 @@ export function getDetailPageData(routeKey: string, locale: Locale = 'en'): Deta
   return {
     routeKey,
     slug,
-    category,
-    categoryLabel,
+    category: 'SERVICES',
+    categoryLabel: ui.detail.servicesCategoryLabel,
     categoryHref,
     indexNumber: editorial.number,
-    breadcrumb: `${categoryLabel} / ${editorial.number}`,
+    breadcrumb: `${ui.detail.servicesCategoryLabel} / ${editorial.number}`,
     name: editorial.name,
     title: editorial.seoTitle,
     hero: {
@@ -899,7 +740,7 @@ export function getContactPageData(locale: Locale = 'en'): ContactPageData {
     title: s.title,
     href: s.href,
   }));
-  const industries = getIndustriesHubData(locale).industries.map((ind) => ({
+  const industries = buildIndustryItems(locale).map((ind) => ({
     title: ind.title,
     href: ind.href,
   }));
@@ -1044,10 +885,6 @@ function resolveLocalOgImage(routeKey: string, remoteUrl: string, kind: 'og' | '
     const slug = routeKey.replace('/services/', '');
     return `/images/og/services-${slug}-${kind}.png`;
   }
-  if (routeKey.startsWith('/industries/')) {
-    const slug = routeKey.replace('/industries/', '');
-    return `/images/og/industries-${slug}-${kind}.png`;
-  }
   if (remoteUrl.endsWith('.webp')) {
     const filename = remoteUrl.split('/').pop() || 'brand-hero.webp';
     return `/images/${filename}`;
@@ -1078,16 +915,15 @@ export function getSeoMetadata(
   const canonical = locale === 'ar' ? arCanonical : enCanonical;
 
   const arSeoEntry = locale === 'ar' ? AR_SEO[normalizedRoute] : undefined;
-  const arDetailEntry = locale === 'ar' ? AR_DETAILS[normalizedRoute] : undefined;
-  const serviceEditorial = normalizedRoute.startsWith('/services/')
-    ? getServiceEditorialBySlug(normalizedRoute, locale)
-    : null;
+  const serviceSlug = normalizedRoute.startsWith('/services/')
+    ? normalizedRoute.replace(/^\/services\//, '')
+    : '';
+  const serviceEditorial = serviceSlug ? getServiceEditorialBySlug(serviceSlug, locale) : null;
 
   let pageTitle =
     override?.title ||
     serviceEditorial?.seoTitle ||
     arSeoEntry?.title ||
-    arDetailEntry?.title ||
     scraped?.title ||
     extractedPages[normalizedRoute]?.title ||
     (locale === 'ar'
@@ -1098,16 +934,15 @@ export function getSeoMetadata(
     override?.description ||
     serviceEditorial?.seoDescription ||
     arSeoEntry?.description ||
-    arDetailEntry?.hero.description ||
     scraped?.description ||
     (locale === 'ar'
       ? 'تبني إنسورس وتدير فرق تجربة العملاء، والدعم الفني، والمبيعات الخارجية، والتقنية عبر مصر ودول الخليج.'
       : 'Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.');
 
   if (normalizedRoute === '/blog' && !override?.title && locale === 'en') {
-    pageTitle = 'Operations & Growth Dispatches | Insource Blog';
+    pageTitle = 'Operations Journal | Insource Blog';
     description =
-      'Practical playbooks, SLA benchmarks, and operational checklists from our Cairo and GCC delivery teams.';
+      'Practical guides, QA frameworks, and operating habits written by our delivery leads in Egypt.';
   } else if (normalizedRoute === '/about' && !override?.title) {
     pageTitle =
       locale === 'ar'
@@ -1115,8 +950,8 @@ export function getSeoMetadata(
         : 'About Us & Success Partners | Insource';
     description =
       locale === 'ar'
-        ? 'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من القاهرة للشركات في الشرق الأوسط والسوق الأمريكي.'
-        : 'Meet Insource, a Cairo-based B2B sales, customer care, and operations partner serving organizations across MENA and the United States.';
+        ? 'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من مصر للشركات في الشرق الأوسط والسوق الأمريكي.'
+        : 'Meet Insource, an Egypt-based B2B sales, customer care, and operations partner serving organizations across MENA and the United States.';
   }
 
   const ogImageRemote = override?.ogImage
@@ -1130,7 +965,8 @@ export function getSeoMetadata(
     override?.ogImage || resolveLocalOgImage(normalizedRoute, twitterImageRemote, 'twitter');
   const isWebpOg = ogImageLocal.endsWith('.webp');
 
-  const heroPreloadImage = scraped?.heroImg ? cleanImageUrl(scraped.heroImg) : null;
+  const heroPreloadImage =
+    serviceEditorial?.heroImage || (scraped?.heroImg ? cleanImageUrl(scraped.heroImg) : null);
 
   const routeKeywords =
     locale === 'ar'
@@ -1152,7 +988,6 @@ export function getSeoMetadata(
           'B2B Lead Generation Egypt',
           'Omnichannel Customer Care',
           'Technical Support Outsourcing',
-          'Cairo Contact Center',
           pageTitle.replace(/\s*\|\s*Insource/i, ''),
         ].join(', ');
 
@@ -1161,13 +996,13 @@ export function getSeoMetadata(
     .replace(/^إنسورس\s*\|\s*/i, '')
     .trim();
   const localizedLeafName =
-    override?.title || arDetailEntry?.name || arSeoEntry?.ogTitle || cleanArTitle || pageTitle;
+    override?.title || serviceEditorial?.name || arSeoEntry?.ogTitle || cleanArTitle || pageTitle;
 
   const arBreadcrumbMap: Record<string, { name: string; item: string }> = {
     'https://insource-eg.com/': { name: 'الرئيسية', item: 'https://insource-eg.com/ar' },
     'https://insource-eg.com/services': { name: 'الخدمات', item: 'https://insource-eg.com/ar/services' },
-    'https://insource-eg.com/industries': { name: 'القطاعات', item: 'https://insource-eg.com/ar/industries' },
     'https://insource-eg.com/pricing': { name: 'الباقات', item: 'https://insource-eg.com/ar/pricing' },
+    'https://insource-eg.com/about': { name: 'من نحن', item: 'https://insource-eg.com/ar/about' },
     'https://insource-eg.com/contact': { name: 'تواصل معنا', item: 'https://insource-eg.com/ar/contact' },
   };
 
@@ -1240,14 +1075,14 @@ export function getSeoMetadata(
       '@id': `${canonical}#offers`,
       name:
         locale === 'ar'
-          ? 'باقات إنسورس الشهرية لتوليد الفرص البيعية'
-          : 'Insource Subscription-Based Outbound & CX Plans',
+          ? 'خطط التشغيل المخصصة من إنسورس'
+          : 'Insource Custom Outbound & CX Operations',
       url: canonical,
       itemListElement: pricing.tiers.map((tier, idx) => ({
         '@type': 'Offer',
         position: idx + 1,
-        name: locale === 'ar' ? `باقة ${tier.name}` : `${tier.name} Plan`,
-        description: `${tier.quota} — ${tier.features.join(', ')}`,
+        name: tier.name,
+        description: tier.features.join(', '),
         price: tier.price.replace(/[^0-9.]/g, ''),
         priceCurrency: 'USD',
         url: locale === 'ar' ? 'https://insource-eg.com/ar/contact' : 'https://insource-eg.com/contact',
@@ -1272,24 +1107,6 @@ export function getSeoMetadata(
         url: `https://insource-eg.com${s.href}`,
       })),
     });
-  } else if (normalizedRoute === '/industries') {
-    const industries = getIndustriesHubData(locale).industries;
-    schemas.push({
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      '@id': `${canonical}#itemlist`,
-      name:
-        locale === 'ar'
-          ? 'أطر التشغيل المتخصصة للقطاعات'
-          : 'Insource Industry-Specific Operational Frameworks',
-      itemListElement: industries.map((ind, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        name: ind.title,
-        description: ind.description,
-        url: `https://insource-eg.com${ind.href}`,
-      })),
-    });
   }
 
   if (override?.extraJsonLd) {
@@ -1298,11 +1115,12 @@ export function getSeoMetadata(
     }
   }
 
-  const ogTitle = override?.title || arSeoEntry?.ogTitle || arDetailEntry?.title || scraped?.ogTitle || pageTitle;
+  const ogTitle =
+    override?.title || serviceEditorial?.seoTitle || arSeoEntry?.ogTitle || scraped?.ogTitle || pageTitle;
   const ogDescription =
     override?.description ||
+    serviceEditorial?.seoDescription ||
     arSeoEntry?.ogDescription ||
-    arDetailEntry?.hero.description ||
     scraped?.ogDescription ||
     description;
 

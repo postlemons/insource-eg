@@ -13,7 +13,7 @@
     "twitterDescription": "Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.",
     "twitterImage": "https://insource-eg.com/twitter-image?71c0a251d78e82d4",
     "twitterImageAlt": "Insource customer experience, sales, and technology operations",
-    "heroImg": "/_next/image?url=%2Fbrand-hero.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/brand-hero.webp",
     "heroImgAlt": "Insource operations team",
     "jsonLd": [
       {
@@ -83,7 +83,7 @@
     "twitterDescription": "Explore managed customer care, digital CX, sales, technical support, back-office, and strategy services from Insource.",
     "twitterImage": "https://insource-eg.com/service-customer-care.webp",
     "twitterImageAlt": "",
-    "heroImg": "/_next/image?url=%2Fservice-digital-cx.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-digital-cx.webp",
     "heroImgAlt": "Digital CX operations",
     "jsonLd": [
       {
@@ -121,58 +121,6 @@
       }
     ]
   },
-  "/industries": {
-    "title": "Industry-Specific Operations | Insource",
-    "description": "Discover customer experience, support, sales, and operational frameworks tailored to high-growth industries across Egypt and the GCC.",
-    "canonical": "https://insource-eg.com/industries",
-    "ogTitle": "Industry-Specific Operations",
-    "ogDescription": "Discover customer experience, support, sales, and operational frameworks tailored to high-growth industries across Egypt and the GCC.",
-    "ogImage": "https://insource-eg.com/healthcare.webp",
-    "ogImageAlt": "Industry-Specific Operations",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Industry-Specific Operations",
-    "twitterDescription": "Discover customer experience, support, sales, and operational frameworks tailored to high-growth industries across Egypt and the GCC.",
-    "twitterImage": "https://insource-eg.com/healthcare.webp",
-    "twitterImageAlt": "",
-    "heroImg": "/_next/image?url=%2Fhealthcare.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "Healthcare &amp; Medical Aesthetics operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries#webpage",
-        "url": "https://insource-eg.com/industries",
-        "name": "Industry-Specific Operations",
-        "description": "Discover customer experience, support, sales, and operational frameworks tailored to high-growth industries across Egypt and the GCC.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          }
-        ]
-      }
-    ]
-  },
   "/pricing": {
     "title": "Pricing &amp; Engagement Models | Insource",
     "description": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
@@ -187,7 +135,7 @@
     "twitterDescription": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
     "twitterImage": "https://insource-eg.com/brand-hero.webp",
     "twitterImageAlt": "",
-    "heroImg": "/_next/image?url=%2Fbrand-hero.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/brand-hero.webp",
     "heroImgAlt": "PREDICTABLE, SUBSCRIPTION-BASED PRICING at Insource",
     "jsonLd": [
       {
@@ -291,7 +239,7 @@
     "twitterDescription": "Deploy seamless, multi-channel customer journeys that keep modern buyers engaged, satisfied, and loyal.",
     "twitterImage": "https://insource-eg.com/services/digital-cx/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fservice-digital-cx.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-digital-cx.webp",
     "heroImgAlt": "Digital CX service operations",
     "jsonLd": [
       {
@@ -368,7 +316,7 @@
     "twitterDescription": "24/7/365 high-touch customer support trusted by healthcare, MedTech, and corporate brands across the region.",
     "twitterImage": "https://insource-eg.com/services/customer-care/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fservice-customer-care.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-customer-care.webp",
     "heroImgAlt": "Customer Care service operations",
     "jsonLd": [
       {
@@ -445,7 +393,7 @@
     "twitterDescription": "Get BANT-qualified sales meetings with enterprise decision-makers synced directly to your calendar.",
     "twitterImage": "https://insource-eg.com/services/sales-growth/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fservice-sales-growth.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-sales-growth.webp",
     "heroImgAlt": "Sales &amp; Growth service operations",
     "jsonLd": [
       {
@@ -522,7 +470,7 @@
     "twitterDescription": "We design and optimize the CRM platforms, data assets, and automated workflows that power growth.",
     "twitterImage": "https://insource-eg.com/services/strategy-tech/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fservice-strategy-tech.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-strategy-tech.webp",
     "heroImgAlt": "Strategy &amp; Tech service operations",
     "jsonLd": [
       {
@@ -585,432 +533,6 @@
       }
     ]
   },
-  "/industries/healthcare-medical-aesthetics": {
-    "title": "Healthcare &amp; Medical Aesthetics | Insource",
-    "description": "Seamless patient coordination, booking, and retention that keeps clinic chairs filled.",
-    "canonical": "https://insource-eg.com/industries/healthcare-medical-aesthetics",
-    "ogTitle": "Healthcare &amp; Medical Aesthetics",
-    "ogDescription": "Seamless patient coordination, booking, and retention that keeps clinic chairs filled.",
-    "ogImage": "https://insource-eg.com/industries/healthcare-medical-aesthetics/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Healthcare &amp; Medical Aesthetics",
-    "twitterDescription": "Seamless patient coordination, booking, and retention that keeps clinic chairs filled.",
-    "twitterImage": "https://insource-eg.com/industries/healthcare-medical-aesthetics/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fhealthcare.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "Healthcare &amp; Medical Aesthetics industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/healthcare-medical-aesthetics#webpage",
-        "url": "https://insource-eg.com/industries/healthcare-medical-aesthetics",
-        "name": "Healthcare & Medical Aesthetics",
-        "description": "Seamless patient coordination, booking, and retention that keeps clinic chairs filled.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/healthcare-medical-aesthetics#industry",
-        "name": "Healthcare & Medical Aesthetics",
-        "description": "Seamless patient coordination, booking, and retention that keeps clinic chairs filled.",
-        "url": "https://insource-eg.com/industries/healthcare-medical-aesthetics",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "Healthcare & Medical Aesthetics",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Healthcare & Medical Aesthetics",
-            "item": "https://insource-eg.com/industries/healthcare-medical-aesthetics"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/medtech-digital-health": {
-    "title": "MedTech &amp; Digital Health | Insource",
-    "description": "Compliance-first support, patient onboarding, and emergency dispatch for high-stakes health technology.",
-    "canonical": "https://insource-eg.com/industries/medtech-digital-health",
-    "ogTitle": "MedTech &amp; Digital Health",
-    "ogDescription": "Compliance-first support, patient onboarding, and emergency dispatch for high-stakes health technology.",
-    "ogImage": "https://insource-eg.com/industries/medtech-digital-health/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "MedTech &amp; Digital Health",
-    "twitterDescription": "Compliance-first support, patient onboarding, and emergency dispatch for high-stakes health technology.",
-    "twitterImage": "https://insource-eg.com/industries/medtech-digital-health/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fservice-customer-care.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "MedTech &amp; Digital Health industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/medtech-digital-health#webpage",
-        "url": "https://insource-eg.com/industries/medtech-digital-health",
-        "name": "MedTech & Digital Health",
-        "description": "Compliance-first support, patient onboarding, and emergency dispatch for high-stakes health technology.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/medtech-digital-health#industry",
-        "name": "MedTech & Digital Health",
-        "description": "Compliance-first support, patient onboarding, and emergency dispatch for high-stakes health technology.",
-        "url": "https://insource-eg.com/industries/medtech-digital-health",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "MedTech & Digital Health",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "MedTech & Digital Health",
-            "item": "https://insource-eg.com/industries/medtech-digital-health"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/telecom-contact-centers": {
-    "title": "Telecom &amp; Contact Centers | Insource",
-    "description": "Scale call capacity, manage overflow, and maintain SLA compliance.",
-    "canonical": "https://insource-eg.com/industries/telecom-contact-centers",
-    "ogTitle": "Telecom &amp; Contact Centers",
-    "ogDescription": "Scale call capacity, manage overflow, and maintain SLA compliance.",
-    "ogImage": "https://insource-eg.com/industries/telecom-contact-centers/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Telecom &amp; Contact Centers",
-    "twitterDescription": "Scale call capacity, manage overflow, and maintain SLA compliance.",
-    "twitterImage": "https://insource-eg.com/industries/telecom-contact-centers/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Ftechnology.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "Telecom &amp; Contact Centers industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/telecom-contact-centers#webpage",
-        "url": "https://insource-eg.com/industries/telecom-contact-centers",
-        "name": "Telecom & Contact Centers",
-        "description": "Scale call capacity, manage overflow, and maintain SLA compliance.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/telecom-contact-centers#industry",
-        "name": "Telecom & Contact Centers",
-        "description": "Scale call capacity, manage overflow, and maintain SLA compliance.",
-        "url": "https://insource-eg.com/industries/telecom-contact-centers",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "Telecom & Contact Centers",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Telecom & Contact Centers",
-            "item": "https://insource-eg.com/industries/telecom-contact-centers"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/b2b-tech-software": {
-    "title": "B2B Tech &amp; Software | Insource",
-    "description": "BANT-qualified pipeline development for technical organizations expanding across Egypt and GCC.",
-    "canonical": "https://insource-eg.com/industries/b2b-tech-software",
-    "ogTitle": "B2B Tech &amp; Software",
-    "ogDescription": "BANT-qualified pipeline development for technical organizations expanding across Egypt and GCC.",
-    "ogImage": "https://insource-eg.com/industries/b2b-tech-software/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "B2B Tech &amp; Software",
-    "twitterDescription": "BANT-qualified pipeline development for technical organizations expanding across Egypt and GCC.",
-    "twitterImage": "https://insource-eg.com/industries/b2b-tech-software/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fservice-sales-growth.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "B2B Tech &amp; Software industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/b2b-tech-software#webpage",
-        "url": "https://insource-eg.com/industries/b2b-tech-software",
-        "name": "B2B Tech & Software",
-        "description": "BANT-qualified pipeline development for technical organizations expanding across Egypt and GCC.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/b2b-tech-software#industry",
-        "name": "B2B Tech & Software",
-        "description": "BANT-qualified pipeline development for technical organizations expanding across Egypt and GCC.",
-        "url": "https://insource-eg.com/industries/b2b-tech-software",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "B2B Tech & Software",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "B2B Tech & Software",
-            "item": "https://insource-eg.com/industries/b2b-tech-software"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/saas": {
-    "title": "SaaS | Insource",
-    "description": "Outsourced sales development that books demos with verified high-LTV enterprise prospects.",
-    "canonical": "https://insource-eg.com/industries/saas",
-    "ogTitle": "SaaS",
-    "ogDescription": "Outsourced sales development that books demos with verified high-LTV enterprise prospects.",
-    "ogImage": "https://insource-eg.com/industries/saas/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "SaaS",
-    "twitterDescription": "Outsourced sales development that books demos with verified high-LTV enterprise prospects.",
-    "twitterImage": "https://insource-eg.com/industries/saas/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fservice-digital-cx.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "SaaS industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/saas#webpage",
-        "url": "https://insource-eg.com/industries/saas",
-        "name": "SaaS",
-        "description": "Outsourced sales development that books demos with verified high-LTV enterprise prospects.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/saas#industry",
-        "name": "SaaS",
-        "description": "Outsourced sales development that books demos with verified high-LTV enterprise prospects.",
-        "url": "https://insource-eg.com/industries/saas",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "SaaS",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "SaaS",
-            "item": "https://insource-eg.com/industries/saas"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/erp-systems": {
-    "title": "ERP Systems | Insource",
-    "description": "Qualified consultative meetings for ERP providers navigating complex sales cycles.",
-    "canonical": "https://insource-eg.com/industries/erp-systems",
-    "ogTitle": "ERP Systems",
-    "ogDescription": "Qualified consultative meetings for ERP providers navigating complex sales cycles.",
-    "ogImage": "https://insource-eg.com/industries/erp-systems/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "ERP Systems",
-    "twitterDescription": "Qualified consultative meetings for ERP providers navigating complex sales cycles.",
-    "twitterImage": "https://insource-eg.com/industries/erp-systems/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fservice-strategy-tech.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "ERP Systems industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/erp-systems#webpage",
-        "url": "https://insource-eg.com/industries/erp-systems",
-        "name": "ERP Systems",
-        "description": "Qualified consultative meetings for ERP providers navigating complex sales cycles.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/erp-systems#industry",
-        "name": "ERP Systems",
-        "description": "Qualified consultative meetings for ERP providers navigating complex sales cycles.",
-        "url": "https://insource-eg.com/industries/erp-systems",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "ERP Systems",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "ERP Systems",
-            "item": "https://insource-eg.com/industries/erp-systems"
-          }
-        ]
-      }
-    ]
-  },
   "/services/technical-support": {
     "title": "Technical Support &amp; Tiered Helpdesk | Insource",
     "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
@@ -1025,7 +547,7 @@
     "twitterDescription": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
     "twitterImage": "https://insource-eg.com/services/technical-support/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Ftechnology.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/technology.webp",
     "heroImgAlt": "Technical Support &amp; Tiered Helpdesk service operations",
     "jsonLd": [
       {
@@ -1102,7 +624,7 @@
     "twitterDescription": "Instant response, live-chat closing, and digital nurturing that maximizes ad-spend ROI.",
     "twitterImage": "https://insource-eg.com/services/digital-sales/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fretail.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/retail.webp",
     "heroImgAlt": "Digital Sales &amp; Inbound Conversion service operations",
     "jsonLd": [
       {
@@ -1179,7 +701,7 @@
     "twitterDescription": "High-accuracy data processing, verification, catalog management, and administrative support.",
     "twitterImage": "https://insource-eg.com/services/back-office-bpo/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fback-office.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/back-office.webp",
     "heroImgAlt": "Back Office &amp; BPO Operations service operations",
     "jsonLd": [
       {
@@ -1256,7 +778,7 @@
     "twitterDescription": "Round-the-clock moderation, direct-message support, engagement, and crisis management.",
     "twitterImage": "https://insource-eg.com/services/social-media-brand-care/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fservice-digital-cx.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-digital-cx.webp",
     "heroImgAlt": "Social Media Management &amp; Brand Care service operations",
     "jsonLd": [
       {
@@ -1333,7 +855,7 @@
     "twitterDescription": "Custom BI, performance audits, journey analytics, and strategy for scaling enterprises.",
     "twitterImage": "https://insource-eg.com/services/business-strategy-analytics/twitter-image?ea99118d49109aa1",
     "twitterImageAlt": "Insource service",
-    "heroImg": "/_next/image?url=%2Fservice-strategy-tech.webp&amp;w=3840&amp;q=75",
+    "heroImg": "/images/service-strategy-tech.webp",
     "heroImgAlt": "Business Strategy &amp; Analytics service operations",
     "jsonLd": [
       {
@@ -1391,432 +913,6 @@
             "position": 3,
             "name": "Business Strategy & Analytics",
             "item": "https://insource-eg.com/services/business-strategy-analytics"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/ai-cloud-services": {
-    "title": "AI &amp; Cloud Services | Insource",
-    "description": "Meet corporate leaders ready to integrate AI and cloud technology.",
-    "canonical": "https://insource-eg.com/industries/ai-cloud-services",
-    "ogTitle": "AI &amp; Cloud Services",
-    "ogDescription": "Meet corporate leaders ready to integrate AI and cloud technology.",
-    "ogImage": "https://insource-eg.com/industries/ai-cloud-services/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "AI &amp; Cloud Services",
-    "twitterDescription": "Meet corporate leaders ready to integrate AI and cloud technology.",
-    "twitterImage": "https://insource-eg.com/industries/ai-cloud-services/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fenergy.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "AI &amp; Cloud Services industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/ai-cloud-services#webpage",
-        "url": "https://insource-eg.com/industries/ai-cloud-services",
-        "name": "AI & Cloud Services",
-        "description": "Meet corporate leaders ready to integrate AI and cloud technology.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/ai-cloud-services#industry",
-        "name": "AI & Cloud Services",
-        "description": "Meet corporate leaders ready to integrate AI and cloud technology.",
-        "url": "https://insource-eg.com/industries/ai-cloud-services",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "AI & Cloud Services",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "AI & Cloud Services",
-            "item": "https://insource-eg.com/industries/ai-cloud-services"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/cybersecurity-agencies": {
-    "title": "Cybersecurity Agencies | Insource",
-    "description": "Qualified consultations with CISOs, CIOs, and IT directors seeking premium security services.",
-    "canonical": "https://insource-eg.com/industries/cybersecurity-agencies",
-    "ogTitle": "Cybersecurity Agencies",
-    "ogDescription": "Qualified consultations with CISOs, CIOs, and IT directors seeking premium security services.",
-    "ogImage": "https://insource-eg.com/industries/cybersecurity-agencies/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Cybersecurity Agencies",
-    "twitterDescription": "Qualified consultations with CISOs, CIOs, and IT directors seeking premium security services.",
-    "twitterImage": "https://insource-eg.com/industries/cybersecurity-agencies/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fgovernment.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "Cybersecurity Agencies industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/cybersecurity-agencies#webpage",
-        "url": "https://insource-eg.com/industries/cybersecurity-agencies",
-        "name": "Cybersecurity Agencies",
-        "description": "Qualified consultations with CISOs, CIOs, and IT directors seeking premium security services.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/cybersecurity-agencies#industry",
-        "name": "Cybersecurity Agencies",
-        "description": "Qualified consultations with CISOs, CIOs, and IT directors seeking premium security services.",
-        "url": "https://insource-eg.com/industries/cybersecurity-agencies",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "Cybersecurity Agencies",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Cybersecurity Agencies",
-            "item": "https://insource-eg.com/industries/cybersecurity-agencies"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/it-consulting": {
-    "title": "IT Consulting | Insource",
-    "description": "Connect with organizations ready to modernize systems and execute digital transformation.",
-    "canonical": "https://insource-eg.com/industries/it-consulting",
-    "ogTitle": "IT Consulting",
-    "ogDescription": "Connect with organizations ready to modernize systems and execute digital transformation.",
-    "ogImage": "https://insource-eg.com/industries/it-consulting/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "IT Consulting",
-    "twitterDescription": "Connect with organizations ready to modernize systems and execute digital transformation.",
-    "twitterImage": "https://insource-eg.com/industries/it-consulting/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fpartnership-cta.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "IT Consulting industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/it-consulting#webpage",
-        "url": "https://insource-eg.com/industries/it-consulting",
-        "name": "IT Consulting",
-        "description": "Connect with organizations ready to modernize systems and execute digital transformation.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/it-consulting#industry",
-        "name": "IT Consulting",
-        "description": "Connect with organizations ready to modernize systems and execute digital transformation.",
-        "url": "https://insource-eg.com/industries/it-consulting",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "IT Consulting",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "IT Consulting",
-            "item": "https://insource-eg.com/industries/it-consulting"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/fintech": {
-    "title": "FinTech | Insource",
-    "description": "Targeted acquisition that reaches regional financial leaders.",
-    "canonical": "https://insource-eg.com/industries/fintech",
-    "ogTitle": "FinTech",
-    "ogDescription": "Targeted acquisition that reaches regional financial leaders.",
-    "ogImage": "https://insource-eg.com/industries/fintech/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "FinTech",
-    "twitterDescription": "Targeted acquisition that reaches regional financial leaders.",
-    "twitterImage": "https://insource-eg.com/industries/fintech/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fbanking.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "FinTech industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/fintech#webpage",
-        "url": "https://insource-eg.com/industries/fintech",
-        "name": "FinTech",
-        "description": "Targeted acquisition that reaches regional financial leaders.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/fintech#industry",
-        "name": "FinTech",
-        "description": "Targeted acquisition that reaches regional financial leaders.",
-        "url": "https://insource-eg.com/industries/fintech",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "FinTech",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "FinTech",
-            "item": "https://insource-eg.com/industries/fintech"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/logistics-technology": {
-    "title": "Logistics Technology | Insource",
-    "description": "Put logistics, last-mile, and warehouse software in front of operations leaders.",
-    "canonical": "https://insource-eg.com/industries/logistics-technology",
-    "ogTitle": "Logistics Technology",
-    "ogDescription": "Put logistics, last-mile, and warehouse software in front of operations leaders.",
-    "ogImage": "https://insource-eg.com/industries/logistics-technology/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Logistics Technology",
-    "twitterDescription": "Put logistics, last-mile, and warehouse software in front of operations leaders.",
-    "twitterImage": "https://insource-eg.com/industries/logistics-technology/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Ftravel.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "Logistics Technology industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/logistics-technology#webpage",
-        "url": "https://insource-eg.com/industries/logistics-technology",
-        "name": "Logistics Technology",
-        "description": "Put logistics, last-mile, and warehouse software in front of operations leaders.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/logistics-technology#industry",
-        "name": "Logistics Technology",
-        "description": "Put logistics, last-mile, and warehouse software in front of operations leaders.",
-        "url": "https://insource-eg.com/industries/logistics-technology",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "Logistics Technology",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Logistics Technology",
-            "item": "https://insource-eg.com/industries/logistics-technology"
-          }
-        ]
-      }
-    ]
-  },
-  "/industries/software-development": {
-    "title": "Software Development | Insource",
-    "description": "Meet product owners, CTOs, and founders looking for elite outsourced development teams.",
-    "canonical": "https://insource-eg.com/industries/software-development",
-    "ogTitle": "Software Development",
-    "ogDescription": "Meet product owners, CTOs, and founders looking for elite outsourced development teams.",
-    "ogImage": "https://insource-eg.com/industries/software-development/opengraph-image?f578daecd0d85e61",
-    "ogImageAlt": "Insource industry solution",
-    "ogType": "website",
-    "twitterCard": "summary_large_image",
-    "twitterTitle": "Software Development",
-    "twitterDescription": "Meet product owners, CTOs, and founders looking for elite outsourced development teams.",
-    "twitterImage": "https://insource-eg.com/industries/software-development/twitter-image?397dc38c5aa8dffd",
-    "twitterImageAlt": "Insource industry solution",
-    "heroImg": "/_next/image?url=%2Fbrand-hero.webp&amp;w=3840&amp;q=75",
-    "heroImgAlt": "Software Development industry operations",
-    "jsonLd": [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/software-development#webpage",
-        "url": "https://insource-eg.com/industries/software-development",
-        "name": "Software Development",
-        "description": "Meet product owners, CTOs, and founders looking for elite outsourced development teams.",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": {
-          "@id": "https://insource-eg.com/#organization"
-        },
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "@id": "https://insource-eg.com/industries/software-development#industry",
-        "name": "Software Development",
-        "description": "Meet product owners, CTOs, and founders looking for elite outsourced development teams.",
-        "url": "https://insource-eg.com/industries/software-development",
-        "isPartOf": {
-          "@id": "https://insource-eg.com/#website"
-        },
-        "about": "Software Development",
-        "inLanguage": "en"
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://insource-eg.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Industries",
-            "item": "https://insource-eg.com/industries"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Software Development",
-            "item": "https://insource-eg.com/industries/software-development"
           }
         ]
       }

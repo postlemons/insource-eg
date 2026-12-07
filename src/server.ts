@@ -15,6 +15,7 @@ import {
   robotsHandler,
   sitemapHandler,
 } from './routes/public';
+import { recordEngagementBeacon } from './services/analyticsService';
 import { AppError } from './types/cms';
 import type { Locale } from './types/cms';
 import { getUiDictionary } from './utils/dataParser';
@@ -80,8 +81,42 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 // 7. Global bilingual locale & template locals middleware
 app.use(localeAndLocalsMiddleware);
 
-// 8. Language switcher
+// 8. Language switcher & first-party engagement telemetry beacon
 app.get('/lang/:locale', langSwitchHandler);
+
+const beaconRateMap = new Map<string, { count: number; resetAt: number }>();
+app.post(
+  '/api/analytics/collect',
+  express.text({ type: 'text/plain', limit: '32kb' }),
+  (req: Request, res: Response): void => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const bucket = beaconRateMap.get(ip);
+    if (bucket && bucket.resetAt > now) {
+      if (bucket.count >= 120) {
+        res.status(204).end();
+        return;
+      }
+      bucket.count += 1;
+    } else {
+      if (beaconRateMap.size > 1000) beaconRateMap.clear();
+      beaconRateMap.set(ip, { count: 1, resetAt: now + 60_000 });
+    }
+
+    let payload: unknown = req.body;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        res.status(204).end();
+        return;
+      }
+    }
+
+    recordEngagementBeacon(req, payload);
+    res.status(204).end();
+  }
+);
 
 // 9. Admin HTML & protected API routers
 app.use('/admin', adminRouter);

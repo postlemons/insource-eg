@@ -2,20 +2,11 @@
 <%- include('../partials/navbar') %>
 
 <%
+  // Edit homepage copy, metrics, 4 pillars, industries, and teaser in src/content/home.ts
   const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
   const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
   const rtlActive = currentLocale === 'ar';
   const showcasePillars = ui.pillars.items;
-  const dateFormatter = new Intl.DateTimeFormat(rtlActive ? 'ar-EG' : 'en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-  function formatPostDate(isoStr) {
-    if (!isoStr) return '';
-    const d = new Date(isoStr);
-    return Number.isNaN(d.getTime()) ? '' : dateFormatter.format(d);
-  }
 %>
 
 <main id="main-content" class="flex-grow">
@@ -106,7 +97,7 @@
     </div>
   </section>
 
-  <!-- 03 // CORE PILLARS OF OPERATIONAL SCALE -->
+  <!-- 03 // CORE PILLARS OF OPERATIONAL SCALE (Edit the 4 pillars in src/content/home.ts -> HOME_PILLARS) -->
   <section id="pillars-auto-drawer" class="relative py-16 sm:py-20 lg:py-28 w-full overflow-hidden bg-base-100 text-base-content border-t border-base-content/10 transition-colors duration-300">
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Section Centered Heading -->
@@ -481,301 +472,51 @@
     </div>
   </section>
 
-  <!-- 08 // WHO IS INSOURCE, WHY CHOOSE US & OPERATIONAL COMMITMENT (STICKY STACKING CARDS) -->
-  <%# <section id="company-cards-section" class="py-16 sm:py-24 lg:py-28 px-3 sm:px-6 relative overflow-visible scroll-mt-20"> %>
-    <%# <div class="max-w-[1380px] mx-auto"> %>
-      <%# <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up"> %>
-        <%# <h2 class="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold uppercase tracking-tight leading-[1.04] text-base-content text-balance"> %>
-          <%#= ui.company.sectionHeadline %>
-        <%# </h2> %>
-        <%# <p class="mt-4 text-base sm:text-lg text-base-content/75 leading-relaxed"> %>
-          <%#= ui.company.sectionDescription %>
-        <%# </p> %>
-      <%# </div> %>
-
-      <%# <div id="company-cards-stack" class="relative flex flex-col gap-10 sm:gap-14 pb-8 sm:pb-12"> %>
-        <%# <!-- CARD 1: WHO IS INSOURCE --> %>
-        <%# <article %>
-          <%# id="stack-card-1" %>
-          <%# data-stack-card="0" %>
-          <%# class="stack-card sticky top-20 sm:top-24 rounded-[28px] sm:rounded-[36px] bg-[#0f1b14] dark:bg-[#0a140e] text-white border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.45)] overflow-hidden will-change-transform scroll-mt-24" %>
-        <%# > %>
-          <%# <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-7 sm:p-11 lg:p-14"> %>
-            <%# <div class="lg:col-span-5"> %>
-              <%# <span dir="ltr" class="block font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums mb-3"> %>
-                <%# 01. %>
-              <%# </span> %>
-              <%# <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white whitespace-pre-line"> %>
-                <%#= data.whoIsInsource.headline %>
-              <%# </h3> %>
-              <%# <p class="mt-4 sm:mt-5 text-sm sm:text-base text-white/80 leading-relaxed font-normal"> %>
-                <%#= data.whoIsInsource.description %>
-              <%# </p> %>
-
-              <%# <div class="mt-7 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10"> %>
-                <%#data.whoIsInsource.stats.forEach(function(st) { %>
-                  <%# <div> %>
-                    <%# <span dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums"> %>
-                      <%#= st.value %>
-                    <%# </span> %>
-                    <%# <span class="mt-1.5 block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/75"> %>
-                      <%#= st.label %>
-                    <%# </span> %>
-                  <%# </div> %>
-                <%#}); %>
-              <%# </div> %>
-            <%# </div> %>
-
-            <%# <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"> %>
-              <%# <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10"> %>
-                <%# <img %>
-                  <%# src="/images/showcase-digital-cx-right.webp" %>
-                  <% if (false) { %>alt="<%= ui.company.card1.imageAlts[0] %>"<% } %>
-                  <%# width="360" %>
-                  <%# height="480" %>
-                  <%# loading="lazy" %>
-                  <%# decoding="async" %>
-                  <%# class="w-full h-full object-cover" %>
-                <%# /> %>
-              <%# </div> %>
-              <%# <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 mt-3 sm:mt-6"> %>
-                <%# <img %>
-                  <%# src="/images/showcase-customer-care-left.webp" %>
-                  <% if (false) { %>alt="<%= ui.company.card1.imageAlts[1] %>"<% } %>
-                  <%# width="360" %>
-                  <%# height="480" %>
-                  <%# loading="lazy" %>
-                  <%# decoding="async" %>
-                  <%# class="w-full h-full object-cover" %>
-                <%# /> %>
-              <%# </div> %>
-              <%# <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 hidden sm:block"> %>
-                <%# <img %>
-                  <%# src="/images/showcase-strategy-tech-left.webp" %>
-                  <% if (false) { %>alt="<%= ui.company.card1.imageAlts[2] %>"<% } %>
-                  <%# width="360" %>
-                  <%# height="480" %>
-                  <%# loading="lazy" %>
-                  <%# decoding="async" %>
-                  <%# class="w-full h-full object-cover" %>
-                <%# /> %>
-              <%# </div> %>
-            <%# </div> %>
-          <%# </div> %>
-        <%# </article> %>
-
-        <%# <!-- CARD 2: WHY CHOOSE US --> %>
-        <%# <article %>
-          <%# id="stack-card-2" %>
-          <%# data-stack-card="1" %>
-          <%# class="stack-card sticky top-24 sm:top-28 rounded-[28px] sm:rounded-[36px] bg-[#14231a] dark:bg-[#0e1a12] text-white border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden will-change-transform scroll-mt-24" %>
-        <%# > %>
-          <%# <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-7 sm:p-11 lg:p-14"> %>
-            <%# <div class="lg:col-span-5"> %>
-              <%# <span dir="ltr" class="block font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums mb-3"> %>
-                <%# 02. %>
-              <%# </span> %>
-              <%# <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white whitespace-pre-line"> %>
-                <%#= data.whyChooseUs.headline %>
-              <%# </h3> %>
-              <%# <p class="mt-4 sm:mt-5 text-sm sm:text-base text-white/80 leading-relaxed font-normal"> %>
-                <%#= data.whyChooseUs.description %>
-              <%# </p> %>
-
-              <%# <div class="mt-7 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10"> %>
-                <%#data.whyChooseUs.stats.forEach(function(st) { %>
-                  <%# <div> %>
-                    <%# <span dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums"> %>
-                      <%#= st.value %>
-                    <%# </span> %>
-                    <%# <span class="mt-1.5 block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/75"> %>
-                      <%#= st.label %>
-                    <%# </span> %>
-                  <%# </div> %>
-                <%#}); %>
-              <%# </div> %>
-            <%# </div> %>
-
-            <%# <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"> %>
-              <%# <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10"> %>
-                <%# <img %>
-                  <%# src="/images/showcase-sales-growth-right.webp" %>
-                  <% if (false) { %>alt="<%= ui.company.card2.imageAlts[0] %>"<% } %>
-                  <%# width="360" %>
-                  <%# height="480" %>
-                  <%# loading="lazy" %>
-                  <%# decoding="async" %>
-                  <%# class="w-full h-full object-cover" %>
-                <%# /> %>
-              <%# </div> %>
-              <%# <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 mt-3 sm:mt-6"> %>
-                <%# <img %>
-                  <%# src="/images/showcase-sales-growth-left.webp" %>
-                  <% if (false) { %>alt="<%= ui.company.card2.imageAlts[1] %>"<% } %>
-                  <%# width="360" %>
-                  <%# height="480" %>
-                  <%# loading="lazy" %>
-                  <%# decoding="async" %>
-                  <%# class="w-full h-full object-cover" %>
-                <%# /> %>
-              <%# </div> %>
-              <%# <div class="aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border border-white/10 hidden sm:block"> %>
-                <%# <img %>
-                  <%# src="/images/showcase-strategy-tech-right.webp" %>
-                  <% if (false) { %>alt="<%= ui.company.card2.imageAlts[2] %>"<% } %>
-                  <%# width="360" %>
-                  <%# height="480" %>
-                  <%# loading="lazy" %>
-                  <%# decoding="async" %>
-                  <%# class="w-full h-full object-cover" %>
-                <%# /> %>
-              <%# </div> %>
-            <%# </div> %>
-          <%# </div> %>
-        <%# </article> %>
-
-        <%# <!-- CARD 3: OPERATIONAL COMMITMENT & SCALE --> %>
-        <%# <article %>
-          <%# id="stack-card-3" %>
-          <%# data-stack-card="2" %>
-          <%# class="stack-card sticky top-28 sm:top-32 rounded-[28px] sm:rounded-[36px] bg-[#182b20] dark:bg-[#122218] text-white border-2 border-[#95eb4b]/50 shadow-[0_28px_70px_rgba(149,235,75,0.2)] overflow-hidden will-change-transform scroll-mt-24" %>
-        <%# > %>
-          <%# <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center p-7 sm:p-11 lg:p-14"> %>
-            <%# <div class="lg:col-span-6"> %>
-              <%# <span dir="ltr" class="block font-display text-lg sm:text-xl font-extrabold text-[#95eb4b] tabular-nums mb-3"> %>
-                <%#= ui.company.card3.number %>
-              <%# </span> %>
-              <%# <h3 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-white whitespace-pre-line"> %>
-                <%#= ui.company.card3.headline %>
-              <%# </h3> %>
-              <%# <p class="mt-4 sm:mt-5 text-sm sm:text-base text-white/85 leading-relaxed font-normal"> %>
-                <%#= ui.company.card3.description %>
-              <%# </p> %>
-
-              <%# <div class="mt-7 sm:mt-8 grid grid-cols-2 gap-4 sm:gap-8 pt-6 border-t border-white/10"> %>
-                <%#ui.company.card3.stats.forEach(function(st) { %>
-                  <%# <div> %>
-                    <%# <span dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold text-[#95eb4b] leading-none tabular-nums"> %>
-                      <%#= st.value %>
-                    <%# </span> %>
-                    <%# <span class="mt-1.5 block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white/75"> %>
-                      <%#= st.label %>
-                    <%# </span> %>
-                  <%# </div> %>
-                <%#}); %>
-              <%# </div> %>
-
-              <%# <div class="mt-8 flex flex-wrap items-center gap-3.5"> %>
-                <%# <a %>
-                  <% if (false) { %>href="<%= lp %>/contact#insource-contact-form"<% } %>
-                  <%# class="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-[transform,background-color,color,box-shadow] duration-200 hover:scale-[1.02] shadow-lg shadow-[#95eb4b]/20" %>
-                <%# > %>
-                  <% if (false) { %><span><%= ui.company.card3.primaryCta %></span><% } %>
-                  <%# <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span> %>
-                <%# </a> %>
-                <%# <a %>
-                  <% if (false) { %>href="<%= lp %>/services"<% } %>
-                  <%# class="inline-flex items-center gap-2 px-6 py-4 rounded-full bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-colors duration-200" %>
-                <%# > %>
-                  <% if (false) { %><span><%= ui.company.card3.secondaryCta %></span><% } %>
-                  <%# <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span> %>
-                <%# </a> %>
-              <%# </div> %>
-            <%# </div> %>
-
-            <%# <div class="lg:col-span-6 bg-black/35 backdrop-blur-md rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col justify-between gap-5"> %>
-              <%# <div class="space-y-5"> %>
-                <%#ui.company.card3.commitments.forEach(function(comm, cIdx) { %>
-                  <% if (false) { %><div class="company-checklist-item flex items-start gap-3.5 <%= cIdx < ui.company.card3.commitments.length - 1 ? 'pb-4 border-b border-white/10' : '' %>"><% } %>
-                    <%# <div aria-hidden="true" class="w-7 h-7 rounded-full bg-[#95eb4b]/15 text-[#95eb4b] border border-[#95eb4b]/30 flex items-center justify-center font-extrabold text-xs shrink-0 mt-0.5"> %>
-                      <%# ✓ %>
-                    <%# </div> %>
-                    <%# <div> %>
-                      <%# <h4 class="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-white"> %>
-                        <%#= comm.title %>
-                      <%# </h4> %>
-                      <%# <p class="text-xs sm:text-sm text-white/75 mt-1 leading-relaxed"> %>
-                        <%#= comm.description %>
-                      <%# </p> %>
-                    <%# </div> %>
-                  <%# </div> %>
-                <%#}); %>
-              <%# </div> %>
-            <%# </div> %>
-          <%# </div> %>
-        <%# </article> %>
-      <%# </div> %>
-    <%# </div> %>
-  <%# </section> %>
-
-  <!-- 09 // SLEEK EDITORIAL ABOUT TEASER BAND -->
+  <!-- 08 // SLEEK EDITORIAL ABOUT TEASER BAND (Edit content in src/content/home.ts -> HOME_ABOUT_TEASER) -->
+  <% const teaser = data.aboutTeaser; %>
   <section
     id="home-about-teaser"
     aria-labelledby="home-about-teaser-heading"
     class="relative py-20 sm:py-24 lg:py-28 px-4 sm:px-6 bg-base-100 border-t border-base-content/10"
   >
     <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-      <!-- Start Column: Crisp Headline, Positioning, Grounded Facts & Actions -->
+      <!-- Start Column: Crisp Headline, Positioning, Verified Metrics & Brand-Green CTA -->
       <div class="lg:col-span-6">
         <h2
           id="home-about-teaser-heading"
           class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[3.05rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content text-balance"
         >
           <% if (rtlActive) { %>
-            فريق من القاهرة يدير المبيعات وتجربة العملاء بملكية كاملة كل يوم.
+            <%= teaser.headlineAr %>
           <% } else { %>
-            The Cairo operators running the <em class="font-serif italic font-light pe-[0.12em]">pipeline</em> behind the work.
+            <%= teaser.headlinePrefix %><em class="font-serif italic font-light pe-[0.12em]"><%= teaser.headlineItalic %></em><%= teaser.headlineSuffix %>
           <% } %>
         </h2>
 
         <p class="mt-5 text-base sm:text-[17px] text-base-content/68 leading-relaxed max-w-xl">
-          <%= rtlActive
-            ? 'نعمل كامتداد فعلي لفرق الشركات في مصر والشرق الأوسط والسوق الأمريكي—بعقود مرنة، وفرق ثنائية اللغة، ومراجعة جودة أسبوعية واضحة.'
-            : 'We operate from Cairo as a dedicated bilingual extension for B2B teams across MENA and the United States—built around clear playbooks, daily supervision, and transparent weekly QA.' %>
+          <%= teaser.body %>
         </p>
 
-        <!-- Grounded 3-Point Operating Facts Strip (Zero Invented Metrics) -->
-        <dl class="mt-8 pt-6 border-t border-base-content/10 grid grid-cols-3 gap-4 sm:gap-6">
-          <div>
-            <dt class="font-display text-base sm:text-lg font-medium text-base-content">
-              <%= rtlActive ? 'القاهرة' : 'Cairo HQ' %>
-            </dt>
-            <dd class="mt-1 text-xs sm:text-[13px] text-base-content/58 leading-snug">
-              <%= rtlActive ? 'إشراف ميداني مباشر' : 'Dedicated floor leads' %>
-            </dd>
-          </div>
-          <div class="border-s border-base-content/10 ps-4 sm:ps-5">
-            <dt class="font-display text-base sm:text-lg font-medium text-base-content">
-              <%= rtlActive ? 'ثنائي اللغة' : 'EN / AR' %>
-            </dt>
-            <dd class="mt-1 text-xs sm:text-[13px] text-base-content/58 leading-snug">
-              <%= rtlActive ? 'عربي مصري وخليجي وإنجليزي' : 'Bilingual specialists' %>
-            </dd>
-          </div>
-          <div class="border-s border-base-content/10 ps-4 sm:ps-5">
-            <dt class="font-display text-base sm:text-lg font-medium text-base-content">
-              <%= rtlActive ? 'الشرق الأوسط وأمريكا' : 'MENA & U.S.' %>
-            </dt>
-            <dd class="mt-1 text-xs sm:text-[13px] text-base-content/58 leading-snug">
-              <%= rtlActive ? 'مناوبات متوافقة مع سوقك' : 'Aligned shift coverage' %>
-            </dd>
-          </div>
+        <!-- 4 Core Scale Metrics (Synced With Trust Bar) -->
+        <dl class="mt-8 pt-6 border-t border-base-content/10 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-5">
+          <% data.metrics.forEach(function(metric, mIdx) { %>
+            <div class="<%= mIdx > 0 ? 'sm:border-s sm:border-base-content/10 sm:ps-4' : '' %>">
+              <dt dir="ltr" class="font-display text-2xl sm:text-[1.65rem] font-semibold tracking-[-0.02em] leading-none text-[#16261c] dark:text-[#95eb4b] tabular-nums">
+                <%= metric.rawValue %>
+              </dt>
+              <dd class="mt-2 text-[11px] sm:text-xs text-base-content/62 leading-snug">
+                <%= metric.label %>
+              </dd>
+            </div>
+          <% }); %>
         </dl>
 
-        <div class="mt-9 flex flex-wrap items-center gap-5">
+        <div class="mt-9">
           <a
             href="<%= lp %>/about"
-            class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#16261c] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+            class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
           >
-            <span><%= rtlActive ? 'تعرّف على إنسورس' : 'About Insource' %></span>
-            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-          </a>
-
-          <a
-            href="<%= lp %>/about#success-partners"
-            class="inline-flex items-center gap-2 text-sm font-medium text-base-content/70 hover:text-base-content transition-colors"
-          >
-            <span><%= rtlActive ? 'شركاء النجاح' : 'Success partners' %></span>
+            <span><%= teaser.ctaText %></span>
             <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
           </a>
         </div>
@@ -785,8 +526,8 @@
       <div class="lg:col-span-6 reveal-fade-up">
         <div class="relative overflow-hidden rounded-[24px] sm:rounded-[28px] aspect-[16/11] bg-[#101612]">
           <img
-            src="/images/editorial/about-cairo-reach.webp"
-            alt="<%= rtlActive ? 'أفق مدينة القاهرة حيث تدير فرق إنسورس العمليات الإقليمية والدولية' : 'Cairo skyline where Insource runs dedicated bilingual operations across MENA and the U.S.' %>"
+            src="<%= teaser.imageSrc %>"
+            alt="<%= teaser.imageAlt %>"
             width="1000"
             height="750"
             loading="lazy"
@@ -794,10 +535,10 @@
             data-parallax="8"
             class="w-full h-full object-cover object-center scale-[1.04]"
           />
-          <div class="absolute inset-0 bg-gradient-to-t from-[#0b120e]/50 via-transparent to-transparent pointer-events-none"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-[#0b120e]/55 via-transparent to-transparent pointer-events-none"></div>
           <div class="absolute bottom-4 start-4 sm:bottom-5 sm:start-5">
             <span class="editorial-glass-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium text-white/95">
-              <span><%= rtlActive ? 'القاهرة، مصر · عمليات الشرق الأوسط وأمريكا' : 'Cairo, Egypt · MENA & U.S. Operations' %></span>
+              <span><%= teaser.photoCaption %></span>
             </span>
           </div>
         </div>

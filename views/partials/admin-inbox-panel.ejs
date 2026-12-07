@@ -1,6 +1,9 @@
 <%
   const initialLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
   const currentSettings = typeof settings !== 'undefined' && settings ? settings : { webhookUrl: '', webhookSecretSet: false };
+  const newCount = initialLeads.filter(function (l) { return l && l.status === 'New'; }).length;
+  const repliedCount = initialLeads.filter(function (l) { return l && l.status === 'Replied'; }).length;
+  const syncedCount = initialLeads.filter(function (l) { return l && l.webhookStatus === 'synced'; }).length;
 
   function formatLeadDate(iso) {
     try {
@@ -27,370 +30,397 @@
       case 'pending':
         return { label: 'Pending', cls: 'badge-warning' };
       default:
-        return { label: 'Not Configured', cls: 'badge-ghost border border-base-content/15 text-base-content/75' };
+        return { label: 'Not Configured', cls: 'badge-ghost border border-base-content/15 text-base-content/70' };
     }
   }
 %>
-<div class="space-y-6">
-  <!-- 1. Google Sheets / Webhook Sync Settings Card -->
-  <div class="card card-border bg-base-200/45 border-base-content/10 shadow-xs">
-    <div class="card-body gap-5 p-5 sm:p-6">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p class="font-mono text-[11px] font-bold uppercase tracking-widest text-[#233927] dark:text-[#95eb4b]">
-            EXTERNAL SPREADSHEET SYNC
-          </p>
-          <h2 id="admin-inbox-heading" class="text-lg sm:text-xl font-extrabold tracking-tight text-base-content mt-0.5">
-            Google Sheets &amp; Webhook Sync
-          </h2>
-          <p class="text-sm text-base-content/75 mt-1">
-            Automatically deliver every new contact submission to your Google Apps Script Web App or automation webhook (<code class="font-mono text-xs">https://</code> or <code class="font-mono text-xs">http://</code>).
-          </p>
-        </div>
-        <span
-          id="webhook-config-badge"
-          class="badge badge-sm font-semibold <%= currentSettings.webhookUrl ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost border border-base-content/15 text-base-content/70' %>"
-        >
-          <%= currentSettings.webhookUrl ? 'Endpoint Configured' : 'Not Configured' %>
+<div class="space-y-8">
+  <!-- Header & Export -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h2 id="admin-inbox-heading" class="font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.03em] text-base-content">
+          Lead inbox
+        </h2>
+        <span id="inbox-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-base-200 text-base-content/70 tabular-nums">
+          <%= initialLeads.length %> <%= initialLeads.length === 1 ? 'lead' : 'leads' %>
         </span>
       </div>
+      <p class="text-sm text-base-content/60 mt-1">
+        Review inquiries submitted from your English and Arabic contact forms, update follow-up status, and track spreadsheet delivery.
+      </p>
+    </div>
 
-      <form id="webhook-settings-form" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end" novalidate>
-        <fieldset class="fieldset lg:col-span-7 p-0">
-          <label for="webhook-url-input" class="fieldset-legend text-xs font-semibold uppercase tracking-wider text-base-content/80">
-            Webhook / Google Apps Script URL
-          </label>
-          <input
-            id="webhook-url-input"
-            name="webhookUrl"
-            type="url"
-            inputmode="url"
-            autocomplete="off"
-            value="<%= currentSettings.webhookUrl || '' %>"
-            placeholder="https://script.google.com/macros/s/.../exec"
-            class="input w-full bg-base-100 border-base-content/20 focus:border-primary"
-          />
-          <p class="label text-xs text-base-content/65">
-            Leave blank and save to turn off automatic external sync.
-          </p>
-        </fieldset>
+    <a
+      id="export-csv-btn"
+      href="/api/admin/leads/export.csv"
+      download="insource-leads.csv"
+      class="btn btn-outline btn-sm h-9 rounded-full border-base-content/15 font-medium gap-2 shrink-0 px-4"
+    >
+      <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" x2="12" y1="15" y2="3" />
+      </svg>
+      <span>Export CSV</span>
+    </a>
+  </div>
 
-        <fieldset class="fieldset lg:col-span-5 p-0">
-          <div class="flex items-center justify-between gap-2">
-            <label for="webhook-secret-input" class="fieldset-legend text-xs font-semibold uppercase tracking-wider text-base-content/80">
-              Signing Secret (Optional)
-            </label>
-            <span
-              id="webhook-secret-status-badge"
-              class="badge badge-xs <%= currentSettings.webhookSecretSet ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/60' %>"
-            >
-              <%= currentSettings.webhookSecretSet ? 'Secret Set' : 'No Secret' %>
-            </span>
-          </div>
-          <div class="join w-full">
-            <input
-              id="webhook-secret-input"
-              name="webhookSecret"
-              type="password"
-              autocomplete="new-password"
-              value=""
-              placeholder="<%= currentSettings.webhookSecretSet ? 'Configured — leave blank to keep current' : 'Optional HMAC-SHA256 secret' %>"
-              class="input join-item w-full bg-base-100 border-base-content/20 focus:border-primary"
-            />
-            <button
-              id="toggle-webhook-secret-btn"
-              type="button"
-              class="btn btn-outline join-item border-base-content/20"
-              aria-label="Show or hide signing secret"
-            >
-              Show
-            </button>
-          </div>
-          <label class="label cursor-pointer justify-start gap-2 text-xs text-base-content/65">
-            <input
-              id="webhook-secret-clear"
-              type="checkbox"
-              class="checkbox checkbox-xs"
-              <%= currentSettings.webhookSecretSet ? '' : 'disabled' %>
-            />
-            <span>Clear stored secret on next save</span>
-          </label>
-        </fieldset>
-
-        <div class="lg:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button
-              id="save-settings-btn"
-              type="submit"
-              class="btn btn-sm sm:btn-md rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-6"
-            >
-              Save Webhook Settings
-            </button>
-            <button
-              id="test-webhook-btn"
-              type="button"
-              class="btn btn-outline btn-sm sm:btn-md rounded-full border-base-content/20 font-semibold"
-            >
-              Test Webhook
-            </button>
-          </div>
-          <p id="webhook-unsaved-hint" class="hidden text-xs text-warning font-medium">
-            Unsaved URL edits — click Save Webhook Settings before testing.
-          </p>
-        </div>
-      </form>
-
-      <div id="webhook-test-feedback" class="hidden" aria-live="polite"></div>
+  <!-- Hairline Lead Summary Strip -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 border-y border-base-content/10 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
+    <div class="py-4 pe-4 lg:pe-6">
+      <p class="text-xs font-medium text-base-content/60">Total leads</p>
+      <p id="inbox-stat-total" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= initialLeads.length %></p>
+    </div>
+    <div class="py-4 ps-4 lg:px-6">
+      <p class="text-xs font-medium text-base-content/60">Awaiting reply</p>
+      <p id="inbox-stat-new" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]"><%= newCount %></p>
+    </div>
+    <div class="py-4 pe-4 lg:px-6">
+      <p class="text-xs font-medium text-base-content/60">Replied</p>
+      <p id="inbox-stat-replied" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= repliedCount %></p>
+    </div>
+    <div class="py-4 ps-4 lg:ps-6">
+      <p class="text-xs font-medium text-base-content/60">Webhook synced</p>
+      <p id="inbox-stat-synced" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= syncedCount %></p>
     </div>
   </div>
 
-  <!-- 2. Inbox Filter Toolbar, CSV Export & Leads Table -->
-  <div class="card card-border bg-base-200/45 border-base-content/10 shadow-xs">
-    <div class="card-body gap-4 p-5 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-base-content">
-            Contact Leads Inbox
-          </h2>
-          <span id="inbox-count-badge" class="badge badge-sm badge-ghost border border-base-content/15 tabular-nums">
-            <%= initialLeads.length %> <%= initialLeads.length === 1 ? 'lead' : 'leads' %>
-          </span>
-        </div>
+  <!-- 1. Contact Leads Inbox (Prioritized First!) -->
+  <div class="space-y-4">
+    <!-- Filter Toolbar -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+      <label class="input input-sm h-10 lg:col-span-6 flex items-center gap-2 w-full rounded-xl bg-base-200/45 border-base-content/12">
+        <svg class="w-4 h-4 stroke-current fill-none text-base-content/45 shrink-0" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="inbox-search-input"
+          type="search"
+          placeholder="Search name, company, email, phone, or ref ID…"
+          class="grow"
+          autocomplete="off"
+        />
+      </label>
 
-        <a
-          id="export-csv-btn"
-          href="/api/admin/leads/export.csv"
-          download="insource-leads.csv"
-          class="btn btn-outline btn-sm rounded-full border-base-content/20 font-semibold gap-2"
-        >
-          <span>Export CSV</span>
-        </a>
-      </div>
+      <select
+        id="inbox-status-filter"
+        aria-label="Filter leads by workflow status"
+        class="select select-sm h-10 lg:col-span-3 w-full rounded-xl bg-base-200/45 border-base-content/12"
+      >
+        <option value="">All statuses</option>
+        <option value="New">New</option>
+        <option value="Replied">Replied</option>
+        <option value="Archived">Archived</option>
+      </select>
 
-      <!-- Filter Toolbar -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-1">
-        <label class="input input-sm sm:input-md lg:col-span-6 flex items-center gap-2 w-full bg-base-100 border-base-content/20">
-          <span class="text-xs font-mono uppercase text-base-content/55">Search</span>
-          <input
-            id="inbox-search-input"
-            type="search"
-            placeholder="Name, company, email, phone, or ref ID…"
-            class="grow"
-            autocomplete="off"
-          />
-        </label>
+      <select
+        id="inbox-locale-filter"
+        aria-label="Filter leads by language locale"
+        class="select select-sm h-10 lg:col-span-3 w-full rounded-xl bg-base-200/45 border-base-content/12"
+      >
+        <option value="">All languages</option>
+        <option value="en">English (EN)</option>
+        <option value="ar">Arabic (AR)</option>
+      </select>
+    </div>
 
-        <select
-          id="inbox-status-filter"
-          aria-label="Filter leads by workflow status"
-          class="select select-sm sm:select-md lg:col-span-3 w-full bg-base-100 border-base-content/20"
-        >
-          <option value="">All Statuses</option>
-          <option value="New">New</option>
-          <option value="Replied">Replied</option>
-          <option value="Archived">Archived</option>
-        </select>
-
-        <select
-          id="inbox-locale-filter"
-          aria-label="Filter leads by language locale"
-          class="select select-sm sm:select-md lg:col-span-3 w-full bg-base-100 border-base-content/20"
-        >
-          <option value="">All Locales</option>
-          <option value="en">EN (English)</option>
-          <option value="ar">AR (Arabic)</option>
-        </select>
-      </div>
-
-      <!-- Responsive Leads Table -->
-      <div class="overflow-x-auto rounded-box border border-base-content/10 bg-base-100">
-        <table class="table table-sm lg:table-md w-full">
-          <thead>
-            <tr class="bg-base-200/70 text-xs font-mono uppercase tracking-wider text-base-content/70">
-              <th>Ref / Submitted</th>
-              <th>Lead &amp; Company</th>
-              <th>Locale</th>
-              <th>Focus Area</th>
-              <th>Workflow Status</th>
-              <th>Sheet Sync</th>
-              <th class="text-end">Actions</th>
+    <!-- Responsive Leads Table -->
+    <div class="overflow-x-auto rounded-2xl border border-base-content/10 bg-base-100">
+      <table class="table table-sm lg:table-md w-full">
+        <thead>
+          <tr class="bg-base-200/50 text-xs font-medium text-base-content/60 border-b border-base-content/10">
+            <th>Ref &amp; date</th>
+            <th>Contact</th>
+            <th>Lang</th>
+            <th>Focus area</th>
+            <th>Status</th>
+            <th>Sync</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inbox-leads-tbody">
+          <% if (initialLeads.length === 0) { %>
+            <tr id="inbox-empty-row">
+              <td colspan="7" class="text-center py-12 text-sm text-base-content/55">
+                No contact leads match the current filters.
+              </td>
             </tr>
-          </thead>
-          <tbody id="inbox-leads-tbody">
-            <% if (initialLeads.length === 0) { %>
-              <tr id="inbox-empty-row">
-                <td colspan="7" class="text-center py-10 text-base-content/65">
-                  No contact leads match the current filters.
+          <% } else { %>
+            <% initialLeads.forEach(function (lead) { const sync = syncMeta(lead.webhookStatus); %>
+              <tr data-lead-id="<%= lead.id %>" class="hover:bg-base-200/35 align-top">
+                <td class="whitespace-nowrap">
+                  <div class="font-mono text-xs font-semibold tabular-nums text-base-content">
+                    <%= lead.referenceId %>
+                  </div>
+                  <time
+                    datetime="<%= lead.createdAt %>"
+                    class="block text-xs text-base-content/55 tabular-nums mt-0.5"
+                  >
+                    <%= formatLeadDate(lead.createdAt) %>
+                  </time>
+                </td>
+                <td class="min-w-[200px]">
+                  <div class="font-medium text-base-content"><%= lead.fullName %></div>
+                  <div class="text-xs text-base-content/70"><%= lead.company %></div>
+                  <div class="text-xs text-base-content/65 break-all mt-0.5">
+                    <a href="mailto:<%= lead.email %>" class="link link-hover"><%= lead.email %></a>
+                  </div>
+                  <div class="font-mono text-xs text-base-content/55 tabular-nums">
+                    <%= lead.phone %>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge badge-sm badge-ghost font-mono text-[11px] uppercase">
+                    <%= (lead.locale || 'en').toUpperCase() %>
+                  </span>
+                </td>
+                <td class="min-w-[150px]">
+                  <div class="text-sm font-medium text-base-content"><%= lead.focusArea %></div>
+                  <% if (lead.monthlyVolume) { %>
+                    <div class="text-xs text-base-content/60 mt-0.5"><%= lead.monthlyVolume %></div>
+                  <% } %>
+                </td>
+                <td>
+                  <select
+                    data-lead-status-select="<%= lead.id %>"
+                    aria-label="Workflow status for <%= lead.referenceId %>"
+                    class="select select-xs sm:select-sm w-28 rounded-lg bg-base-200/50 border-base-content/15"
+                  >
+                    <option value="New" <%= lead.status === 'New' ? 'selected' : '' %>>New</option>
+                    <option value="Replied" <%= lead.status === 'Replied' ? 'selected' : '' %>>Replied</option>
+                    <option value="Archived" <%= lead.status === 'Archived' ? 'selected' : '' %>>Archived</option>
+                  </select>
+                </td>
+                <td class="min-w-[165px]">
+                  <span data-lead-sync-badge class="badge badge-sm font-medium <%= sync.cls %>">
+                    <%= sync.label %>
+                  </span>
+                  <% if (lead.webhookAttempts > 0) { %>
+                    <div class="text-[11px] font-mono text-base-content/55 tabular-nums mt-1">
+                      Attempts: <%= lead.webhookAttempts %><%= lead.webhookLastStatusCode !== null ? ' · HTTP ' + lead.webhookLastStatusCode : '' %>
+                    </div>
+                  <% } %>
+                  <% if (lead.webhookStatus === 'failed' && lead.webhookLastError) { %>
+                    <p data-lead-sync-error class="text-xs text-error mt-1 max-w-[230px] break-words leading-snug">
+                      <%= lead.webhookLastError %>
+                    </p>
+                  <% } %>
+                </td>
+                <td class="text-end whitespace-nowrap">
+                  <div class="inline-flex flex-wrap justify-end gap-1.5">
+                    <button
+                      type="button"
+                      data-lead-retry-btn="<%= lead.id %>"
+                      class="btn btn-xs btn-outline rounded-full border-base-content/15"
+                    >
+                      Retry sync
+                    </button>
+                    <button
+                      type="button"
+                      data-lead-brief-btn="<%= lead.id %>"
+                      class="btn btn-xs btn-ghost rounded-full border border-base-content/12"
+                    >
+                      Brief
+                    </button>
+                  </div>
                 </td>
               </tr>
-            <% } else { %>
-              <% initialLeads.forEach(function (lead) { const sync = syncMeta(lead.webhookStatus); %>
-                <tr data-lead-id="<%= lead.id %>" class="hover:bg-base-200/40 align-top">
-                  <td class="whitespace-nowrap">
-                    <div class="font-mono text-xs font-bold tabular-nums text-base-content">
-                      <%= lead.referenceId %>
-                    </div>
-                    <time
-                      datetime="<%= lead.createdAt %>"
-                      class="block text-xs text-base-content/65 tabular-nums mt-0.5"
-                    >
-                      <%= formatLeadDate(lead.createdAt) %>
-                    </time>
-                  </td>
-                  <td class="min-w-[200px]">
-                    <div class="font-semibold text-base-content"><%= lead.fullName %></div>
-                    <div class="text-xs text-base-content/75"><%= lead.company %></div>
-                    <div class="text-xs text-base-content/70 break-all mt-0.5">
-                      <a href="mailto:<%= lead.email %>" class="link link-hover"><%= lead.email %></a>
-                    </div>
-                    <div class="font-mono text-xs text-base-content/65 tabular-nums">
-                      <%= lead.phone %>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="badge badge-sm badge-outline border-base-content/20 font-mono uppercase">
-                      <%= (lead.locale || 'en').toUpperCase() %>
-                    </span>
-                  </td>
-                  <td class="min-w-[150px]">
-                    <div class="text-sm font-medium text-base-content"><%= lead.focusArea %></div>
-                    <% if (lead.monthlyVolume) { %>
-                      <div class="text-xs text-base-content/65 mt-0.5"><%= lead.monthlyVolume %></div>
-                    <% } %>
-                  </td>
-                  <td>
-                    <select
-                      data-lead-status-select="<%= lead.id %>"
-                      aria-label="Workflow status for <%= lead.referenceId %>"
-                      class="select select-xs sm:select-sm w-28 bg-base-200/60 border-base-content/20"
-                    >
-                      <option value="New" <%= lead.status === 'New' ? 'selected' : '' %>>New</option>
-                      <option value="Replied" <%= lead.status === 'Replied' ? 'selected' : '' %>>Replied</option>
-                      <option value="Archived" <%= lead.status === 'Archived' ? 'selected' : '' %>>Archived</option>
-                    </select>
-                  </td>
-                  <td class="min-w-[170px]">
-                    <span data-lead-sync-badge class="badge badge-sm font-semibold <%= sync.cls %>">
-                      <%= sync.label %>
-                    </span>
-                    <% if (lead.webhookAttempts > 0) { %>
-                      <div class="text-[11px] font-mono text-base-content/60 tabular-nums mt-1">
-                        Attempts: <%= lead.webhookAttempts %><%= lead.webhookLastStatusCode !== null ? ' · HTTP ' + lead.webhookLastStatusCode : '' %>
-                      </div>
-                    <% } %>
-                    <% if (lead.webhookStatus === 'failed' && lead.webhookLastError) { %>
-                      <p data-lead-sync-error class="text-xs text-error mt-1 max-w-[240px] break-words leading-snug">
-                        <%= lead.webhookLastError %>
-                      </p>
-                    <% } %>
-                  </td>
-                  <td class="text-end whitespace-nowrap">
-                    <div class="inline-flex flex-wrap justify-end gap-1.5">
-                      <button
-                        type="button"
-                        data-lead-retry-btn="<%= lead.id %>"
-                        class="btn btn-xs btn-outline border-base-content/20"
-                      >
-                        Retry Sync
-                      </button>
-                      <button
-                        type="button"
-                        data-lead-brief-btn="<%= lead.id %>"
-                        class="btn btn-xs btn-ghost border border-base-content/15"
-                      >
-                        View Brief
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              <% }); %>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
     </div>
+  </div>
+
+  <!-- 2. Google Sheets / Webhook Sync Settings (Cleanly below the Inbox) -->
+  <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6 space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
+      <div>
+        <h3 class="font-display text-base sm:text-lg font-semibold tracking-tight text-base-content">
+          Google Sheets &amp; webhook delivery
+        </h3>
+        <p class="text-xs text-base-content/60 mt-1">
+          Automatically POST each new contact submission to your Google Apps Script Web App or automation endpoint.
+        </p>
+      </div>
+      <span
+        id="webhook-config-badge"
+        class="badge badge-sm font-medium <%= currentSettings.webhookUrl ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost border border-base-content/15 text-base-content/65' %>"
+      >
+        <%= currentSettings.webhookUrl ? 'Endpoint Configured' : 'Not Configured' %>
+      </span>
+    </div>
+
+    <form id="webhook-settings-form" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end" novalidate>
+      <fieldset class="fieldset lg:col-span-7 p-0">
+        <label for="webhook-url-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+          Webhook / Google Apps Script URL
+        </label>
+        <input
+          id="webhook-url-input"
+          name="webhookUrl"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          value="<%= currentSettings.webhookUrl || '' %>"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+        />
+        <p class="text-[11px] text-base-content/55 mt-1">
+          Clear the URL and save to disable external sync.
+        </p>
+      </fieldset>
+
+      <fieldset class="fieldset lg:col-span-5 p-0">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <label for="webhook-secret-input" class="text-xs font-medium text-base-content/75">
+            Signing secret (optional)
+          </label>
+          <span
+            id="webhook-secret-status-badge"
+            class="badge badge-xs <%= currentSettings.webhookSecretSet ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/55' %>"
+          >
+            <%= currentSettings.webhookSecretSet ? 'Secret Set' : 'No Secret' %>
+          </span>
+        </div>
+        <div class="join w-full">
+          <input
+            id="webhook-secret-input"
+            name="webhookSecret"
+            type="password"
+            autocomplete="new-password"
+            value=""
+            placeholder="<%= currentSettings.webhookSecretSet ? 'Configured — leave blank to keep' : 'Optional HMAC-SHA256 secret' %>"
+            class="input h-10 join-item w-full rounded-s-xl bg-base-100 border-base-content/15 focus:border-primary"
+          />
+          <button
+            id="toggle-webhook-secret-btn"
+            type="button"
+            class="btn h-10 btn-outline join-item rounded-e-xl border-base-content/15 text-xs"
+            aria-label="Show or hide signing secret"
+          >
+            Show
+          </button>
+        </div>
+        <label class="label cursor-pointer justify-start gap-2 text-[11px] text-base-content/60 pt-1">
+          <input
+            id="webhook-secret-clear"
+            type="checkbox"
+            class="checkbox checkbox-xs"
+            <%= currentSettings.webhookSecretSet ? '' : 'disabled' %>
+          />
+          <span>Clear stored secret on next save</span>
+        </label>
+      </fieldset>
+
+      <div class="lg:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="save-settings-btn"
+            type="submit"
+            class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6"
+          >
+            Save webhook settings
+          </button>
+          <button
+            id="test-webhook-btn"
+            type="button"
+            class="btn btn-outline btn-sm h-10 rounded-full border-base-content/15 font-medium px-5"
+          >
+            Test delivery
+          </button>
+        </div>
+        <p id="webhook-unsaved-hint" class="hidden text-xs text-warning font-medium">
+          Unsaved URL edits — save settings before testing.
+        </p>
+      </div>
+    </form>
+
+    <div id="webhook-test-feedback" class="hidden" aria-live="polite"></div>
   </div>
 
   <!-- 3. View Brief & Editable Admin Notes Modal -->
   <dialog id="lead-brief-modal" class="modal">
-    <div class="modal-box max-w-2xl bg-base-100 border border-base-content/15 space-y-4">
-      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-content/10 pb-3">
+    <div class="modal-box max-w-2xl bg-base-100 border border-base-content/12 rounded-2xl space-y-5 p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-content/10 pb-4">
         <div>
-          <p id="lead-brief-ref" class="font-mono text-xs font-bold uppercase tracking-widest text-[#233927] dark:text-[#95eb4b] tabular-nums"></p>
-          <h3 id="lead-brief-name" class="text-lg font-bold text-base-content mt-0.5"></h3>
-          <p id="lead-brief-meta" class="text-xs text-base-content/65 tabular-nums mt-0.5"></p>
+          <p id="lead-brief-ref" class="font-mono text-xs font-semibold text-[#233927] dark:text-[#95eb4b] tabular-nums"></p>
+          <h3 id="lead-brief-name" class="font-display text-xl font-semibold text-base-content mt-0.5"></h3>
+          <p id="lead-brief-meta" class="text-xs text-base-content/60 tabular-nums mt-0.5"></p>
         </div>
         <div class="flex items-center gap-2">
-          <span id="lead-brief-locale" class="badge badge-sm badge-outline font-mono uppercase"></span>
+          <span id="lead-brief-locale" class="badge badge-sm badge-ghost font-mono uppercase"></span>
           <span id="lead-brief-sync-badge" class="badge badge-sm"></span>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-base-200/50 rounded-box p-4 border border-base-content/10">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-base-200/45 rounded-xl p-4 border border-base-content/10">
         <div>
-          <span class="block text-[11px] font-mono uppercase text-base-content/55">Company</span>
+          <span class="block text-[11px] text-base-content/55">Company</span>
           <span id="lead-brief-company" class="font-medium text-base-content"></span>
         </div>
         <div>
-          <span class="block text-[11px] font-mono uppercase text-base-content/55">Focus Area</span>
+          <span class="block text-[11px] text-base-content/55">Focus area</span>
           <span id="lead-brief-focus" class="font-medium text-base-content"></span>
         </div>
         <div>
-          <span class="block text-[11px] font-mono uppercase text-base-content/55">Email</span>
+          <span class="block text-[11px] text-base-content/55">Email</span>
           <span id="lead-brief-email" class="font-mono text-xs break-all text-base-content"></span>
         </div>
         <div>
-          <span class="block text-[11px] font-mono uppercase text-base-content/55">Phone / WhatsApp</span>
+          <span class="block text-[11px] text-base-content/55">Phone / WhatsApp</span>
           <span id="lead-brief-phone" class="font-mono text-xs tabular-nums text-base-content"></span>
         </div>
         <div>
-          <span class="block text-[11px] font-mono uppercase text-base-content/55">Monthly Volume</span>
+          <span class="block text-[11px] text-base-content/55">Monthly volume</span>
           <span id="lead-brief-volume" class="text-base-content"></span>
         </div>
         <div>
-          <span class="block text-[11px] font-mono uppercase text-base-content/55">Source Page</span>
+          <span class="block text-[11px] text-base-content/55">Source page</span>
           <span id="lead-brief-source" class="font-mono text-xs text-base-content"></span>
         </div>
       </div>
 
       <div>
-        <span class="block text-xs font-mono uppercase tracking-wider text-base-content/70 mb-1.5">
-          Full Message / Brief
+        <span class="block text-xs font-medium text-base-content/65 mb-1.5">
+          Message
         </span>
         <div
           id="lead-brief-message"
           dir="auto"
-          class="p-3.5 rounded-box bg-base-200/40 border border-base-content/10 text-sm whitespace-pre-wrap break-words text-base-content max-h-48 overflow-y-auto"
+          class="p-4 rounded-xl bg-base-200/35 border border-base-content/10 text-sm whitespace-pre-wrap break-words text-base-content max-h-48 overflow-y-auto"
         ></div>
       </div>
 
-      <div id="lead-brief-sync-details" class="text-xs text-base-content/75 bg-base-200/40 rounded-box p-3 border border-base-content/10 space-y-1"></div>
+      <div id="lead-brief-sync-details" class="text-xs text-base-content/70 bg-base-200/35 rounded-xl p-3 border border-base-content/10 space-y-1"></div>
 
-      <form id="lead-brief-form" class="space-y-3 border-t border-base-content/10 pt-3">
+      <form id="lead-brief-form" class="space-y-3 border-t border-base-content/10 pt-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <fieldset class="fieldset p-0">
-            <label for="lead-brief-status" class="fieldset-legend text-xs font-semibold uppercase text-base-content/80">Status</label>
-            <select id="lead-brief-status" class="select select-sm w-full bg-base-200/50 border-base-content/20">
+            <label for="lead-brief-status" class="block text-xs font-medium text-base-content/75 mb-1">Status</label>
+            <select id="lead-brief-status" class="select select-sm w-full rounded-xl bg-base-200/45 border-base-content/15">
               <option value="New">New</option>
               <option value="Replied">Replied</option>
               <option value="Archived">Archived</option>
             </select>
           </fieldset>
           <fieldset class="fieldset sm:col-span-2 p-0">
-            <label for="lead-brief-notes" class="fieldset-legend text-xs font-semibold uppercase text-base-content/80">Internal Admin Notes</label>
+            <label for="lead-brief-notes" class="block text-xs font-medium text-base-content/75 mb-1">Internal notes</label>
             <textarea
               id="lead-brief-notes"
               rows="3"
               maxlength="4000"
               placeholder="Add qualification notes, owner assignment, or follow-up details…"
-              class="textarea w-full bg-base-200/50 border-base-content/20 text-sm"
+              class="textarea w-full rounded-xl bg-base-200/45 border-base-content/15 text-sm"
             ></textarea>
           </fieldset>
         </div>
 
         <div class="modal-action mt-2">
-          <button type="button" id="lead-brief-close-btn" class="btn btn-ghost btn-sm">Close</button>
-          <button type="submit" id="lead-brief-save-btn" class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-bold px-5">Save Notes &amp; Status</button>
+          <button type="button" id="lead-brief-close-btn" class="btn btn-ghost btn-sm rounded-full">Close</button>
+          <button type="submit" id="lead-brief-save-btn" class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-5">Save notes &amp; status</button>
         </div>
       </form>
     </div>

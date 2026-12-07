@@ -6,44 +6,11 @@
   const rtlActive = currentLocale === 'ar';
   const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
 
-  const nextSteps = rtlActive ? [
-    {
-      num: '01',
-      title: 'مراجعة مباشرة من قائد العمليات',
-      detail: 'يقرأ مدير العمليات تفاصيل قنواتك وأسواقك بدون ردود آلية أو ضغط بيعي.'
-    },
-    {
-      num: '02',
-      title: 'جلسة تحديد نطاق (25 دقيقة)',
-      detail: 'نراجع معك أنظمة الـ CRM وساعات التغطية ومؤشرات الأداء المستهدفة.'
-    },
-    {
-      num: '03',
-      title: 'عرض تشغيلي واضح وخطة إطلاق',
-      detail: 'تستلم تصوراً شفافاً لعدد المقاعد والجدول الزمني والتكلفة قبل أي التزام.'
-    }
-  ] : [
-    {
-      num: '01',
-      title: 'Direct operations review',
-      detail: 'An operations lead in Cairo reviews your channels, markets, and goals—no automated drip sequences.'
-    },
-    {
-      num: '02',
-      title: 'Focused scoping call (25 min)',
-      detail: 'We align on your CRM or helpdesk stack, coverage hours, languages, and realistic KPI criteria.'
-    },
-    {
-      num: '03',
-      title: 'Clear written scope & timeline',
-      detail: 'You receive a transparent seat plan, onboarding roadmap, and commercial terms before committing.'
-    }
-  ];
-
   const contactFocusOptions = (data && Array.isArray(data.servicesList) && data.servicesList.length > 0)
     ? data.servicesList.map(function(s) { return { slug: s.slug, value: s.title, label: s.title }; })
     : undefined;
   const activeSelectedService = (typeof selectedServiceSlug === 'string' && selectedServiceSlug) ? selectedServiceSlug : '';
+  const contactPhoneHref = 'tel:' + String(ui.contact.phone || '+201029644933').replace(/[^+\d]/g, '');
 %>
 
 <main id="main-content" class="flex-grow bg-base-100">
@@ -73,22 +40,42 @@
             : 'Tell us about the workflows, channels, or markets you want to support. An operations lead in Cairo reviews every inquiry directly and replies within one business day.' %>
         </p>
 
-        <!-- Real Operating Hours & Cairo Presence -->
-        <dl class="reveal-stagger mt-9 pt-8 border-t border-base-content/12 space-y-5">
-          <div class="flex flex-col gap-1">
-            <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50">
-              <%= rtlActive ? 'ساعات العمل والاستجابة' : 'OPERATING HOURS & RESPONSE' %>
-            </dt>
-            <dd class="text-sm sm:text-[15px] font-semibold text-base-content">
-              <%= rtlActive ? 'الأحد – الخميس · 9:00 ص – 6:00 م بتوقيت القاهرة (EET)' : 'Sun–Thu · 9:00 AM – 6:00 PM Cairo Time (EET)' %>
-            </dd>
-            <dd class="text-xs sm:text-sm text-base-content/65">
-              <%= rtlActive ? 'نرد عادةً خلال يوم عمل واحد من استلام الطلب.' : 'Replies typically arrive within 1 business day.' %>
-            </dd>
+        <!-- Real Operating Hours & Direct Contact Details with Prefix Icons -->
+        <dl class="reveal-stagger mt-9 pt-8 border-t border-base-content/12 space-y-6">
+          <div class="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+            >
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1 flex flex-col gap-1">
+              <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50">
+                <%= rtlActive ? 'ساعات العمل والاستجابة' : 'OPERATING HOURS & RESPONSE' %>
+              </dt>
+              <dd class="text-sm sm:text-[15px] font-semibold text-base-content">
+                <%= rtlActive ? 'الأحد – الخميس · 9:00 ص – 6:00 م بتوقيت القاهرة (EET)' : 'Sun–Thu · 9:00 AM – 6:00 PM Cairo Time (EET)' %>
+              </dd>
+              <dd class="text-xs sm:text-sm text-base-content/65">
+                <%= rtlActive ? 'نرد عادةً خلال يوم عمل واحد من استلام الطلب.' : 'Replies typically arrive within 1 business day.' %>
+              </dd>
+            </div>
           </div>
 
-          <div class="space-y-4 pt-2">
-            <div>
+          <div class="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+            >
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1">
               <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1">
                 <%= ui.contact.emailCardLabel %>
               </dt>
@@ -96,20 +83,30 @@
                 <a
                   href="mailto:<%= ui.contact.email %>"
                   dir="ltr"
-                  class="inline-block text-sm font-semibold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] underline decoration-[#95eb4b]/70 underline-offset-4 transition-colors"
+                  class="inline-block text-sm font-semibold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] underline decoration-[#95eb4b]/70 underline-offset-4 transition-colors break-all"
                 >
                   <%= ui.contact.email %>
                 </a>
               </dd>
             </div>
+          </div>
 
-            <div>
+          <div class="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+            >
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1">
               <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1">
                 <%= ui.contact.phoneCardLabel %>
               </dt>
               <dd>
                 <a
-                  href="tel:+201029644933"
+                  href="<%= contactPhoneHref %>"
                   dir="ltr"
                   class="inline-block text-sm font-semibold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] tabular-nums transition-colors"
                 >
@@ -119,38 +116,26 @@
             </div>
           </div>
 
-          <div>
-            <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1">
-              <%= ui.contact.hqCardLabel %>
-            </dt>
-            <dd class="text-sm text-base-content/80 leading-relaxed">
-              <%= ui.contact.address %>
-            </dd>
+          <div class="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+            >
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1">
+                <%= ui.contact.hqCardLabel %>
+              </dt>
+              <dd class="text-sm text-base-content/80 leading-relaxed">
+                <%= ui.contact.address %>
+              </dd>
+            </div>
           </div>
         </dl>
-
-        <!-- Honest Expectation-Setting: What Happens Next -->
-        <div class="reveal-fade-up mt-9 pt-8 border-t border-base-content/12">
-          <h2 class="font-mono text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#233927] dark:text-[#95eb4b] mb-5">
-            <%= rtlActive ? 'ماذا يحدث بعد الإرسال؟' : 'WHAT HAPPENS AFTER YOU SUBMIT' %>
-          </h2>
-          <ol class="space-y-4">
-            <% nextSteps.forEach(function(step) { %>
-              <li class="flex items-start gap-3.5">
-                <span
-                  dir="ltr"
-                  class="w-7 h-7 rounded-full bg-base-200 dark:bg-white/[0.06] border border-base-content/12 dark:border-white/10 font-mono text-[11px] font-bold text-[#233927] dark:text-[#95eb4b] flex items-center justify-center shrink-0 mt-0.5 tabular-nums"
-                >
-                  <%= step.num %>
-                </span>
-                <div>
-                  <h3 class="text-sm font-bold text-base-content leading-snug"><%= step.title %></h3>
-                  <p class="mt-0.5 text-xs sm:text-sm text-base-content/68 leading-relaxed"><%= step.detail %></p>
-                </div>
-              </li>
-            <% }); %>
-          </ol>
-        </div>
       </div>
 
       <!-- End Column (7 cols): Uncluttered Frosted-Surface Unified Lead Form -->
@@ -163,9 +148,7 @@
             <h2 class="font-display text-2xl sm:text-[1.7rem] font-medium tracking-[-0.02em] text-base-content">
               <%= ui.contact.formHeadline %>
             </h2>
-            <span class="text-xs font-medium text-base-content/60">
-              <%= ui.contact.slaBadge %>
-            </span>
+            
           </div>
 
           <%- include('../partials/lead-capture-form', {

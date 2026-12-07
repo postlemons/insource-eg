@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title><%= typeof title !== 'undefined' ? title : 'Admin | Insource' %></title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b110e" media="(prefers-color-scheme: dark)">
@@ -12,14 +13,20 @@
   <% } %>
   <link rel="icon" href="/favicon.png" sizes="64x64" type="image/png">
   <link rel="shortcut icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/style.css?v=22">
+  <link rel="stylesheet" href="/css/style.css?v=34">
   <script>
     (function () {
       try {
         var savedTheme = localStorage.getItem('insource-theme');
+        var resolvedTheme;
         if (savedTheme === 'winter' || savedTheme === 'insource-dark') {
-          document.documentElement.setAttribute('data-theme', savedTheme);
+          resolvedTheme = savedTheme;
+        } else {
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          resolvedTheme = prefersDark ? 'insource-dark' : 'winter';
         }
+        document.documentElement.setAttribute('data-theme', resolvedTheme);
+        document.documentElement.style.colorScheme = resolvedTheme === 'winter' ? 'light' : 'dark';
       } catch (e) {}
     })();
   </script>

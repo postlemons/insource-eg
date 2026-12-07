@@ -4,9 +4,9 @@
   var ALLOWED_TABS = ['analytics', 'content', 'blog', 'inbox'];
   var TAB_TITLES = {
     analytics: 'Overview & Analytics',
-    content: 'Site Copy & Media',
-    blog: 'Blog Manager',
-    inbox: 'Contact Inbox & Sync'
+    content: 'Site copy & media',
+    blog: 'Journal',
+    inbox: 'Lead inbox'
   };
 
   var state = {
@@ -308,6 +308,7 @@
     toggle.addEventListener('change', function () {
       var nextTheme = toggle.checked ? 'winter' : 'insource-dark';
       document.documentElement.setAttribute('data-theme', nextTheme);
+      document.documentElement.style.colorScheme = nextTheme === 'winter' ? 'light' : 'dark';
       try {
         localStorage.setItem('insource-theme', nextTheme);
       } catch (e) {}
@@ -393,6 +394,14 @@
   // 1. ANALYTICS & EXTERNAL TRACKING CONTROLLER
   // =========================================================================
 
+  function formatDurationSec(secInput) {
+    var sec = Math.max(0, Math.round(Number(secInput || 0)));
+    if (sec === 0) return '0s';
+    var mins = Math.floor(sec / 60);
+    var rem = sec % 60;
+    return mins > 0 ? (mins + 'm ' + (rem < 10 ? '0' : '') + rem + 's') : (rem + 's');
+  }
+
   function renderAnalytics(data) {
     if (!data || !data.totals || !data.localeSplit) return;
 
@@ -403,9 +412,20 @@
     var enDescEl = document.getElementById('analytics-en-views-desc');
     var arDescEl = document.getElementById('analytics-ar-views-desc');
     var convDescEl = document.getElementById('analytics-conversion-rate-desc');
+    var avgTimeEl = document.getElementById('analytics-avg-visit-time');
+    var avgScrollEl = document.getElementById('analytics-avg-scroll');
+    var sessionsEl = document.getElementById('analytics-unique-sessions');
+    var ppsDescEl = document.getElementById('analytics-pages-per-session-desc');
+    var bounceEl = document.getElementById('analytics-bounce-rate');
     var splitSummaryEl = document.getElementById('analytics-split-summary');
     var splitBarEn = document.getElementById('analytics-split-bar-en');
     var splitBarAr = document.getElementById('analytics-split-bar-ar');
+    var dailyChartEl = document.getElementById('analytics-daily-chart');
+    var sectionsEl = document.getElementById('analytics-top-sections');
+    var countriesEl = document.getElementById('analytics-top-countries');
+    var devicesEl = document.getElementById('analytics-devices');
+    var referrersEl = document.getElementById('analytics-referrers');
+    var clicksEl = document.getElementById('analytics-top-clicks');
     var tbody = document.getElementById('analytics-top-pages');
 
     if (totalViewsEl) totalViewsEl.textContent = formatNumber(data.totals.pageviews);
@@ -415,6 +435,12 @@
     if (enDescEl) enDescEl.textContent = formatNumber(data.totals.enViews) + ' English visits';
     if (arDescEl) arDescEl.textContent = formatNumber(data.totals.arViews) + ' Arabic visits';
     if (convDescEl) convDescEl.textContent = String(data.totals.conversionRate) + '% conversion rate';
+    if (avgTimeEl) avgTimeEl.textContent = formatDurationSec(data.totals.avgVisitSec);
+    if (avgScrollEl) avgScrollEl.textContent = String(Math.round(Number(data.totals.avgScrollPct || 0))) + '%';
+    if (sessionsEl) sessionsEl.textContent = formatNumber(data.totals.uniqueSessions);
+    if (ppsDescEl) ppsDescEl.textContent = String(Number(data.totals.pagesPerSession || 0)) + ' pages / session';
+    if (bounceEl) bounceEl.textContent = String(Number(data.totals.bounceRatePct || 0)) + '%';
+
     if (splitSummaryEl) {
       splitSummaryEl.textContent = 'EN ' + data.localeSplit.enPct + '% · AR ' + data.localeSplit.arPct + '%';
     }
@@ -425,41 +451,238 @@
       splitBarAr.style.width = Math.min(100, Math.max(0, Number(data.localeSplit.arPct || 0))) + '%';
     }
 
+    if (dailyChartEl) {
+      dailyChartEl.textContent = '';
+      var daily = Array.isArray(data.dailySeries) ? data.dailySeries.slice(-21) : [];
+      if (daily.length === 0) {
+        var emptyChart = document.createElement('div');
+        emptyChart.className = 'w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55';
+        emptyChart.textContent = 'Visit any public page to see daily traffic bars appear here.';
+        dailyChartEl.appendChild(emptyChart);
+      } else {
+        var maxDaily = daily.reduce(function (m, pt) { return Math.max(m, Number(pt.pageviews || 0)); }, 1);
+        daily.forEach(function (pt) {
+          var total = Number(pt.pageviews || 0);
+          var enV = Number(pt.enViews || 0);
+          var arV = Number(pt.arViews || 0);
+          var totalH = Math.max(8, Math.round((total / maxDaily) * 100));
+          var enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
+          var arShare = Math.max(0, 100 - enShare);
+
+          var col = document.createElement('div');
+          col.className = 'flex-1 min-w-[14px] h-full flex flex-col justify-end items-center gap-1.5 group';
+          col.title = String(pt.date || '') + ' — ' + total + ' views (EN ' + enV + ', AR ' + arV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
+
+          var barTrack = document.createElement('div');
+          barTrack.className = 'w-full max-w-[34px] flex-1 flex items-end';
+
+          var barStack = document.createElement('div');
+          barStack.className = 'w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-85';
+          barStack.style.height = totalH + '%';
+
+          if (arShare > 0) {
+            var arSeg = document.createElement('div');
+            arSeg.className = 'w-full bg-base-content/30';
+            arSeg.style.height = arShare + '%';
+            barStack.appendChild(arSeg);
+          }
+          if (enShare > 0) {
+            var enSeg = document.createElement('div');
+            enSeg.className = 'w-full bg-[#95eb4b]';
+            enSeg.style.height = enShare + '%';
+            barStack.appendChild(enSeg);
+          }
+
+          barTrack.appendChild(barStack);
+          col.appendChild(barTrack);
+
+          var lbl = document.createElement('span');
+          lbl.className = 'text-[10px] font-mono text-base-content/45 tabular-nums truncate max-w-full';
+          lbl.textContent = String(pt.date || '').slice(5);
+          col.appendChild(lbl);
+
+          dailyChartEl.appendChild(col);
+        });
+      }
+    }
+
+    if (sectionsEl) {
+      var secs = Array.isArray(data.topSections) ? data.topSections : [];
+      if (secs.length === 0) {
+        sectionsEl.innerHTML =
+          '<div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">No section reads recorded yet. As visitors scroll through public pages, top sections appear here.</div>';
+      } else {
+        var maxSec = secs.reduce(function (m, s) { return Math.max(m, Number(s.reads || 0)); }, 1);
+        sectionsEl.innerHTML = secs.map(function (sec) {
+          var pct = Math.max(6, Math.round((Number(sec.reads || 0) / maxSec) * 100));
+          return (
+            '<div class="p-3.5 rounded-xl bg-base-100 border border-base-content/10 space-y-2">' +
+              '<div class="flex items-center justify-between gap-3">' +
+                '<div class="min-w-0 flex items-center gap-2">' +
+                  '<span class="font-medium text-sm text-base-content truncate">' + escapeHtml(sec.sectionLabel) + '</span>' +
+                  '<span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-base-200 text-base-content/60 shrink-0">' + escapeHtml(sec.path) + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-3 shrink-0 text-xs tabular-nums">' +
+                  '<span class="font-semibold text-base-content">' + escapeHtml(formatNumber(sec.reads)) + ' reads</span>' +
+                  '<span class="text-base-content/60">avg ' + escapeHtml(formatDurationSec(sec.avgDwellSec)) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
+                '<div class="h-full rounded-full bg-[#95eb4b]" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    if (countriesEl) {
+      var countries = Array.isArray(data.topCountries) ? data.topCountries : [];
+      if (countries.length === 0) {
+        countriesEl.innerHTML =
+          '<div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">No country signals recorded yet. Regions populate automatically on live visitor sessions.</div>';
+      } else {
+        var maxC = countries.reduce(function (m, c) { return Math.max(m, Number(c.visits || 0)); }, 1);
+        countriesEl.innerHTML = countries.map(function (c) {
+          var pct = Math.max(6, Math.round((Number(c.visits || 0) / maxC) * 100));
+          return (
+            '<div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">' +
+              '<div class="flex items-center justify-between gap-3">' +
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<span class="inline-flex items-center justify-center w-8 h-6 rounded-md bg-base-200 font-mono text-[11px] font-semibold text-base-content/80 shrink-0">' + escapeHtml(c.countryCode) + '</span>' +
+                  '<span class="text-sm font-medium text-base-content truncate">' + escapeHtml(c.countryName) + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-2.5 shrink-0 text-xs tabular-nums">' +
+                  '<span class="font-semibold text-base-content">' + escapeHtml(formatNumber(c.visits)) + '</span>' +
+                  '<span class="text-base-content/55">' + escapeHtml(String(c.sharePct)) + '%</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="h-1 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
+                '<div class="h-full rounded-full bg-[#95eb4b]/85" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    if (devicesEl) {
+      var devs = Array.isArray(data.deviceBreakdown) ? data.deviceBreakdown : [];
+      if (devs.length === 0) {
+        devicesEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No device data yet.</p>';
+      } else {
+        devicesEl.innerHTML = devs.map(function (d) {
+          var lbl = d.device === 'mobile' ? 'Mobile' : (d.device === 'tablet' ? 'Tablet' : 'Desktop');
+          return (
+            '<div class="space-y-1.5">' +
+              '<div class="flex items-center justify-between text-xs">' +
+                '<span class="font-medium text-base-content">' + lbl + '</span>' +
+                '<span class="tabular-nums text-base-content/70">' + escapeHtml(formatNumber(d.visits)) + ' · <strong class="text-base-content">' + escapeHtml(String(d.sharePct)) + '%</strong></span>' +
+              '</div>' +
+              '<div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
+                '<div class="h-full rounded-full bg-[#95eb4b]" style="width:' + Math.max(4, Number(d.sharePct || 0)) + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    if (referrersEl) {
+      var refs = Array.isArray(data.topReferrers) ? data.topReferrers : [];
+      if (refs.length === 0) {
+        referrersEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No source data yet.</p>';
+      } else {
+        referrersEl.innerHTML = refs.map(function (ref) {
+          return (
+            '<div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">' +
+              '<span class="font-medium text-base-content truncate">' + escapeHtml(ref.source) + '</span>' +
+              '<span class="tabular-nums text-base-content/70 shrink-0">' + escapeHtml(formatNumber(ref.visits)) + ' (' + escapeHtml(String(ref.sharePct)) + '%)</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    if (clicksEl) {
+      var clks = Array.isArray(data.topClicks) ? data.topClicks : [];
+      if (clks.length === 0) {
+        clicksEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No CTA clicks tracked yet.</p>';
+      } else {
+        clicksEl.innerHTML = clks.map(function (clk) {
+          return (
+            '<div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">' +
+              '<div class="min-w-0">' +
+                '<div class="font-medium text-base-content truncate">' + escapeHtml(clk.label) + '</div>' +
+                '<div class="font-mono text-[10px] text-base-content/50 truncate">' + escapeHtml(clk.path) + ' → ' + escapeHtml(clk.targetHref) + '</div>' +
+              '</div>' +
+              '<span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold tabular-nums shrink-0">' +
+                escapeHtml(formatNumber(clk.clicks)) +
+              '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
     if (tbody) {
       tbody.textContent = '';
       var rows = Array.isArray(data.topPages) ? data.topPages : [];
       if (rows.length === 0) {
         var emptyTr = document.createElement('tr');
         var emptyTd = document.createElement('td');
-        emptyTd.colSpan = 4;
-        emptyTd.className = 'text-center py-8 text-sm text-base-content/65';
-        emptyTd.textContent = 'No page visits recorded yet. Visit the live English or Arabic site to see traffic appear here.';
+        emptyTd.colSpan = 6;
+        emptyTd.className = 'text-center py-10 text-sm text-base-content/55';
+        emptyTd.textContent = 'No page visits recorded yet. Traffic appears automatically as visitors browse the site.';
         emptyTr.appendChild(emptyTd);
         tbody.appendChild(emptyTr);
       } else {
+        var maxViews = rows.reduce(function (m, r) { return Math.max(m, Number(r.views || 0)); }, 1);
         rows.forEach(function (row) {
           var tr = document.createElement('tr');
+          tr.className = 'hover:bg-base-200/40';
 
           var tdPath = document.createElement('td');
-          tdPath.className = 'font-semibold text-sm break-all';
-          tdPath.textContent = String(row.path || '/');
+          tdPath.className = 'min-w-[160px]';
+          var pathText = document.createElement('div');
+          pathText.className = 'font-medium text-sm text-base-content break-all';
+          pathText.textContent = String(row.path || '/');
+          var track = document.createElement('div');
+          track.className = 'mt-1.5 h-1 w-full max-w-[180px] rounded-full bg-base-200 overflow-hidden';
+          track.setAttribute('aria-hidden', 'true');
+          var fill = document.createElement('div');
+          fill.className = 'h-full rounded-full bg-[#95eb4b]/80';
+          fill.style.width = Math.max(4, Math.round((Number(row.views || 0) / maxViews) * 100)) + '%';
+          track.appendChild(fill);
+          tdPath.appendChild(pathText);
+          tdPath.appendChild(track);
 
           var tdTotal = document.createElement('td');
-          tdTotal.className = 'text-end tabular-nums font-bold';
+          tdTotal.className = 'text-end tabular-nums font-semibold text-base-content';
           tdTotal.textContent = formatNumber(row.views);
 
           var tdEn = document.createElement('td');
-          tdEn.className = 'text-end tabular-nums text-base-content/80';
+          tdEn.className = 'text-end tabular-nums text-base-content/70';
           tdEn.textContent = formatNumber(row.enViews);
 
           var tdAr = document.createElement('td');
-          tdAr.className = 'text-end tabular-nums text-base-content/80';
+          tdAr.className = 'text-end tabular-nums text-base-content/70';
           tdAr.textContent = formatNumber(row.arViews);
+
+          var tdDur = document.createElement('td');
+          tdDur.className = 'text-end tabular-nums text-base-content/75 whitespace-nowrap';
+          tdDur.textContent = Number(row.avgDurationSec || 0) > 0 ? formatDurationSec(row.avgDurationSec) : '—';
+
+          var tdScroll = document.createElement('td');
+          tdScroll.className = 'text-end tabular-nums text-base-content/75';
+          tdScroll.textContent = Number(row.avgScrollPct || 0) > 0 ? (String(row.avgScrollPct) + '%') : '—';
 
           tr.appendChild(tdPath);
           tr.appendChild(tdTotal);
           tr.appendChild(tdEn);
           tr.appendChild(tdAr);
+          tr.appendChild(tdDur);
+          tr.appendChild(tdScroll);
           tbody.appendChild(tr);
         });
       }
@@ -1140,33 +1363,33 @@
       var tdActions = document.createElement('td');
       tdActions.className = 'text-end whitespace-nowrap';
       var actWrap = document.createElement('div');
-      actWrap.className = 'inline-flex flex-wrap justify-end gap-1.5';
+      actWrap.className = 'inline-flex flex-nowrap items-center justify-end gap-1';
 
       if (post.status === 'published') {
         var viewLink = document.createElement('a');
         viewLink.href = '/blog/' + encodeURIComponent(post.slug);
         viewLink.target = '_blank';
         viewLink.rel = 'noopener noreferrer';
-        viewLink.className = 'btn btn-ghost btn-xs';
-        viewLink.textContent = 'View ↗';
+        viewLink.className = 'btn btn-ghost btn-xs rounded-full';
+        viewLink.textContent = 'Open ↗';
         actWrap.appendChild(viewLink);
       }
 
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'btn btn-ghost btn-xs font-semibold';
+      editBtn.className = 'btn btn-ghost btn-xs rounded-full font-medium';
       editBtn.setAttribute('data-post-edit', post.id);
       editBtn.textContent = 'Edit';
 
       var toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
-      toggleBtn.className = 'btn btn-outline btn-xs border-base-content/20';
+      toggleBtn.className = 'btn btn-outline btn-xs rounded-full border-base-content/15';
       toggleBtn.setAttribute('data-post-toggle', post.id);
       toggleBtn.textContent = post.status === 'published' ? 'Unpublish' : 'Publish';
 
       var delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'btn btn-ghost btn-xs text-error';
+      delBtn.className = 'btn btn-ghost btn-xs rounded-full text-error hover:bg-error/10';
       delBtn.setAttribute('data-post-delete', post.id);
       delBtn.textContent = 'Delete';
 
@@ -1231,8 +1454,26 @@
     var featPickBtn = document.getElementById('blog-featured-pick-btn');
     var featUploadBtn = document.getElementById('blog-featured-upload-btn');
     var featUploadInput = document.getElementById('blog-featured-upload-input');
+    var wordCountEnEl = document.getElementById('blog-wordcount-en');
+    var wordCountArEl = document.getElementById('blog-wordcount-ar');
 
     if (!form) return;
+
+    function countWords(text) {
+      var trimmed = String(text || '').trim();
+      return trimmed ? trimmed.split(/\s+/).length : 0;
+    }
+
+    function updateWordCounts() {
+      if (wordCountEnEl && form.elements.bodyEn) {
+        var enWords = countWords(form.elements.bodyEn.value);
+        wordCountEnEl.textContent = enWords + (enWords === 1 ? ' word' : ' words');
+      }
+      if (wordCountArEl && form.elements.bodyAr) {
+        var arWords = countWords(form.elements.bodyAr.value);
+        wordCountArEl.textContent = arWords + (arWords === 1 ? ' word' : ' words');
+      }
+    }
 
     function resetBlogForm() {
       form.reset();
@@ -1241,8 +1482,9 @@
       form.elements.authorName.value = 'Insource Editorial';
       form.elements.featuredImage.value = '/images/brand-hero.webp';
       if (featPreview) featPreview.src = '/images/brand-hero.webp';
-      if (headingEl) headingEl.textContent = 'Create New Bilingual Post';
+      if (headingEl) headingEl.textContent = 'Create new article';
       state.slugManuallyEdited = false;
+      updateWordCounts();
     }
 
     function populateBlogForm(post) {
@@ -1269,7 +1511,16 @@
       if (featPreview) featPreview.src = post.featuredImage || '/images/brand-hero.webp';
       if (headingEl) headingEl.textContent = 'Editing: ' + post.titleEn;
       state.slugManuallyEdited = true;
+      updateWordCounts();
     }
+
+    if (form.elements.bodyEn) {
+      form.elements.bodyEn.addEventListener('input', updateWordCounts);
+    }
+    if (form.elements.bodyAr) {
+      form.elements.bodyAr.addEventListener('input', updateWordCounts);
+    }
+    updateWordCounts();
 
     if (newBtn) {
       newBtn.addEventListener('click', function () {
@@ -1545,60 +1796,70 @@
   }
 
   function updateNavNewLeadsBadge(leadsArr) {
+    if (!Array.isArray(leadsArr)) return;
     var navNew = document.getElementById('admin-nav-new-leads-count');
-    if (!navNew || !Array.isArray(leadsArr)) return;
-    var count = leadsArr.filter(function (l) { return l && l.status === 'New'; }).length;
-    navNew.textContent = String(count);
+    var newCount = leadsArr.filter(function (l) { return l && l.status === 'New'; }).length;
+    var repliedCount = leadsArr.filter(function (l) { return l && l.status === 'Replied'; }).length;
+    var syncedCount = leadsArr.filter(function (l) { return l && l.webhookStatus === 'synced'; }).length;
+    if (navNew) navNew.textContent = String(newCount);
+    var totalEl = document.getElementById('inbox-stat-total');
+    var newEl = document.getElementById('inbox-stat-new');
+    var repliedEl = document.getElementById('inbox-stat-replied');
+    var syncedEl = document.getElementById('inbox-stat-synced');
+    if (totalEl) totalEl.textContent = String(leadsArr.length);
+    if (newEl) newEl.textContent = String(newCount);
+    if (repliedEl) repliedEl.textContent = String(repliedCount);
+    if (syncedEl) syncedEl.textContent = String(syncedCount);
   }
 
   function renderLeadRowHtml(lead) {
     var sync = syncBadgeSpec(lead.webhookStatus);
     var localeLabel = String(lead.locale || 'en').toUpperCase();
     var attemptsLine = lead.webhookAttempts > 0
-      ? '<div class="text-[11px] font-mono text-base-content/60 tabular-nums mt-1">Attempts: ' +
+      ? '<div class="text-[11px] font-mono text-base-content/55 tabular-nums mt-1">Attempts: ' +
         escapeHtml(lead.webhookAttempts) +
         (lead.webhookLastStatusCode !== null ? ' · HTTP ' + escapeHtml(lead.webhookLastStatusCode) : '') +
         '</div>'
       : '';
     var errLine = lead.webhookStatus === 'failed' && lead.webhookLastError
-      ? '<p data-lead-sync-error class="text-xs text-error mt-1 max-w-[240px] break-words leading-snug">' +
+      ? '<p data-lead-sync-error class="text-xs text-error mt-1 max-w-[230px] break-words leading-snug">' +
         escapeHtml(lead.webhookLastError) +
         '</p>'
       : '';
     var volumeLine = lead.monthlyVolume
-      ? '<div class="text-xs text-base-content/65 mt-0.5">' + escapeHtml(lead.monthlyVolume) + '</div>'
+      ? '<div class="text-xs text-base-content/60 mt-0.5">' + escapeHtml(lead.monthlyVolume) + '</div>'
       : '';
 
     return (
-      '<tr data-lead-id="' + escapeHtml(lead.id) + '" class="hover:bg-base-200/40 align-top">' +
+      '<tr data-lead-id="' + escapeHtml(lead.id) + '" class="hover:bg-base-200/35 align-top">' +
         '<td class="whitespace-nowrap">' +
-          '<div class="font-mono text-xs font-bold tabular-nums text-base-content">' + escapeHtml(lead.referenceId) + '</div>' +
-          '<time datetime="' + escapeHtml(lead.createdAt) + '" class="block text-xs text-base-content/65 tabular-nums mt-0.5">' + escapeHtml(formatDate(lead.createdAt, true)) + '</time>' +
+          '<div class="font-mono text-xs font-semibold tabular-nums text-base-content">' + escapeHtml(lead.referenceId) + '</div>' +
+          '<time datetime="' + escapeHtml(lead.createdAt) + '" class="block text-xs text-base-content/55 tabular-nums mt-0.5">' + escapeHtml(formatDate(lead.createdAt, true)) + '</time>' +
         '</td>' +
         '<td class="min-w-[200px]">' +
-          '<div class="font-semibold text-base-content">' + escapeHtml(lead.fullName) + '</div>' +
-          '<div class="text-xs text-base-content/75">' + escapeHtml(lead.company) + '</div>' +
-          '<div class="text-xs text-base-content/70 break-all mt-0.5"><a href="mailto:' + escapeHtml(lead.email) + '" class="link link-hover">' + escapeHtml(lead.email) + '</a></div>' +
-          '<div class="font-mono text-xs text-base-content/65 tabular-nums">' + escapeHtml(lead.phone) + '</div>' +
+          '<div class="font-medium text-base-content">' + escapeHtml(lead.fullName) + '</div>' +
+          '<div class="text-xs text-base-content/70">' + escapeHtml(lead.company) + '</div>' +
+          '<div class="text-xs text-base-content/65 break-all mt-0.5"><a href="mailto:' + escapeHtml(lead.email) + '" class="link link-hover">' + escapeHtml(lead.email) + '</a></div>' +
+          '<div class="font-mono text-xs text-base-content/55 tabular-nums">' + escapeHtml(lead.phone) + '</div>' +
         '</td>' +
-        '<td><span class="badge badge-sm badge-outline border-base-content/20 font-mono uppercase">' + escapeHtml(localeLabel) + '</span></td>' +
+        '<td><span class="badge badge-sm badge-ghost font-mono text-[11px] uppercase">' + escapeHtml(localeLabel) + '</span></td>' +
         '<td class="min-w-[150px]"><div class="text-sm font-medium text-base-content">' + escapeHtml(lead.focusArea) + '</div>' + volumeLine + '</td>' +
         '<td>' +
-          '<select data-lead-status-select="' + escapeHtml(lead.id) + '" aria-label="Workflow status for ' + escapeHtml(lead.referenceId) + '" class="select select-xs sm:select-sm w-28 bg-base-200/60 border-base-content/20">' +
+          '<select data-lead-status-select="' + escapeHtml(lead.id) + '" aria-label="Workflow status for ' + escapeHtml(lead.referenceId) + '" class="select select-xs sm:select-sm w-28 rounded-lg bg-base-200/50 border-base-content/15">' +
             '<option value="New"' + (lead.status === 'New' ? ' selected' : '') + '>New</option>' +
             '<option value="Replied"' + (lead.status === 'Replied' ? ' selected' : '') + '>Replied</option>' +
             '<option value="Archived"' + (lead.status === 'Archived' ? ' selected' : '') + '>Archived</option>' +
           '</select>' +
         '</td>' +
-        '<td class="min-w-[170px]">' +
-          '<span data-lead-sync-badge class="badge badge-sm font-semibold ' + sync.cls + '">' + escapeHtml(sync.label) + '</span>' +
+        '<td class="min-w-[165px]">' +
+          '<span data-lead-sync-badge class="badge badge-sm font-medium ' + sync.cls + '">' + escapeHtml(sync.label) + '</span>' +
           attemptsLine +
           errLine +
         '</td>' +
         '<td class="text-end whitespace-nowrap">' +
           '<div class="inline-flex flex-wrap justify-end gap-1.5">' +
-            '<button type="button" data-lead-retry-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs btn-outline border-base-content/20">Retry Sync</button>' +
-            '<button type="button" data-lead-brief-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs btn-ghost border border-base-content/15">View Brief</button>' +
+            '<button type="button" data-lead-retry-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs btn-outline rounded-full border-base-content/15">Retry sync</button>' +
+            '<button type="button" data-lead-brief-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs btn-ghost rounded-full border border-base-content/12">Brief</button>' +
           '</div>' +
         '</td>' +
       '</tr>'

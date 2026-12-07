@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { INITIAL_BLOG_POSTS } from '../data/blog-seed';
+import { INITIAL_BLOG_POSTS } from '../content/blog';
 import { SITE_SETTING_KEYS } from '../types/cms';
 import type { DatabaseRow } from '../types/cms';
 
@@ -137,13 +137,72 @@ function initSchema(db: DatabaseSync): void {
       locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
       referrer_host TEXT NOT NULL DEFAULT '',
       device_class TEXT NOT NULL DEFAULT 'desktop',
+      country_code TEXT NOT NULL DEFAULT '',
+      utm_source TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_analytics_created
       ON analytics_events(created_at, event_type, locale);
     CREATE INDEX IF NOT EXISTS idx_analytics_path
       ON analytics_events(path, locale);
+
+    CREATE TABLE IF NOT EXISTS analytics_visits (
+      visit_id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL DEFAULT '',
+      path TEXT NOT NULL,
+      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
+      device_class TEXT NOT NULL DEFAULT 'desktop',
+      country_code TEXT NOT NULL DEFAULT '',
+      referrer_host TEXT NOT NULL DEFAULT '',
+      utm_source TEXT NOT NULL DEFAULT '',
+      duration_ms INTEGER NOT NULL DEFAULT 0,
+      max_scroll_pct INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_analytics_visits_created
+      ON analytics_visits(created_at, path);
+    CREATE INDEX IF NOT EXISTS idx_analytics_visits_session
+      ON analytics_visits(session_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_analytics_visits_country
+      ON analytics_visits(country_code, created_at);
+
+    CREATE TABLE IF NOT EXISTS analytics_section_reads (
+      visit_id TEXT NOT NULL,
+      path TEXT NOT NULL,
+      section_key TEXT NOT NULL,
+      section_label TEXT NOT NULL,
+      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
+      dwell_ms INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (visit_id, section_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_analytics_sections_created
+      ON analytics_section_reads(created_at, section_key);
+
+    CREATE TABLE IF NOT EXISTS analytics_clicks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visit_id TEXT NOT NULL DEFAULT '',
+      path TEXT NOT NULL,
+      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
+      target_href TEXT NOT NULL,
+      label TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_analytics_clicks_created
+      ON analytics_clicks(created_at, path);
   `);
+
+  // Safe idempotent column migrations for pre-existing databases
+  const eventCols = db.prepare('PRAGMA table_info(analytics_events)').all() as DatabaseRow[];
+  const eventColNames = new Set(eventCols.map((c) => readString(c, 'name')));
+  if (!eventColNames.has('country_code')) {
+    db.exec("ALTER TABLE analytics_events ADD COLUMN country_code TEXT NOT NULL DEFAULT ''");
+  }
+  if (!eventColNames.has('utm_source')) {
+    db.exec("ALTER TABLE analytics_events ADD COLUMN utm_source TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function seedDefaults(db: DatabaseSync): void {

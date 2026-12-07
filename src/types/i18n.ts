@@ -397,48 +397,6 @@ export interface UiDictionary {
   };
 }
 
-export interface LocalizedDetailEntry {
-  title: string;
-  name: string;
-  breadcrumb: string;
-  hero: {
-    headline: string;
-    description: string;
-    ctaText: string;
-  };
-  frictionPoint: {
-    headline: string;
-    description: string;
-  };
-  solutionsGrid: {
-    headline: string;
-    subtitle: string;
-    items: Array<{
-      title: string;
-      description: string;
-    }>;
-  };
-  methodSteps: {
-    headline: string;
-    steps: Array<{
-      title: string;
-      description: string;
-    }>;
-  };
-  whyInsource: {
-    headline: string;
-    items: Array<{
-      title: string;
-      description: string;
-    }>;
-  };
-  ctaSection: {
-    headline: string;
-    description: string;
-    buttonText: string;
-  };
-}
-
 export interface LocalizedSeoEntry {
   title: string;
   description: string;
