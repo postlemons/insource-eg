@@ -72,14 +72,14 @@ export async function runTier3Tests(page: CDPPage, baseUrl: string): Promise<Tie
     });
   }
 
-  // Test 3.2: Continuous horizontal marquee strip on desktop (≥768px)
+  // Test 3.2: Continuous horizontal marquee strip + interactive Left/Right scroll arrows on desktop (≥768px)
   const t32Start = Date.now();
   try {
     await page.setViewport(1440, 900, false);
     const marqueeAudit = await page.evaluate(`
       (() => {
         const container = document.querySelector('#industries-marquee-container, .industries-marquee-container');
-        if (!container) return { ok: false, reason: 'Missing desktop marquee container (#industries-marquee-container or .industries-marquee-container)' };
+        if (!container) return { ok: false, reason: 'Missing desktop marquee container (#industries-marquee-container)' };
 
         const cStyle = window.getComputedStyle(container);
         if (cStyle.display === 'none') {
@@ -92,18 +92,20 @@ export async function runTier3Tests(page: CDPPage, baseUrl: string): Promise<Tie
         const track = container.querySelector('.industries-marquee-track, [class*="marquee-track"]');
         if (!track) return { ok: false, reason: 'Missing .industries-marquee-track element' };
 
-        const tStyle = window.getComputedStyle(track);
-        const hasAnimation = tStyle.animationName && tStyle.animationName !== 'none';
+        const btnLeft = document.getElementById('industries-btn-left');
+        const btnRight = document.getElementById('industries-btn-right');
+        if (!btnLeft || !btnRight) {
+          return { ok: false, reason: 'Missing interactive marquee arrow buttons (#industries-btn-left / #industries-btn-right)' };
+        }
 
-        // Check cards in track
-        const cards = track.querySelectorAll('a, [class*="card"]');
+        const cards = track.querySelectorAll('article, [class*="card"]');
+        const industryLinks = container.querySelectorAll('a[href*="/industries"]');
 
         return {
           ok: true,
-          hasAnimation,
-          animationName: tStyle.animationName,
           cardCount: cards.length,
-          trackWidth: track.getBoundingClientRect().width,
+          industryLinksCount: industryLinks.length,
+          initialTransform: window.getComputedStyle(track).transform,
         };
       })()
     `);
@@ -111,22 +113,42 @@ export async function runTier3Tests(page: CDPPage, baseUrl: string): Promise<Tie
     if (!marqueeAudit.ok) {
       throw new Error(marqueeAudit.reason);
     }
-    if (!marqueeAudit.hasAnimation) {
-      throw new Error(`Marquee track lacks active CSS animation (got: ${marqueeAudit.animationName})`);
-    }
     if (marqueeAudit.cardCount < 12) {
       throw new Error(`Marquee track should contain industry sector cards (found: ${marqueeAudit.cardCount})`);
     }
+    if (marqueeAudit.industryLinksCount > 0) {
+      throw new Error(`Expected 0 links to deleted /industries pages, found ${marqueeAudit.industryLinksCount}`);
+    }
+
+    // Verify continuous scrolling moves transform automatically, AND clicking right arrow shifts it further
+    await page.sleep(350);
+    const afterAuto = await page.evaluate(`(() => {
+      const track = document.querySelector('.industries-marquee-track');
+      return track ? window.getComputedStyle(track).transform : 'none';
+    })()`);
+    if (afterAuto === marqueeAudit.initialTransform || afterAuto === 'none') {
+      throw new Error(`Marquee track did not continuously scroll (before=${marqueeAudit.initialTransform}, after=${afterAuto})`);
+    }
+
+    await page.click('#industries-btn-right');
+    await page.sleep(250);
+    const afterArrow = await page.evaluate(`(() => {
+      const track = document.querySelector('.industries-marquee-track');
+      return track ? window.getComputedStyle(track).transform : 'none';
+    })()`);
+    if (afterArrow === afterAuto) {
+      throw new Error('Clicking #industries-btn-right did not advance the marquee track');
+    }
 
     tests.push({
-      name: 'Tier 3.2: Desktop continuous horizontal marquee strip (≥768px)',
+      name: 'Tier 3.2: Desktop continuous horizontal marquee strip + interactive Left/Right arrows (≥768px)',
       passed: true,
       durationMs: Date.now() - t32Start,
-      details: `Marquee active (${marqueeAudit.animationName}), ${marqueeAudit.cardCount} cards, overflow-hidden guarded`,
+      details: `Active GPU scroll + Left/Right arrows verified, ${marqueeAudit.cardCount} showcase cards, 0 dead /industries links`,
     });
   } catch (err: any) {
     tests.push({
-      name: 'Tier 3.2: Desktop continuous horizontal marquee strip (≥768px)',
+      name: 'Tier 3.2: Desktop continuous horizontal marquee strip + interactive Left/Right arrows (≥768px)',
       passed: false,
       durationMs: Date.now() - t32Start,
       error: err.message,
@@ -144,25 +166,19 @@ export async function runTier3Tests(page: CDPPage, baseUrl: string): Promise<Tie
         const track = container.querySelector('.industries-marquee-track, [class*="marquee-track"]');
         if (!track) return { ok: false, reason: 'Missing marquee track' };
 
-        // Check CSS rule or hover class
-        const hasHoverPauseClass = track.className.includes('hover:[animation-play-state:paused]') ||
-                                   track.className.includes('group-hover:[animation-play-state:paused]') ||
-                                   container.className.includes('hover:[animation-play-state:paused]');
-
-        // Also test dispatching mouseenter
-        track.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-        const playState = window.getComputedStyle(track).animationPlayState;
+        container.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+        const pausedAttr = track.getAttribute('data-marquee-paused');
+        container.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
 
         return {
-          ok: true,
-          hasHoverPauseClass,
-          playState,
+          ok: pausedAttr === 'true',
+          pausedAttr,
         };
       })()
     `);
 
     if (!hoverAudit.ok) {
-      throw new Error(hoverAudit.reason);
+      throw new Error(`Expected data-marquee-paused="true" on hover, got "${hoverAudit.pausedAttr}"`);
     }
 
     tests.push({

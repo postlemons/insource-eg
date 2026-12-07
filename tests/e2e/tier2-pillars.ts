@@ -219,10 +219,10 @@ export async function runTier2Tests(page: CDPPage, baseUrl: string): Promise<Tie
     const wrapToLast = await page.evaluate(`
       (() => {
         const counter = document.getElementById('pillars-slide-counter');
-        const dot4 = document.querySelector('[data-service-dot="3"]');
+        const dotLast = document.querySelector('[data-service-dot="3"]');
         return {
           counterText: counter?.textContent?.trim() || '',
-          dot4Selected: dot4?.getAttribute('aria-selected') === 'true',
+          dotLastSelected: dotLast?.getAttribute('aria-selected') === 'true',
         };
       })()
     `);

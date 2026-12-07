@@ -152,7 +152,7 @@ Our specialized healthcare support pods connect directly to your clinic scheduli
 
 Across active dental and medical aesthetics deployments, structured follow-up cut missed appointments by 41% while keeping data handling at 99.8% audit accuracy across bilingual Arabic and English patient interactions.
 
-[Explore Healthcare & Medical Aesthetics Operations](/industries/healthcare-medical-aesthetics)`,
+[Explore Customer Care Operations](/services/customer-care)`,
     bodyAr: `## أين تفقد العيادات التخصصية حجوزاتها المؤكدة
 
 ينشغل موظفو الاستقبال داخل عيادات الأسنان والجلدية باستقبال المراجعين وإصدار الفواتير وتنسيق الجداول مع الأطباء. وعند وصول استفسار من إعلان أو رسالة واتساب في ساعات الذروة، يتأخر الرد لما يزيد عن 18 دقيقة، وهي مدة كافية ليحجز المريض في عيادة أخرى.
@@ -171,7 +171,7 @@ Across active dental and medical aesthetics deployments, structured follow-up cu
 
 أظهرت التجارب الفعلية في عيادات التجميل والأسنان انخفاض نسبة عدم الحضور بنسبة 41% مع الالتزام بدقة بيانات وتوثيق تصل إلى 99.8% باللغتين العربية والإنجليزية.
 
-[استعرض حلول قطاع الرعاية الصحية والعيادات](/ar/industries/healthcare-medical-aesthetics)`,
+[استعرض حلول خدمة العملاء والرعاية المتخصصة](/ar/services/customer-care)`,
     featuredImage: '/images/healthcare.webp',
     featuredImageAltEn: 'Healthcare patient coordination and clinic scheduling team',
     featuredImageAltAr: 'فريق تنسيق مواعيد المرضى ومتابعة حجوزات العيادات',

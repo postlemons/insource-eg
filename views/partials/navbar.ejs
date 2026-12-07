@@ -12,17 +12,15 @@
     links: [
       { key: 'home', text: 'Home', href: homeHref },
       { key: 'services', text: 'Services', href: lp + '/services' },
-      { key: 'industries', text: 'Industries', href: lp + '/industries' },
       { key: 'pricing', text: 'Pricing', href: lp + '/pricing' },
-      { key: 'company', text: 'Company', href: homeHref + '#company-cards-section' },
+      { key: 'company', text: 'About Us', href: lp + '/about' },
       { key: 'blog', text: 'Blog', href: lp + '/blog' },
       { key: 'contact', text: 'Contact Us', href: lp + '/contact' }
     ],
     megaNavItems: [
       { key: 'services', text: 'Services', href: lp + '/services', megaId: 'services' },
-      { key: 'industries', text: 'Industries', href: lp + '/industries', megaId: 'industries' },
       { key: 'pricing', text: 'Pricing', href: lp + '/pricing', megaId: 'pricing' },
-      { key: 'company', text: 'Company', href: homeHref + '#company-cards-section', megaId: 'implementation' }
+      { key: 'company', text: 'About Us', href: lp + '/about', megaId: 'implementation' }
     ],
     blogLink: { text: 'Blog', href: lp + '/blog' },
     contactCta: 'Contact Us',
@@ -169,7 +167,7 @@
           title="<%= uiNav.themeSwitchTitle %>"
           aria-label="<%= uiNav.themeSwitchAria %>"
         >
-          <input type="checkbox" value="winter" class="theme-controller" id="insource-theme-toggle" />
+          <input type="checkbox" value="winter" id="insource-theme-toggle" />
           <svg
             aria-hidden="true"
             class="swap-off col-start-1 row-start-1 m-auto w-[18px] h-[18px] stroke-current fill-none"
@@ -382,66 +380,7 @@
         </div>
       </div>
 
-      <!-- 2. INDUSTRIES MEGA-MENU PANEL -->
-      <div data-mega-panel="industries" class="mega-panel hidden">
-        <div class="flex items-stretch gap-3">
-          <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">
-            <div class="grid grid-cols-4 gap-6">
-              <% uiMega.industries.cols.forEach(function(col, colIdx) { %>
-                <div>
-                  <div class="text-[10.5px] font-mono font-bold uppercase tracking-[0.12em] text-base-content/55 mb-4">
-                    <%= col.title %>
-                  </div>
-                  <ul class="space-y-3">
-                    <% col.items.forEach(function(item) { %>
-                      <li>
-                        <a href="<%= item.href %>" class="block text-[14.5px] font-bold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] transition-colors">
-                          <%= item.title %>
-                        </a>
-                      </li>
-                    <% }); %>
-                    <% if (colIdx === 0) { %>
-                      <li class="pt-2 border-t border-base-content/10">
-                        <a href="<%= lp %>/industries" class="inline-flex items-center gap-1 text-xs font-bold text-[#233927] dark:text-[#95eb4b] hover:underline underline-offset-4">
-                          <span><%= uiMega.industries.viewAllLabel %></span>
-                          <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-                        </a>
-                      </li>
-                    <% } %>
-                  </ul>
-                </div>
-              <% }); %>
-            </div>
-          </div>
-
-          <a
-            href="<%= uiMega.industries.spotlight.href %>"
-            class="w-[300px] xl:w-[325px] shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-3.5 flex flex-col justify-between group/spot hover:border-base-content/25 transition-colors"
-          >
-            <div class="h-40 w-full rounded-[18px] overflow-hidden relative bg-base-200">
-              <img
-                src="<%= uiMega.industries.spotlight.image %>"
-                alt="<%= uiMega.industries.spotlight.imageAlt %>"
-                width="640"
-                height="360"
-                loading="lazy"
-                decoding="async"
-                class="w-full h-full object-cover group-hover/spot:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div class="pt-4 px-2 pb-2">
-              <div class="text-[10.5px] font-mono font-extrabold uppercase tracking-[0.14em] text-base-content/60">
-                <%= uiMega.industries.spotlight.eyebrow %>
-              </div>
-              <div class="mt-1.5 text-[15.5px] font-semibold leading-snug text-base-content group-hover/spot:text-[#233927] dark:group-hover/spot:text-[#95eb4b] transition-colors">
-                <%= uiMega.industries.spotlight.title %>
-              </div>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <!-- 3. PRICING MEGA-MENU PANEL -->
+      <!-- 2. PRICING MEGA-MENU PANEL -->
       <div data-mega-panel="pricing" class="mega-panel hidden">
         <div class="flex items-stretch gap-3">
           <div class="w-[860px] xl:w-[960px] max-w-full shrink-0 rounded-[26px] bg-base-100 border border-base-content/10 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.14)] p-7 xl:p-8">

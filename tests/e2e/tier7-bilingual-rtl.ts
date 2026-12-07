@@ -136,8 +136,6 @@ export async function runTier7Tests(page: CDPPage, ctx: SuiteContext): Promise<T
         '/ar',
         '/ar/services',
         '/ar/services/digital-cx',
-        '/ar/industries',
-        '/ar/industries/saas',
         '/ar/pricing',
         '/ar/blog',
         '/ar/contact',
@@ -150,14 +148,14 @@ export async function runTier7Tests(page: CDPPage, ctx: SuiteContext): Promise<T
           dir: string;
           h1: string;
           navText: string;
-          hasGrowthTier: boolean;
+          hasTailoredPlanCard: boolean;
         }>(`
           (() => ({
             lang: document.documentElement.getAttribute('lang') || '',
             dir: document.documentElement.getAttribute('dir') || '',
             h1: document.querySelector('h1')?.textContent?.trim() || '',
             navText: document.getElementById('insource-navbar-bar')?.textContent || '',
-            hasGrowthTier: Boolean(document.getElementById('tier-growth')),
+            hasTailoredPlanCard: Boolean(document.getElementById('tailored-plan-card')),
           }))()
         `);
 
@@ -170,8 +168,8 @@ export async function runTier7Tests(page: CDPPage, ctx: SuiteContext): Promise<T
         if (!/[\u0600-\u06FF]/.test(info.navText)) {
           throw new Error(`Route ${route} navbar text is not localized into Arabic`);
         }
-        if (route === '/ar/pricing' && !info.hasGrowthTier) {
-          throw new Error('/ar/pricing missing #tier-growth card');
+        if (route === '/ar/pricing' && !info.hasTailoredPlanCard) {
+          throw new Error('/ar/pricing missing #tailored-plan-card');
         }
       }
 
@@ -341,7 +339,7 @@ export async function runTier7Tests(page: CDPPage, ctx: SuiteContext): Promise<T
     // 7.5 Inner Arabic Pages Overflow Check at 375px Mobile & 1440px Desktop
     const t5Start = Date.now();
     try {
-      const innerArRoutes = ['/ar/services/digital-cx', '/ar/industries/saas', '/ar/pricing', '/ar/contact'];
+      const innerArRoutes = ['/ar/services/digital-cx', '/ar/pricing', '/ar/contact'];
       for (const vp of [
         { width: 375, height: 812, mobile: true },
         { width: 1440, height: 900, mobile: false },

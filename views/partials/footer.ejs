@@ -18,9 +18,8 @@
     links: [
       { text: 'Home', href: homeHref },
       { text: 'Services', href: lp + '/services' },
-      { text: 'Industries', href: lp + '/industries' },
       { text: 'Pricing', href: lp + '/pricing' },
-      { text: 'Company', href: homeHref + '#company-cards-section' },
+      { text: 'About Us', href: lp + '/about' },
       { text: 'Blog', href: lp + '/blog' },
       { text: 'Contact', href: lp + '/contact' }
     ],
@@ -42,8 +41,14 @@
   };
   const ctaHref = (footer.ctaButton && footer.ctaButton.href ? footer.ctaButton.href : (lp + '/contact')) + '#insource-contact-form';
   const ctaText = (footer.ctaButton && footer.ctaButton.text) ? footer.ctaButton.text : labels.ctaNowText;
+  const normalizedPath = (typeof currentPath === 'string') ? currentPath.replace(/\/+$/, '') : '';
+  const shouldHideFooterCta =
+    (typeof hideFooterCta !== 'undefined' && Boolean(hideFooterCta)) ||
+    normalizedPath === '/contact' ||
+    normalizedPath === '/ar/contact';
 %>
 
+<% if (!shouldHideFooterCta) { %>
 <!-- 1. Shelf-Style 3-Panel Green Banner Call to Action -->
 <section aria-label="<%= currentLocale === 'ar' ? 'دعوة للتواصل' : 'Call to action' %>">
   <div>
@@ -84,6 +89,7 @@
     </div>
   </div>
 </section>
+<% } %>
 
 <!-- Simplified Executive Footer + Monumental Brand Wordmark -->
 <footer role="contentinfo" class="mt-auto relative overflow-hidden bg-[#0a110d] text-white border-t border-white/10">

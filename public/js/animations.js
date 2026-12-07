@@ -25,18 +25,48 @@
 
   function initThemeController() {
     var toggle = document.getElementById('insource-theme-toggle');
-    if (!toggle) return;
+    var darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-    var currentTheme = document.documentElement.getAttribute('data-theme') || 'insource-dark';
-    toggle.checked = currentTheme === 'winter';
-
-    toggle.addEventListener('change', function () {
-      var nextTheme = toggle.checked ? 'winter' : 'insource-dark';
-      document.documentElement.setAttribute('data-theme', nextTheme);
+    function getSavedTheme() {
       try {
-        localStorage.setItem('insource-theme', nextTheme);
-      } catch (e) {}
-    });
+        var val = localStorage.getItem('insource-theme');
+        return val === 'winter' || val === 'insource-dark' ? val : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.style.colorScheme = theme === 'winter' ? 'light' : 'dark';
+      if (toggle) {
+        toggle.checked = theme === 'winter';
+      }
+    }
+
+    var saved = getSavedTheme();
+    var initialTheme =
+      saved ||
+      document.documentElement.getAttribute('data-theme') ||
+      (darkMedia && darkMedia.matches ? 'insource-dark' : 'winter');
+    applyTheme(initialTheme);
+
+    if (toggle) {
+      toggle.addEventListener('change', function () {
+        var nextTheme = toggle.checked ? 'winter' : 'insource-dark';
+        applyTheme(nextTheme);
+        try {
+          localStorage.setItem('insource-theme', nextTheme);
+        } catch (e) {}
+      });
+    }
+
+    if (darkMedia && darkMedia.addEventListener) {
+      darkMedia.addEventListener('change', function (e) {
+        if (getSavedTheme()) return;
+        applyTheme(e.matches ? 'insource-dark' : 'winter');
+      });
+    }
   }
 
   function initSmoothScroll() {
@@ -484,12 +514,13 @@
     var eyebrow = document.querySelector('.hero-eyebrow');
     var heroDesc = document.querySelector('.hero-desc');
     var heroCtas = document.querySelector('.hero-ctas');
+    var heroPanel = document.querySelector('.hero-panel');
     var heroMedia = document.querySelector(
       'section:first-child img[fetchpriority="high"], .insource-page-hero-card img[fetchpriority="high"]'
     );
 
     function forceHeroVisible() {
-      [eyebrow, heroH1, heroDesc, heroCtas, heroMedia].forEach(function (el) {
+      [eyebrow, heroH1, heroDesc, heroCtas, heroPanel, heroMedia].forEach(function (el) {
         if (!el) return;
         if (typeof window.anime !== 'undefined') {
           window.anime.remove(el);
@@ -527,19 +558,23 @@
 
     if (heroH1 && !heroH1.dataset.splitDone) {
       heroH1.dataset.splitDone = 'true';
+      var underlineLast = heroH1.hasAttribute('data-underline-last');
       var rawText = heroH1.textContent ? heroH1.textContent.trim() : '';
       if (rawText) {
         var words = rawText.split(/\s+/);
         var frag = document.createDocumentFragment();
         words.forEach(function (word, idx) {
+          var isLastAccent = underlineLast && idx === words.length - 1;
           var mask = document.createElement('span');
           mask.className =
             'hero-word-mask inline-block overflow-hidden align-bottom py-[0.14em] -my-[0.14em]';
-          mask.style.paddingBlock = '0.14em';
-          mask.style.marginBlock = '-0.14em';
+          mask.style.paddingBlock = isLastAccent ? '0.14em 0.24em' : '0.14em';
+          mask.style.marginBlock = isLastAccent ? '-0.14em -0.24em' : '-0.14em';
 
           var inner = document.createElement('span');
-          inner.className = 'hero-word-inner inline-block';
+          inner.className = isLastAccent
+            ? 'hero-word-inner hero-accent-word inline-block'
+            : 'hero-word-inner inline-block';
           inner.textContent = word;
           mask.appendChild(inner);
           frag.appendChild(mask);
@@ -597,6 +632,19 @@
       );
     }
 
+    if (heroPanel) {
+      tl.add(
+        {
+          targets: heroPanel,
+          translateY: [24, 0],
+          opacity: [0, 1],
+          duration: 720,
+          easing: 'easeOutExpo',
+        },
+        220
+      );
+    }
+
     if (heroDesc) {
       tl.add(
         {
@@ -620,6 +668,27 @@
         420
       );
     }
+  }
+
+  function initFaqAccordions() {
+    var items = document.querySelectorAll('details.faq-item');
+    if (!items.length) return;
+
+    items.forEach(function (details) {
+      details.addEventListener('toggle', function () {
+        if (!details.open || isReducedMotion() || typeof window.anime === 'undefined') return;
+        var body = details.querySelector('.faq-body');
+        if (!body) return;
+        window.anime.remove(body);
+        window.anime({
+          targets: body,
+          translateY: [-6, 0],
+          opacity: [0, 1],
+          duration: 320,
+          easing: 'easeOutCubic',
+        });
+      });
+    });
   }
 
   function initCardMicroInteractions() {
@@ -1558,7 +1627,7 @@
 
                   visualEl.style.transform = 'translate3d(' + tx + 'px, ' + ty + 'px, 0) scale(' + vScale + ') rotate(' + rot + 'deg)';
                   visualEl.style.opacity = vOp;
-                  visualEl.style.filter = isDesktop ? ('blur(' + (vEased * 6).toFixed(1) + 'px)') : '';
+                  visualEl.style.filter = '';
                 }
               }
 
@@ -1874,6 +1943,192 @@
     update();
   }
 
+  function initIndustriesMarquee() {
+    var container = document.getElementById('industries-marquee-container');
+    if (!container) return;
+    var track = container.querySelector('.industries-marquee-track');
+    if (!track) return;
+
+    var btnLeft = document.getElementById('industries-btn-left');
+    var btnRight = document.getElementById('industries-btn-right');
+
+    // Switch track from CSS keyframes fallback to GPU JS ticker for seamless arrow stepping + infinite wrap
+    track.classList.add('is-js-marquee');
+
+    var rtl = isRtlDoc();
+    var motionQuery = getMotionQuery();
+    var reduced = isReducedMotion();
+    var halfWidth = 0;
+    var stride = 404; // fallback card width (380px) + gap (24px)
+    var offset = 0;
+    var isHovered = false;
+    var isInView = true;
+    var lastTime = null;
+    var rafId = null;
+
+    // Smooth cubic-out glide state for arrow clicks
+    var glideRemaining = 0;
+    var baseSpeedPxPerSec = 132; // Slightly faster than legacy 48s (~101px/s) marquee
+
+    function measure() {
+      halfWidth = track.scrollWidth / 2;
+      var firstCard = track.querySelector('article, .insource-card');
+      if (firstCard) {
+        var gap = parseFloat(window.getComputedStyle(track).columnGap || window.getComputedStyle(track).gap || '24') || 24;
+        var cardW = firstCard.getBoundingClientRect().width;
+        if (cardW > 0) {
+          stride = cardW + gap;
+        }
+      }
+      if (halfWidth > 0) {
+        offset = wrapOffset(offset);
+        render();
+      }
+    }
+
+    function wrapOffset(val) {
+      if (halfWidth <= 0) return 0;
+      if (rtl) {
+        while (val >= halfWidth) val -= halfWidth;
+        while (val < 0) val += halfWidth;
+      } else {
+        while (val <= -halfWidth) val += halfWidth;
+        while (val > 0) val -= halfWidth;
+      }
+      return val;
+    }
+
+    function render() {
+      track.style.transform = 'translate3d(' + offset.toFixed(2) + 'px, 0, 0)';
+    }
+
+    function stepBy(deltaPx) {
+      if (halfWidth <= 0) measure();
+      if (reduced) {
+        offset = wrapOffset(offset + deltaPx);
+        render();
+        return;
+      }
+      glideRemaining += deltaPx;
+      ensureLoop();
+    }
+
+    function tick(now) {
+      if (lastTime === null) lastTime = now;
+      var dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (halfWidth <= 0) {
+        measure();
+      }
+
+      var moved = false;
+
+      if (halfWidth > 0) {
+        // 1. Continuous gentle auto-scroll (paused on hover, hidden tab, or reduced motion)
+        if (!reduced && !isHovered && !document.hidden) {
+          var dirSign = rtl ? 1 : -1;
+          offset += dirSign * baseSpeedPxPerSec * dt;
+          moved = true;
+        }
+
+        // 2. Silky exponential ease-out glide from Left/Right arrow clicks (works even while hovered!)
+        if (Math.abs(glideRemaining) > 0.35) {
+          var factor = 1 - Math.exp(-9.5 * dt);
+          var step = glideRemaining * factor;
+          offset += step;
+          glideRemaining -= step;
+          moved = true;
+        } else if (glideRemaining !== 0) {
+          offset += glideRemaining;
+          glideRemaining = 0;
+          moved = true;
+        }
+
+        if (moved) {
+          offset = wrapOffset(offset);
+          render();
+        }
+      }
+
+      if (!reduced || Math.abs(glideRemaining) > 0.35) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+        lastTime = null;
+      }
+    }
+
+    function ensureLoop() {
+      if (rafId === null) {
+        lastTime = null;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    }
+
+    // Hover pause on the strip (track + cards)
+    container.addEventListener(
+      'mouseenter',
+      function () {
+        isHovered = true;
+        track.setAttribute('data-marquee-paused', 'true');
+      },
+      { passive: true }
+    );
+    container.addEventListener(
+      'mouseleave',
+      function () {
+        isHovered = false;
+        track.setAttribute('data-marquee-paused', 'false');
+      },
+      { passive: true }
+    );
+
+    // Physical Left/Right arrow buttons:
+    // Clicking Left reveals cards to the left (track translates right: +stride)
+    // Clicking Right reveals cards to the right (track translates left: -stride)
+    if (btnLeft) {
+      btnLeft.addEventListener('click', function () {
+        stepBy(stride);
+      });
+    }
+    if (btnRight) {
+      btnRight.addEventListener('click', function () {
+        stepBy(-stride);
+      });
+    }
+
+    // Horizontal trackpad / shift-wheel scroll support
+    container.addEventListener(
+      'wheel',
+      function (e) {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
+          e.preventDefault();
+          if (halfWidth <= 0) measure();
+          offset = wrapOffset(offset - e.deltaX);
+          render();
+        }
+      },
+      { passive: false }
+    );
+
+    window.addEventListener('resize', measure, { passive: true });
+
+    if (motionQuery && motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', function (e) {
+        reduced = e.matches;
+        if (!reduced) {
+          ensureLoop();
+        }
+      });
+    }
+
+    measure();
+    if (!reduced) {
+      ensureLoop();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeController();
     initNavbarMegaMenu();
@@ -1883,8 +2138,10 @@
     initStackingCardsScroll();
     initTrustMetricsStaircase();
     initServicePillarShowcase();
+    initIndustriesMarquee();
     initMobileIndustriesToggle();
     initHeroTimeline();
+    initFaqAccordions();
     initCardMicroInteractions();
     initStatCountersAndProgressLines();
     initCompanyChecklistStagger();

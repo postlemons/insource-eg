@@ -2,9 +2,9 @@
   const feature = (typeof cfg !== 'undefined' && cfg) ? cfg : ((typeof ind !== 'undefined' && ind && ind.feature) ? ind.feature : null);
 %>
 <% if (feature) { %>
-<!-- Edge-to-Edge Flush Pastel Illustration with Gradual Multi-Stop Cosine Fade -->
-<figure class="relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade">
-  <div class="w-full h-full bg-gradient-to-b <%= feature.bgGrad %> px-3.5 sm:px-4 pt-3.5 sm:pt-4 pb-6 sm:pb-7 flex flex-col">
+<!-- Edge-to-Edge Flush Illustration with Gradual Multi-Stop Cosine Fade (Theme-Adaptive) -->
+<figure class="industry-banner-frame relative h-56 sm:h-60 w-full m-0 overflow-hidden select-none card-media-fade">
+  <div class="industry-banner-bg w-full h-full bg-gradient-to-b <%= feature.bgGrad %> px-3.5 sm:px-4 pt-3.5 sm:pt-4 pb-6 sm:pb-7 flex flex-col">
     <!-- Top Row: Electric Lime Pill Node (start) + Arrow Button (end) -->
     <div class="w-full flex items-center justify-between gap-2 shrink-0 z-10">
       <!-- Electric Lime Pill Node -->
@@ -16,15 +16,10 @@
           <%= feature.nodeLabel %>
         </span>
       </div>
-
-      <!-- Arrow Button (inner span flipped for RTL so .card-arrow anime translateX preserves flip) -->
-      <span aria-hidden="true" class="card-arrow w-7 h-7 rounded-full bg-white/90 text-[#0b120e] flex items-center justify-center text-xs font-bold shadow-xs group-hover:bg-[#0b120e] group-hover:text-[#95eb4b] transition-colors shrink-0">
-        <span class="inline-block rtl:-scale-x-100">↗</span>
-      </span>
     </div>
 
     <!-- Bespoke Micro-UI Graphic Illustration Widget Area (Isolated in LTR so telemetry diagrams stay intact) -->
-    <div dir="ltr" class="w-full mt-2 flex-1 flex flex-col justify-center relative z-1 text-left">
+    <div dir="ltr" class="industry-widget-wrap w-full mt-2 flex-1 flex flex-col justify-center relative z-1 text-left">
       <%- feature.illustrationHtml %>
     </div>
   </div>

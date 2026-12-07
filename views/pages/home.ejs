@@ -106,11 +106,8 @@
     </div>
   </section>
 
-  <!-- 03 // FOUR PILLARS OF OPERATIONAL SCALE -->
-  <section id="pillars-auto-drawer" class="relative py-16 sm:py-20 lg:py-28 cv-auto w-full overflow-hidden bg-base-100 dark:bg-[#0b110e] text-base-content border-b border-base-content/10 transition-colors duration-300">
-    <!-- Subtle top radial spotlight -->
-    <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[650px] sm:w-[850px] h-[320px] bg-[#95eb4b]/15 dark:bg-[#95eb4b]/10 blur-[130px] rounded-full" aria-hidden="true"></div>
-
+  <!-- 03 // CORE PILLARS OF OPERATIONAL SCALE -->
+  <section id="pillars-auto-drawer" class="relative py-16 sm:py-20 lg:py-28 w-full overflow-hidden bg-base-100 text-base-content border-t border-base-content/10 transition-colors duration-300">
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Section Centered Heading -->
       <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
@@ -182,7 +179,7 @@
                 dir="ltr"
                 class="font-mono text-xs font-bold uppercase tracking-widest text-[#233927] dark:text-[#95eb4b] tabular-nums"
               >
-                01 / 04
+                01 / <%= String(showcasePillars.length).padStart(2, '0') %>
               </span>
 
               <!-- Manual Prev/Next Circular Buttons -->
@@ -278,7 +275,7 @@
   </section>
 
   <!-- 04 // TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS -->
-  <section class="py-20 lg:py-28 bg-base-200/45 cv-auto w-full overflow-hidden">
+  <section id="industries-section" class="py-20 lg:py-28 bg-base-100 border-t border-base-content/10 w-full overflow-hidden">
     <!-- Header -->
     <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-14 px-4 sm:px-6 reveal-fade-up">
       <span class="inline-block text-xs font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-3">
@@ -292,55 +289,86 @@
       </p>
     </div>
 
-    <!-- Desktop & Tablet: Continuous Infinite Marquee Strip (>=768px) -->
-    <div id="industries-marquee-container" class="hidden md:block w-[92%] max-w-[1600px] mx-auto overflow-hidden py-4 select-none [-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)] [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)]">
-      <div class="industries-marquee-track marquee-track-left flex gap-6 hover:[animation-play-state:paused]">
-        <% for (let loop = 0; loop < 2; loop++) { %>
-          <% data.featuredIndustries.items.forEach(function(ind) {
-               const cfg = ind.feature;
-          %>
-            <a
-              href="<%= ind.href %>"
-              tabindex="<%= loop === 0 ? '0' : '-1' %>"
-              aria-hidden="<%= loop === 0 ? 'false' : 'true' %>"
-              class="w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5"
-            >
-              <div>
-                <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
+    <!-- Desktop & Tablet: Continuous Interactive Horizontal Marquee + Sleek Floating Arrows (>=768px) -->
+    <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="<%= rtlActive ? 'القطاعات التي نخدمها' : 'Industries we serve' %>"
+      class="hidden md:block relative w-[94%] max-w-[1600px] mx-auto"
+    >
+      <!-- Sleek Floating Left / Right Controls (Physical Left/Right in both LTR & RTL) -->
+      <div dir="ltr" class="pointer-events-none absolute inset-y-0 inset-x-0 z-20 flex items-center justify-between px-1 sm:px-2 lg:px-3">
+        <button
+          id="industries-btn-left"
+          type="button"
+          aria-label="<%= rtlActive ? 'تمرير القطاعات لليسار' : 'Scroll industries left' %>"
+          class="pointer-events-auto w-12 h-12 rounded-full bg-base-100/90 dark:bg-[#121f17]/90 backdrop-blur-md border border-base-content/15 dark:border-[#95eb4b]/30 text-base-content shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] hover:scale-105 active:scale-95 transition-[transform,background-color,color,border-color] duration-200 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b] touch-manipulation"
+        >
+          <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
 
-                <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
-                  <div class="flex items-start gap-3">
-                    <% if (cfg && cfg.iconSvg) { %>
-                      <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
-                        <svg aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
-                          <%- cfg.iconSvg %>
-                        </svg>
-                      </div>
-                    <% } %>
-                    <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
-                      <%= ind.title %>
-                    </h3>
+        <button
+          id="industries-btn-right"
+          type="button"
+          aria-label="<%= rtlActive ? 'تمرير القطاعات لليمين' : 'Scroll industries right' %>"
+          class="pointer-events-auto w-12 h-12 rounded-full bg-base-100/90 dark:bg-[#121f17]/90 backdrop-blur-md border border-base-content/15 dark:border-[#95eb4b]/30 text-base-content shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] hover:bg-[#95eb4b] hover:text-[#0b120e] hover:border-[#95eb4b] hover:scale-105 active:scale-95 transition-[transform,background-color,color,border-color] duration-200 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b] touch-manipulation"
+        >
+          <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div id="industries-marquee-container" class="hidden md:block w-full overflow-hidden py-4 select-none [-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_9%,black_91%,transparent_100%)] [mask-image:linear-gradient(to_right,transparent_0%,black_9%,black_91%,transparent_100%)]">
+        <div class="industries-marquee-track marquee-track-left flex gap-6 hover:[animation-play-state:paused]">
+          <% for (let loop = 0; loop < 2; loop++) { %>
+            <% data.featuredIndustries.items.forEach(function(ind, idx) {
+                 const cfg = ind.feature;
+            %>
+              <article
+                role="group"
+                aria-roledescription="slide"
+                aria-label="<%= (idx + 1) + ' / ' + data.featuredIndustries.items.length + ' — ' + ind.title %>"
+                aria-hidden="<%= loop === 0 ? 'false' : 'true' %>"
+                class="w-[360px] lg:w-[380px] shrink-0 group insource-card rounded-[28px] bg-base-100 dark:bg-[#121c17] border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1.5"
+              >
+                <div>
+                  <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
+
+                  <div class="relative z-10 -mt-4 px-6 sm:px-7 pt-1">
+                    <div class="flex items-start gap-3">
+                      <% if (cfg && cfg.iconSvg) { %>
+                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-base-200 border border-base-content/15 flex items-center justify-center text-base-content group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] transition-colors shrink-0 shadow-2xs -mt-0.5">
+                          <svg aria-hidden="true" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none">
+                            <%- cfg.iconSvg %>
+                          </svg>
+                        </div>
+                      <% } %>
+                      <h3 class="min-w-0 font-display text-2xl sm:text-[1.65rem] font-extrabold uppercase tracking-tight leading-[1.06] text-base-content group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
+                        <%= ind.title %>
+                      </h3>
+                    </div>
+                    <p class="mt-2.5 text-xs sm:text-sm text-base-content/75 leading-relaxed line-clamp-3">
+                      <%= ind.description %>
+                    </p>
                   </div>
-                  <p class="mt-2.5 text-xs sm:text-sm text-base-content/75 leading-relaxed line-clamp-3">
-                    <%= ind.description %>
-                  </p>
                 </div>
-              </div>
 
-              <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
-                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-colors duration-200">
-                  <span><%= ind.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
-                  <span class="card-arrow inline-block transition-transform duration-200">
-                    <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+                <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between border-t border-base-content/8">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#233927] dark:text-[#95eb4b]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
+                    <span><%= ind.subtitleTag || (cfg && cfg.badge) || '' %></span>
                   </span>
-                </span>
-                <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
-                  <%= ind.number %>
-                </span>
-              </div>
-            </a>
-          <% }); %>
-        <% } %>
+                  <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
+                    <%= ind.number %>
+                  </span>
+                </div>
+              </article>
+            <% }); %>
+          <% } %>
+        </div>
       </div>
     </div>
 
@@ -350,10 +378,9 @@
         <% data.featuredIndustries.items.forEach(function(ind, idx) {
              const cfg = ind.feature;
         %>
-          <a
-            href="<%= ind.href %>"
+          <article
             data-mobile-industry-card="<%= idx %>"
-            class="<%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300"
+            class="<%= idx >= 3 ? 'hidden' : '' %> group insource-card rounded-[28px] bg-base-100 dark:bg-[#121c17] border border-base-content/10 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#233927]/40 dark:hover:border-[#95eb4b]/45 transition-[transform,box-shadow,border-color] duration-300"
           >
             <div>
               <%- include('../partials/industry-card-banner', { cfg: cfg, ind: ind }) %>
@@ -377,18 +404,16 @@
               </div>
             </div>
 
-            <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between">
-              <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-200/80 group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] text-xs font-extrabold uppercase tracking-wider transition-colors duration-200">
-                <span><%= ind.ctaText.replace(/\s*↗|\s*→/g, '') %></span>
-                <span class="card-arrow inline-block transition-transform duration-200">
-                  <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-                </span>
+            <div class="px-6 sm:px-7 pb-6 sm:pb-7 pt-5 mt-2 flex items-center justify-between border-t border-base-content/8">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#233927] dark:text-[#95eb4b]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
+                <span><%= ind.subtitleTag || (cfg && cfg.badge) || '' %></span>
               </span>
               <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors tabular-nums">
                 <%= ind.number %>
               </span>
             </div>
-          </a>
+          </article>
         <% }); %>
       </div>
 
@@ -406,17 +431,6 @@
         </button>
       </div>
     </div>
-
-    <!-- Main All-Industries CTA -->
-    <div class="mt-12 text-center px-4">
-      <a
-        href="<%= data.featuredIndustries.cta.href %>"
-        class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-primary text-primary-content font-bold text-xs sm:text-sm uppercase tracking-wider hover:opacity-90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-[transform,opacity,box-shadow] cursor-pointer"
-      >
-        <span><%= data.featuredIndustries.cta.text %></span>
-        <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-      </a>
-    </div>
   </section>
 
   <!-- 06 // OUR LEAD GEN ENGINE + QUALITY SLA (MERGED WORKFLOW WITH S-CURVE CONNECTOR) -->
@@ -427,7 +441,7 @@
   }) %>
 
   <!-- 07 // IMPLEMENTATION ROADMAP (4-PHASE TIMELINE) -->
-  <section id="implementation-roadmap" class="py-20 lg:py-28 px-4 sm:px-6 cv-auto scroll-mt-24">
+  <section id="implementation-roadmap" class="py-20 lg:py-28 px-4 sm:px-6 bg-base-100 border-t border-base-content/10 scroll-mt-24">
     <div class="max-w-6xl mx-auto">
       <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
         <h2 class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
@@ -694,7 +708,7 @@
 
   <!-- 09 // LATEST FIELD DISPATCHES (EDITORIAL BLOG PREVIEW) -->
   <% if (typeof latestPosts !== 'undefined' && Array.isArray(latestPosts) && latestPosts.length > 0) { %>
-    <section id="latest-dispatches-section" class="py-16 sm:py-24 px-4 sm:px-6 bg-base-200/35 border-t border-base-content/10 cv-auto">
+    <section id="latest-dispatches-section" class="py-16 sm:py-24 px-4 sm:px-6 bg-base-100 border-t border-base-content/10">
       <div class="max-w-[1380px] mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 mb-10 border-b border-base-content/10 reveal-fade-up">
           <div>

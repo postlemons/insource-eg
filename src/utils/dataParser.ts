@@ -523,7 +523,7 @@ export function getIndustriesHubData(locale: Locale = 'en'): IndustriesHubData {
       title: item.title,
       subtitleTag: item.subtitleTag,
       description: item.description,
-      href: prefixHref(`/industries/${item.slug}`, locale),
+      href: prefixHref('/#industries-section', locale),
       image: cleanImageUrl(img?.src),
       imageAlt: locale === 'ar' ? item.title : img?.alt || item.title,
       ctaText: `${ui.industries.exploreCta} ↗`,
@@ -794,37 +794,27 @@ const SOLUTION_CARD_FALLBACK_IMAGES = [
 ];
 
 export function getDetailPageData(routeKey: string, locale: Locale = 'en'): DetailPageData | null {
+  if (!routeKey.startsWith('/services/')) {
+    return null;
+  }
   const page = extractedPages[routeKey];
   if (!page) {
     return null;
   }
 
   const ui = getEffectiveUi(locale);
-  const isService = routeKey.startsWith('/services/');
-  const category: 'SERVICES' | 'INDUSTRIES' = isService ? 'SERVICES' : 'INDUSTRIES';
-  const categoryLabel = isService
-    ? ui.detail.servicesCategoryLabel
-    : ui.detail.industriesCategoryLabel;
-  const categoryHref: '/services' | '/industries' | '/ar/services' | '/ar/industries' = isService
-    ? locale === 'ar'
-      ? '/ar/services'
-      : '/services'
-    : locale === 'ar'
-      ? '/ar/industries'
-      : '/industries';
-  const slug = routeKey.replace(/^\/(services|industries)\//, '');
+  const isService = true;
+  const category: 'SERVICES' | 'INDUSTRIES' = 'SERVICES';
+  const categoryLabel = ui.detail.servicesCategoryLabel;
+  const categoryHref: '/services' | '/industries' | '/ar/services' | '/ar/industries' =
+    locale === 'ar' ? '/ar/services' : '/services';
+  const slug = routeKey.replace(/^\/services\//, '');
 
   const servicesHub = getServicesHubData(locale).services;
-  const industriesHub = getIndustriesHubData(locale).industries;
 
   let indexNumber = '01';
-  if (isService) {
-    const found = servicesHub.find((s) => s.slug === slug);
-    if (found) indexNumber = found.number;
-  } else {
-    const found = industriesHub.find((ind) => ind.slug === slug);
-    if (found) indexNumber = found.number;
-  }
+  const found = servicesHub.find((s) => s.slug === slug);
+  if (found) indexNumber = found.number;
 
   const heroSec = page.sections[1];
   const frictionSec = page.sections[2];
@@ -842,7 +832,7 @@ export function getDetailPageData(routeKey: string, locale: Locale = 'en'): Deta
   const whyH3s = (whySec?.headings || []).filter((h) => h.tag === 'H3');
   const whyParas = whySec?.paragraphs || [];
 
-  const pool = isService ? servicesHub : industriesHub;
+  const pool = servicesHub;
   const currentIdx = pool.findIndex((item) => item.slug === slug);
   const relatedItems: DetailPageData['relatedItems'] = [];
   for (let offset = 1; offset <= 3; offset++) {
@@ -1214,6 +1204,15 @@ export function getSeoMetadata(
     pageTitle = 'Operations & Growth Dispatches | Insource Blog';
     description =
       'Practical playbooks, SLA benchmarks, and operational checklists from our Cairo and GCC delivery teams.';
+  } else if (normalizedRoute === '/about' && !override?.title) {
+    pageTitle =
+      locale === 'ar'
+        ? 'من نحن وشركاء النجاح | إنسورس'
+        : 'About Us & Success Partners | Insource';
+    description =
+      locale === 'ar'
+        ? 'تعرّف على إنسورس، ما يميزنا في حلول المبيعات وتوليد الفرص B2B، وشركاء النجاح في الشرق الأوسط والسوق الأمريكي، ونهجنا في العمل.'
+        : 'Meet Insource—your B2B sales and lead generation partner across MENA and the U.S. Explore what sets us apart, our success partners, and our 5-step methodology.';
   }
 
   const ogImageRemote = override?.ogImage

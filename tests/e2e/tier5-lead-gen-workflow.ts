@@ -312,33 +312,35 @@ export async function runTier5LeadGenWorkflowTests(page: CDPPage, baseUrl: strin
           const bgLum = bgRgb ? calculateRelativeLuminance(bgRgb.r, bgRgb.g, bgRgb.b) : 1.0;
 
           const stops = extractColorStops(raw.backgroundImage);
-          const minStopLum = stops.length > 0 ? Math.min(...stops.map((s) => s.luminance)) : bgLum;
+          const refBgLum = stops.length > 0 ? Math.min(...stops.map((s) => s.luminance)) : bgLum;
 
-          if (minStopLum <= 0.65) {
-            throw new Error(
-              `${raw.id} in [${theme}] has gradient color stop luminance <= 0.65 (min: ${minStopLum.toFixed(4)}). Dark card background detected!`
-            );
+          if (theme === 'winter') {
+            if (refBgLum <= 0.65 || bgLum <= 0.65) {
+              throw new Error(
+                `${raw.id} in [winter] has dark card background (lum=${bgLum.toFixed(4)}: ${raw.backgroundColor}).`
+              );
+            }
+          } else {
+            if (bgLum >= 0.25) {
+              throw new Error(
+                `${raw.id} in [insource-dark] is not dark-mode friendly (lum=${bgLum.toFixed(4)}: ${raw.backgroundColor}).`
+              );
+            }
           }
 
-          if (bgLum <= 0.65) {
-            throw new Error(
-              `${raw.id} in [${theme}] has fallback backgroundColor luminance <= 0.65 (${bgLum.toFixed(4)}: ${raw.backgroundColor}).`
-            );
-          }
-
-          const textRgb = parseRgbString(raw.color) || { r: 11, g: 18, b: 14 };
+          const textRgb = parseRgbString(raw.color) || (theme === 'winter' ? { r: 11, g: 18, b: 14 } : { r: 245, g: 248, b: 243 });
           const textLum = calculateRelativeLuminance(textRgb.r, textRgb.g, textRgb.b);
-          const textContrast = calculateContrastRatio(minStopLum, textLum);
+          const textContrast = calculateContrastRatio(refBgLum, textLum);
 
           if (textContrast < 7.0) {
             throw new Error(
-              `${raw.id} in [${theme}] text contrast ${textContrast.toFixed(2)}:1 is below required 7:1 (textColor: ${raw.color})`
+              `${raw.id} in [${theme}] text contrast ${textContrast.toFixed(2)}:1 is below required 7:1 (bg: ${raw.backgroundColor}, textColor: ${raw.color})`
             );
           }
 
           const headingRgb = parseRgbString(raw.headingColor) || textRgb;
           const headingLum = calculateRelativeLuminance(headingRgb.r, headingRgb.g, headingRgb.b);
-          const headingContrast = calculateContrastRatio(minStopLum, headingLum);
+          const headingContrast = calculateContrastRatio(refBgLum, headingLum);
 
           if (headingContrast < 7.0) {
             throw new Error(
@@ -346,14 +348,14 @@ export async function runTier5LeadGenWorkflowTests(page: CDPPage, baseUrl: strin
             );
           }
 
-          reports.push(`${raw.id}: minLum=${minStopLum.toFixed(3)}, contrast=${headingContrast.toFixed(1)}:1`);
+          reports.push(`${raw.id}: bgLum=${refBgLum.toFixed(3)}, contrast=${headingContrast.toFixed(1)}:1`);
         }
 
         tests.push({
           name: testName,
           passed: true,
           durationMs: Date.now() - tStart,
-          details: `All 7 cards min luminance > 0.65 (min observed >= 0.705), contrast >= 13.6:1 (> 7:1) in ${theme}`,
+          details: `All 7 cards theme-adapted (${theme}) with WCAG AAA text/heading contrast >= 7:1`,
         });
       } catch (err: any) {
         tests.push({

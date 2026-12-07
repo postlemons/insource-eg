@@ -204,50 +204,18 @@
 
 
 
+:root {
+    color-scheme: light dark;
+}
+
 @plugin "daisyui" {
-    themes: insource-dark --default --prefersdark, winter;
+    themes: false;
 }
 
-/* Insource Signature Dark Forest + #95eb4b Green Theme */
-@plugin "daisyui/theme" {
-    name: "insource-dark";
-    default: true;
-    prefersdark: true;
-    color-scheme: dark;
-    --color-base-100: #0b110e;
-    --color-base-200: #121c17;
-    --color-base-300: #1b2a22;
-    --color-base-content: #f5f8f3;
-    --color-primary: #95eb4b;
-    --color-primary-content: #0b120e;
-    --color-secondary: #95eb4b;
-    --color-secondary-content: #0b120e;
-    --color-accent: #95eb4b;
-    --color-accent-content: #0b120e;
-    --color-neutral: #16241c;
-    --color-neutral-content: #a3b8ad;
-    --color-info: #95eb4b;
-    --color-info-content: #0b120e;
-    --color-success: #95eb4b;
-    --color-success-content: #0b120e;
-    --color-warning: #f59e0b;
-    --color-warning-content: #0b110e;
-    --color-error: #ef4444;
-    --color-error-content: #ffffff;
-    --radius-selector: 1rem;
-    --radius-field: 0.75rem;
-    --radius-box: 1.25rem;
-    --size-selector: 0.25rem;
-    --size-field: 0.25rem;
-    --border: 1px;
-    --depth: 0;
-    --noise: 0;
-}
-
-/* Insource Warm Alabaster & #95eb4b Green Light Theme */
+/* Insource Warm Alabaster & #95eb4b Green Light Theme (Default when OS prefers light) */
 @plugin "daisyui/theme" {
     name: "winter";
-    default: false;
+    default: true;
     prefersdark: false;
     color-scheme: light;
     --color-base-100: #fbfcfb;
@@ -269,6 +237,42 @@
     --color-warning: #d97706;
     --color-warning-content: #ffffff;
     --color-error: #dc2626;
+    --color-error-content: #ffffff;
+    --radius-selector: 1rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1.25rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.25rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+/* Insource Signature Dark Forest + #95eb4b Green Theme (Auto-active when OS prefers dark) */
+@plugin "daisyui/theme" {
+    name: "insource-dark";
+    default: false;
+    prefersdark: true;
+    color-scheme: dark;
+    --color-base-100: #0b110e;
+    --color-base-200: #121c17;
+    --color-base-300: #1b2a22;
+    --color-base-content: #f5f8f3;
+    --color-primary: #95eb4b;
+    --color-primary-content: #0b120e;
+    --color-secondary: #95eb4b;
+    --color-secondary-content: #0b120e;
+    --color-accent: #95eb4b;
+    --color-accent-content: #0b120e;
+    --color-neutral: #16241c;
+    --color-neutral-content: #a3b8ad;
+    --color-info: #95eb4b;
+    --color-info-content: #0b120e;
+    --color-success: #95eb4b;
+    --color-success-content: #0b120e;
+    --color-warning: #f59e0b;
+    --color-warning-content: #0b110e;
+    --color-error: #ef4444;
     --color-error-content: #ffffff;
     --radius-selector: 1rem;
     --radius-field: 0.75rem;
@@ -348,14 +352,14 @@ html.lenis body {
     display: flex;
     width: max-content;
     will-change: transform;
-    animation: marquee-left 48s linear infinite;
+    animation: marquee-left 36s linear infinite;
 }
 
 @utility marquee-track-right {
     display: flex;
     width: max-content;
     will-change: transform;
-    animation: marquee-right 48s linear infinite;
+    animation: marquee-right 36s linear infinite;
 }
 
 [dir="rtl"] .marquee-track-left {
@@ -365,6 +369,11 @@ html.lenis body {
 .marquee-track-left:hover,
 .marquee-track-right:hover {
     animation-play-state: paused;
+}
+
+.industries-marquee-track.is-js-marquee {
+    animation: none;
+    will-change: transform;
 }
 
 @keyframes fadeIn {
@@ -583,7 +592,7 @@ html.js-ready .reveal-stagger.is-revealed > * {
     top: 6rem; /* 96px (top-24) mobile clearance below sticky navbar */
     transform-origin: center top;
     will-change: transform, opacity;
-    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, border-color 0.24s ease;
+    transition: border-color 0.24s ease;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 20px 44px -12px rgba(6, 12, 9, 0.24), 0 4px 12px -2px rgba(6, 12, 9, 0.1);
     scroll-margin-top: 7rem; /* 112px (scroll-mt-28) ensures sticky navbar clearance on deep-link hash jumps */
 }
@@ -591,30 +600,133 @@ html.js-ready .reveal-stagger.is-revealed > * {
 .leadgen-stage-visual {
     transform-origin: center center;
     will-change: transform, opacity;
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (min-width: 768px) {
-    .stack-card {
+    .stack-card:not(.leadgen-stage-card) {
         transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease, filter 0.28s ease, border-color 0.24s ease;
-    }
-
-    .leadgen-stage-visual {
-        will-change: transform, opacity, filter;
-        transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
     }
 }
 
 .leadgen-stage-content {
     transform-origin: center center;
     will-change: transform, opacity;
-    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
 @media (min-width: 640px) {
     .leadgen-stage-card {
         top: 7rem; /* 112px (top-28) tablet/desktop docking clearance */
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 24px 54px -14px rgba(6, 12, 9, 0.28), 0 6px 16px -4px rgba(6, 12, 9, 0.12);
+    }
+}
+
+[data-theme="insource-dark"] .leadgen-stage-card {
+    box-shadow: inset 0 1px 0 rgba(149, 235, 75, 0.14), 0 24px 54px -14px rgba(0, 0, 0, 0.62), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+}
+
+/* Dark-mode adaptive industry card banners & embedded micro-UI widgets */
+[data-theme="insource-dark"] .industry-banner-frame .industry-banner-bg {
+    background-image: linear-gradient(180deg, #1b2c22 0%, #15231b 65%, #121c17 100%) !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap > div {
+    background-color: rgba(11, 17, 14, 0.92) !important;
+    border-color: rgba(149, 235, 75, 0.16) !important;
+    color: #e9f2ec !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-slate-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-white"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-gray-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-zinc-50"] {
+    background-color: rgba(24, 38, 30, 0.92) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-emerald-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-sky-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-indigo-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-amber-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-rose-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-purple-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-teal-50"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="bg-violet-50"] {
+    background-color: rgba(149, 235, 75, 0.12) !important;
+    border-color: rgba(149, 235, 75, 0.28) !important;
+    color: #d8f5c2 !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-slate-9"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-slate-8"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-slate-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-zinc-9"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-zinc-8"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-gray-9"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-gray-8"] {
+    color: #f0f6f2 !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-slate-6"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-slate-5"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-zinc-6"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-zinc-5"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-gray-6"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-gray-5"] {
+    color: rgba(235, 244, 238, 0.72) !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-emerald-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-emerald-8"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-teal-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-sky-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-indigo-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-amber-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-rose-7"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="text-purple-7"] {
+    color: #95eb4b !important;
+}
+
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="border-slate-"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="border-gray-"],
+[data-theme="insource-dark"] .industry-banner-frame .industry-widget-wrap [class*="border-black/"] {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.hero-accent-word {
+    position: relative;
+}
+
+.hero-accent-word::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.06em;
+    height: 4px;
+    border-radius: 9999px;
+    background-color: #95eb4b;
+    pointer-events: none;
+}
+
+.faq-summary::-webkit-details-marker {
+    display: none;
+}
+
+details.faq-item::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+}
+
+details.faq-item:not([open])::details-content {
+    block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    details.faq-item::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.3s;
+        transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        transition-behavior: allow-discrete;
     }
 }
 
@@ -922,6 +1034,8 @@ html.js-ready .sla-connector-path[data-sla-ready="true"].is-drawn {
     .hero-h1 .hero-word-inner,
     .hero-desc,
     .hero-ctas,
+    .hero-panel,
+    .faq-body,
     .sla-row,
     .blog-dispatch-card {
         opacity: 1 !important;

@@ -5,280 +5,348 @@
   const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
   const lp = typeof localePrefix === 'string' ? localePrefix : (currentLocale === 'ar' ? '/ar' : '');
   const rtlActive = currentLocale === 'ar';
+
+  const rawHeadline = (data && data.headline) ? String(data.headline).trim() : '';
+  const headlineWords = rawHeadline ? rawHeadline.split(/\s+/) : [];
+  const headlineLead = headlineWords.length > 1 ? headlineWords.slice(0, -1).join(' ') : rawHeadline;
+  const headlineLast = headlineWords.length > 1 ? headlineWords[headlineWords.length - 1] : '';
 %>
 
-<main id="main-content" class="flex-grow py-6 sm:py-12 px-3 sm:px-6">
-  <div class="max-w-[1380px] mx-auto rounded-[28px] sm:rounded-[36px] overflow-hidden border border-base-content/10 bg-base-100 shadow-2xl">
-    <div class="grid grid-cols-1 lg:grid-cols-12">
-      <!-- START COLUMN: DEEP FOREST BRIEFING CONSOLE -->
-      <div class="lg:col-span-5 p-7 sm:p-12 flex flex-col justify-between bg-[#101c16] text-white border-b lg:border-b-0 lg:border-e border-white/10">
-        <div>
-          <div class="hero-eyebrow inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#95eb4b]/15 border border-[#95eb4b]/30 text-[#95eb4b] mb-6">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#95eb4b]"></span>
-            <span class="font-mono text-xs font-extrabold uppercase tracking-wider tabular-nums"><%= ui.contact.briefingBadge %></span>
-          </div>
+<main id="main-content" class="flex-grow bg-base-100">
+  <section class="pt-12 sm:pt-16 lg:pt-20 pb-20 lg:pb-28 px-4 sm:px-6 bg-base-100">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
 
-          <h1 class="hero-h1 font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight leading-[0.98] text-white text-balance">
-            <%= data.headline %>
-          </h1>
+      <!-- Start Column: Editorial Intro, Direct Contact Channels & Response Metrics -->
+      <div class="lg:col-span-5 lg:pt-3">
+        <span class="hero-eyebrow inline-block font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#233927] dark:text-[#95eb4b] mb-4">
+          <%= ui.contact.briefingBadge %>
+        </span>
 
-          <p class="hero-desc mt-5 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-xl text-white/80 leading-relaxed">
-            <%= data.description %>
-          </p>
+        <h1
+          data-underline-last="true"
+          class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight leading-[1.06] text-base-content text-balance"
+        >
+          <% if (headlineLast) { %>
+            <%= headlineLead %> <span class="hero-accent-word inline-block"><%= headlineLast %></span>
+          <% } else { %>
+            <%= rawHeadline %>
+          <% } %>
+        </h1>
 
-          <!-- Interactive Contact Cards -->
-          <div class="mt-9 space-y-3.5">
-            <!-- Email Card -->
-            <a
-              href="<%= data.emailHref %>"
-              class="rounded-2xl border border-white/12 bg-white/[0.04] hover:border-[#95eb4b]/60 hover:bg-white/[0.08] transition-[transform,border-color,background-color] group insource-card p-5 block"
-            >
-              <div class="flex items-center justify-between">
-                <span class="card-index font-mono text-[11px] uppercase tracking-widest text-[#95eb4b] tabular-nums"><%= ui.contact.emailCardLabel %></span>
-                <span aria-hidden="true" class="card-arrow font-mono text-xs text-white/60 group-hover:text-[#95eb4b]">
-                  <span class="inline-block rtl:-scale-x-100">↗</span>
+        <p class="hero-desc mt-6 text-base sm:text-lg text-base-content/75 leading-relaxed">
+          <%= data.description %>
+        </p>
+
+        <!-- Direct Contact Channels (Staggered Entrance + Micro-Interaction Hover) -->
+        <div class="reveal-stagger mt-9 space-y-3.5">
+          <!-- Direct Email -->
+          <a
+            href="<%= data.emailHref %>"
+            class="insource-card group flex items-center justify-between gap-4 rounded-2xl bg-base-200/75 dark:bg-[#121f17] border border-base-content/10 dark:border-white/10 hover:border-[#233927]/45 dark:hover:border-[#95eb4b]/60 p-4 sm:p-5"
+          >
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-[#e9f8da] dark:bg-[#95eb4b]/15 text-[#16261c] dark:text-[#95eb4b] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="card-index block text-xs font-bold uppercase tracking-wider text-base-content/60">
+                  <%= ui.contact.emailCardLabel %>
+                </span>
+                <span dir="ltr" class="mt-0.5 block font-semibold text-sm sm:text-[15px] text-base-content truncate group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
+                  <%= data.email %>
                 </span>
               </div>
-              <div class="mt-1.5 font-mono text-sm sm:text-base font-bold text-white break-all">
-                <span dir="ltr" class="inline-block"><%= data.email %></span>
-              </div>
-            </a>
+            </div>
+            <span aria-hidden="true" class="card-arrow w-8 h-8 rounded-full border border-base-content/15 group-hover:border-[#95eb4b] group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] flex items-center justify-center text-xs text-base-content/65 shrink-0 transition-colors">
+              <span class="inline-block rtl:-scale-x-100">↗</span>
+            </span>
+          </a>
 
-            <!-- Phone Card -->
-            <a
-              href="<%= data.phoneHref %>"
-              class="rounded-2xl border border-white/12 bg-white/[0.04] hover:border-[#95eb4b]/60 hover:bg-white/[0.08] transition-[transform,border-color,background-color] group insource-card p-5 block"
-            >
-              <div class="flex items-center justify-between">
-                <span class="card-index font-mono text-[11px] uppercase tracking-widest text-[#95eb4b] tabular-nums"><%= ui.contact.phoneCardLabel %></span>
-                <span aria-hidden="true" class="card-arrow font-mono text-xs text-white/60 group-hover:text-[#95eb4b]">
-                  <span class="inline-block rtl:-scale-x-100">↗</span>
+          <!-- Direct Phone / WhatsApp -->
+          <a
+            href="<%= data.phoneHref %>"
+            class="insource-card group flex items-center justify-between gap-4 rounded-2xl bg-base-200/75 dark:bg-[#121f17] border border-base-content/10 dark:border-white/10 hover:border-[#233927]/45 dark:hover:border-[#95eb4b]/60 p-4 sm:p-5"
+          >
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-[#e9f8da] dark:bg-[#95eb4b]/15 text-[#16261c] dark:text-[#95eb4b] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="card-index block text-xs font-bold uppercase tracking-wider text-base-content/60">
+                  <%= ui.contact.phoneCardLabel %>
+                </span>
+                <span dir="ltr" class="mt-0.5 block font-semibold text-base text-base-content tabular-nums group-hover:text-[#233927] dark:group-hover:text-[#95eb4b] transition-colors">
+                  <%= data.phone %>
                 </span>
               </div>
-              <div class="mt-1.5 font-mono text-base font-bold text-white tabular-nums">
-                <span dir="ltr" class="inline-block"><%= data.phone %></span>
-              </div>
-            </a>
+            </div>
+            <span aria-hidden="true" class="card-arrow w-8 h-8 rounded-full border border-base-content/15 group-hover:border-[#95eb4b] group-hover:bg-[#95eb4b] group-hover:text-[#0b120e] flex items-center justify-center text-xs text-base-content/65 shrink-0 transition-colors">
+              <span class="inline-block rtl:-scale-x-100">↗</span>
+            </span>
+          </a>
 
-            <!-- Cairo HQ Card -->
-            <div class="rounded-2xl border border-white/12 bg-white/[0.04] p-5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-[11px] uppercase tracking-widest text-[#95eb4b] tabular-nums"><%= ui.contact.hqCardLabel %></span>
-                <span class="px-2.5 py-0.5 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0"><%= ui.contact.regionBadge %></span>
+          <!-- Cairo Headquarters & Regional Footprint -->
+          <div class="rounded-2xl bg-base-200/75 dark:bg-[#121f17] border border-base-content/10 dark:border-white/10 p-4 sm:p-5">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-[#e9f8da] dark:bg-[#95eb4b]/15 text-[#16261c] dark:text-[#95eb4b] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
               </div>
-              <p class="mt-2 text-sm text-white/80 leading-relaxed">
-                <%= data.address %>
-              </p>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-base-content/60">
+                    <%= ui.contact.hqCardLabel %>
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#16261c] text-[#95eb4b] dark:bg-[#95eb4b]/15 dark:text-[#95eb4b] text-[11px] font-bold tracking-wide">
+                    <%= ui.contact.regionBadge %>
+                  </span>
+                </div>
+                <p class="mt-1 text-sm text-base-content/85 leading-relaxed">
+                  <%= data.address %>
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="mt-10 pt-6 border-t border-white/10">
-          <a
-            href="<%= data.backLink.href %>"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-[#95eb4b] text-white hover:text-[#0b120e] font-mono text-xs font-extrabold uppercase tracking-wider transition-colors"
-          >
-            <%= data.backLink.text %>
-          </a>
-        </div>
-      </div>
-
-      <!-- END COLUMN: OPERATIONAL BRIEFING FORM -->
-      <div class="lg:col-span-7 p-7 sm:p-12 lg:p-16 relative">
-        <div class="flex flex-wrap items-center justify-between gap-4 pb-6 mb-8 border-b border-base-content/10">
+        <!-- Grounded Response & Launch Metrics -->
+        <div class="reveal-fade-up mt-9 pt-8 border-t border-base-content/12 grid grid-cols-2 gap-8">
           <div>
-            <span class="font-mono text-xs uppercase tracking-widest text-[#233927] dark:text-[#95eb4b] tabular-nums font-bold block"><%= ui.contact.formEyebrow %></span>
-            <h2 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight leading-tight text-base-content mt-1">
-              <%= ui.contact.formHeadline %>
-            </h2>
+            <strong
+              dir="ltr"
+              class="stat-counter block font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#233927] dark:text-[#95eb4b] tabular-nums"
+              data-target="4"
+              data-suffix="<%= rtlActive ? ' ساعات' : ' Hours' %>"
+            ><%= rtlActive ? '4 ساعات' : '4 Hours' %></strong>
+            <p class="mt-1.5 text-xs font-bold uppercase tracking-wider text-base-content/65 leading-snug">
+              <%= rtlActive ? 'حد أقصى لرد قائد العمليات' : 'Guaranteed operations lead reply' %>
+            </p>
           </div>
-          <span class="px-3.5 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[11px] font-bold uppercase tracking-wider tabular-nums">
-            <%= ui.contact.slaBadge %>
-          </span>
+          <div>
+            <strong
+              dir="ltr"
+              class="stat-counter block font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#233927] dark:text-[#95eb4b] tabular-nums"
+              data-target="14"
+              data-suffix="<%= rtlActive ? ' يوماً' : ' Days' %>"
+            ><%= rtlActive ? '14 يوماً' : '14 Days' %></strong>
+            <p class="mt-1.5 text-xs font-bold uppercase tracking-wider text-base-content/65 leading-snug">
+              <%= rtlActive ? 'متوسط الإطلاق الفعلي للفريق' : 'Average team launch from sign-off' %>
+            </p>
+          </div>
         </div>
-
-        <!-- Server-Rendered or Anime.js Confirmation State -->
-        <div
-          id="contact-confirmation"
-          role="status"
-          aria-live="polite"
-          class="<%= submitted ? 'block' : 'hidden' %> p-7 rounded-2xl border-2 border-[#233927]/35 dark:border-[#95eb4b] bg-[#95eb4b]/12 mb-8"
-        >
-          <div class="flex items-center justify-between pb-4 mb-4 border-b border-base-content/15">
-            <span class="px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-xs font-bold uppercase tracking-widest"><%= ui.contact.confirmBadge %></span>
-            <span id="confirm-ref" dir="ltr" class="font-mono text-xs uppercase tracking-widest text-[#233927] dark:text-[#95eb4b] font-bold tabular-nums">
-              <%= submissionData ? submissionData.referenceId : 'INS-LIVE' %>
-            </span>
-          </div>
-          <h3 class="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight leading-tight text-base-content">
-            <%= ui.contact.confirmHeadline %>
-          </h3>
-          <p class="mt-3 text-sm sm:text-base text-base-content/80 leading-relaxed">
-            <%= ui.contact.confirmGreeting %><span id="confirm-name"><%= submissionData && submissionData.fullName ? (rtlActive ? '، ' : ', ') + submissionData.fullName : '' %></span>. <span id="confirm-body"><%= ui.contact.confirmBody %></span>
-          </p>
-        </div>
-
-        <!-- Inline Error Alert -->
-        <div
-          id="contact-error"
-          role="alert"
-          aria-live="polite"
-          class="<%= typeof errorMessage === 'string' && errorMessage ? 'block' : 'hidden' %> p-4 rounded-xl border border-error/40 bg-error/10 text-error text-sm font-medium mb-6"
-        ><%= typeof errorMessage === 'string' && errorMessage ? errorMessage : '' %></div>
-
-        <form
-          id="insource-contact-form"
-          action="<%= lp %>/contact"
-          method="POST"
-          data-locale="<%= currentLocale %>"
-          data-submitting-text="<%= ui.contact.submittingText %>"
-          data-error-text="<%= ui.contact.errorText %>"
-          data-validation-error-text="<%= ui.contact.validationErrorText %>"
-          data-confirm-separator="<%= rtlActive ? '، ' : ', ' %>"
-          data-confirm-body="<%= ui.contact.confirmBody %>"
-          class="space-y-6"
-        >
-          <input type="hidden" name="locale" value="<%= currentLocale %>" />
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <fieldset class="fieldset">
-              <label for="contact-fullName" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-                <%= ui.contact.fields.fullNameLabel %>
-              </label>
-              <input
-                id="contact-fullName"
-                type="text"
-                name="fullName"
-                required
-                autocomplete="name"
-                placeholder="<%= ui.contact.fields.fullNamePlaceholder %>"
-                class="input w-full rounded-xl bg-base-200/70 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              />
-            </fieldset>
-
-            <fieldset class="fieldset">
-              <label for="contact-email" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-                <%= ui.contact.fields.emailLabel %>
-              </label>
-              <input
-                id="contact-email"
-                type="email"
-                inputmode="email"
-                autocomplete="email"
-                spellcheck="false"
-                dir="ltr"
-                name="email"
-                required
-                placeholder="<%= ui.contact.fields.emailPlaceholder %>"
-                class="input w-full rounded-xl bg-base-200/70 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              />
-            </fieldset>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <fieldset class="fieldset">
-              <label for="contact-company" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-                <%= ui.contact.fields.companyLabel %>
-              </label>
-              <input
-                id="contact-company"
-                type="text"
-                name="company"
-                required
-                autocomplete="organization"
-                placeholder="<%= ui.contact.fields.companyPlaceholder %>"
-                class="input w-full rounded-xl bg-base-200/70 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              />
-            </fieldset>
-
-            <fieldset class="fieldset">
-              <label for="contact-phone" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-                <%= ui.contact.fields.phoneLabel %>
-              </label>
-              <input
-                id="contact-phone"
-                type="tel"
-                inputmode="tel"
-                autocomplete="tel"
-                dir="ltr"
-                name="phone"
-                required
-                placeholder="<%= ui.contact.fields.phonePlaceholder %>"
-                class="input w-full rounded-xl bg-base-200/70 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              />
-            </fieldset>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <fieldset class="fieldset">
-              <label for="contact-focusArea" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-                <%= ui.contact.fields.focusAreaLabel %>
-              </label>
-              <select
-                id="contact-focusArea"
-                name="focusArea"
-                required
-                class="select w-full rounded-xl bg-base-200 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              >
-                <optgroup label="<%= ui.contact.serviceGroupLabel %>">
-                  <% data.servicesList.forEach(function(s) { %>
-                    <option value="Service: <%= s.title %>"><%= s.title %></option>
-                  <% }); %>
-                </optgroup>
-                <optgroup label="<%= ui.contact.industryGroupLabel %>">
-                  <% data.industriesList.forEach(function(ind) { %>
-                    <option value="Industry: <%= ind.title %>"><%= ind.title %></option>
-                  <% }); %>
-                </optgroup>
-              </select>
-            </fieldset>
-
-            <fieldset class="fieldset">
-              <label for="contact-monthlyVolume" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-                <%= ui.contact.fields.monthlyVolumeLabel %>
-              </label>
-              <select
-                id="contact-monthlyVolume"
-                name="monthlyVolume"
-                class="select w-full rounded-xl bg-base-200 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-              >
-                <% ui.contact.volumeOptions.forEach(function(opt) { %>
-                  <option value="<%= opt %>"><%= opt %></option>
-                <% }); %>
-              </select>
-            </fieldset>
-          </div>
-
-          <fieldset class="fieldset">
-            <label for="contact-message" class="fieldset-legend font-mono text-xs uppercase tracking-widest text-base-content/80">
-              <%= ui.contact.fields.messageLabel %>
-            </label>
-            <textarea
-              id="contact-message"
-              name="message"
-              rows="4"
-              placeholder="<%= ui.contact.fields.messagePlaceholder %>"
-              class="textarea w-full rounded-xl bg-base-200/70 text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
-            ></textarea>
-          </fieldset>
-
-          <div class="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <span class="font-mono text-[11px] uppercase tracking-widest text-base-content/65 tabular-nums">
-              <%= ui.contact.ndaNote %>
-            </span>
-            <button
-              id="contact-submit-btn"
-              type="submit"
-              class="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[#16261c] text-white hover:bg-[#95eb4b] hover:text-[#0b120e] dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-extrabold text-xs uppercase tracking-wider transition-colors cursor-pointer shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
-            >
-              <span data-submit-label><%= ui.contact.submitText %></span>
-              <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
-            </button>
-          </div>
-        </form>
       </div>
+
+      <!-- End Column: Sleek Elevated Contact Form Card -->
+      <div class="lg:col-span-7">
+        <article class="hero-panel rounded-[28px] bg-white dark:bg-[#121f17] border border-base-content/12 dark:border-[#95eb4b]/25 p-7 sm:p-10 lg:p-11 shadow-[0_20px_50px_-20px_rgba(11,18,14,0.14)] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65)]">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-6 mb-7 border-b border-base-content/10">
+            <div>
+              <span class="font-mono text-xs font-extrabold uppercase tracking-[0.16em] text-[#233927] dark:text-[#95eb4b] block">
+                <%= ui.contact.formEyebrow %>
+              </span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-base-content mt-1.5">
+                <%= ui.contact.formHeadline %>
+              </h2>
+            </div>
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f2faec] dark:bg-[#95eb4b]/15 border border-[#233927]/15 dark:border-[#95eb4b]/30 text-[#16261c] dark:text-[#95eb4b] text-xs font-bold shrink-0">
+              <span class="w-2 h-2 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
+              <span><%= ui.contact.slaBadge %></span>
+            </span>
+          </div>
+
+          <!-- Server-Rendered or Anime.js Confirmation State -->
+          <div
+            id="contact-confirmation"
+            role="status"
+            aria-live="polite"
+            class="<%= submitted ? 'block' : 'hidden' %> p-6 rounded-2xl border border-[#233927]/30 dark:border-[#95eb4b] bg-[#f2faec] dark:bg-[#16271d] mb-7"
+          >
+            <div class="flex items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-base-content/12">
+              <span class="px-3 py-1 rounded-full bg-[#95eb4b] text-[#0b120e] font-mono text-[11px] font-bold uppercase tracking-wider">
+                <%= ui.contact.confirmBadge %>
+              </span>
+              <span id="confirm-ref" dir="ltr" class="font-mono text-xs font-bold text-[#233927] dark:text-[#95eb4b] tabular-nums">
+                <%= submissionData ? submissionData.referenceId : 'INS-LIVE' %>
+              </span>
+            </div>
+            <h3 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-base-content">
+              <%= ui.contact.confirmHeadline %>
+            </h3>
+            <p class="mt-2 text-sm sm:text-base text-base-content/85 leading-relaxed">
+              <%= ui.contact.confirmGreeting %><span id="confirm-name"><%= submissionData && submissionData.fullName ? (rtlActive ? '، ' : ', ') + submissionData.fullName : '' %></span>. <span id="confirm-body"><%= ui.contact.confirmBody %></span>
+            </p>
+          </div>
+
+          <!-- Inline Error Alert -->
+          <div
+            id="contact-error"
+            role="alert"
+            aria-live="polite"
+            class="<%= typeof errorMessage === 'string' && errorMessage ? 'block' : 'hidden' %> p-4 rounded-xl border border-error/40 bg-error/10 text-error text-sm font-medium mb-6"
+          ><%= typeof errorMessage === 'string' && errorMessage ? errorMessage : '' %></div>
+
+          <form
+            id="insource-contact-form"
+            action="<%= lp %>/contact"
+            method="POST"
+            data-locale="<%= currentLocale %>"
+            data-submitting-text="<%= ui.contact.submittingText %>"
+            data-error-text="<%= ui.contact.errorText %>"
+            data-validation-error-text="<%= ui.contact.validationErrorText %>"
+            data-confirm-separator="<%= rtlActive ? '، ' : ', ' %>"
+            data-confirm-body="<%= ui.contact.confirmBody %>"
+            class="space-y-5"
+          >
+            <input type="hidden" name="locale" value="<%= currentLocale %>" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <div>
+                <label for="contact-fullName" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                  <%= ui.contact.fields.fullNameLabel %>
+                </label>
+                <input
+                  id="contact-fullName"
+                  type="text"
+                  name="fullName"
+                  required
+                  autocomplete="name"
+                  placeholder="<%= ui.contact.fields.fullNamePlaceholder %>"
+                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+                />
+              </div>
+
+              <div>
+                <label for="contact-email" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                  <%= ui.contact.fields.emailLabel %>
+                </label>
+                <input
+                  id="contact-email"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  spellcheck="false"
+                  dir="ltr"
+                  name="email"
+                  required
+                  placeholder="<%= ui.contact.fields.emailPlaceholder %>"
+                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <div>
+                <label for="contact-company" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                  <%= ui.contact.fields.companyLabel %>
+                </label>
+                <input
+                  id="contact-company"
+                  type="text"
+                  name="company"
+                  required
+                  autocomplete="organization"
+                  placeholder="<%= ui.contact.fields.companyPlaceholder %>"
+                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+                />
+              </div>
+
+              <div>
+                <label for="contact-phone" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                  <%= ui.contact.fields.phoneLabel %>
+                </label>
+                <input
+                  id="contact-phone"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  dir="ltr"
+                  name="phone"
+                  required
+                  placeholder="<%= ui.contact.fields.phonePlaceholder %>"
+                  class="input w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <div>
+                <label for="contact-focusArea" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                  <%= ui.contact.fields.focusAreaLabel %>
+                </label>
+                <select
+                  id="contact-focusArea"
+                  name="focusArea"
+                  required
+                  class="select w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+                >
+                  <optgroup label="<%= ui.contact.serviceGroupLabel %>">
+                    <% data.servicesList.forEach(function(s) { %>
+                      <option value="Service: <%= s.title %>"><%= s.title %></option>
+                    <% }); %>
+                  </optgroup>
+                  <optgroup label="<%= ui.contact.industryGroupLabel %>">
+                    <% data.industriesList.forEach(function(ind) { %>
+                      <option value="Industry: <%= ind.title %>"><%= ind.title %></option>
+                    <% }); %>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div>
+                <label for="contact-monthlyVolume" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                  <%= ui.contact.fields.monthlyVolumeLabel %>
+                </label>
+                <select
+                  id="contact-monthlyVolume"
+                  name="monthlyVolume"
+                  class="select w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b]"
+                >
+                  <% ui.contact.volumeOptions.forEach(function(opt) { %>
+                    <option value="<%= opt %>"><%= opt %></option>
+                  <% }); %>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="contact-message" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+                <%= ui.contact.fields.messageLabel %>
+              </label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows="4"
+                placeholder="<%= ui.contact.fields.messagePlaceholder %>"
+                class="textarea w-full rounded-xl bg-base-200/70 dark:bg-[#0b110e] text-base-content border-base-content/15 focus:border-[#233927] dark:focus:border-[#95eb4b] leading-relaxed"
+              ></textarea>
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p class="text-xs text-base-content/60">
+                <%= ui.contact.ndaNote %>
+              </p>
+              <button
+                id="contact-submit-btn"
+                type="submit"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:hover:bg-white dark:hover:text-[#0b120e] hover:scale-[1.015] font-extrabold text-sm transition-[transform,background-color,color] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+              >
+                <span data-submit-label><%= ui.contact.submitText %></span>
+                <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+              </button>
+            </div>
+          </form>
+        </article>
+      </div>
+
     </div>
-  </div>
+  </section>
 </main>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/footer', { hideFooterCta: true }) %>

@@ -53,6 +53,86 @@ export function sanitizeRelativeRedirect(raw: unknown): string {
   }
 }
 
+const CRAWLER_UA_RE =
+  /Googlebot|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Applebot|AhrefsBot|SemrushBot|PetalBot/i;
+
+const STATIC_EXT_RE = /\.[a-z0-9]{2,6}$/i;
+
+export function detectPreferredLocaleFromHeader(
+  acceptLanguage: string | string[] | undefined
+): Locale | null {
+  const raw = Array.isArray(acceptLanguage) ? acceptLanguage.join(',') : acceptLanguage;
+  if (!raw || typeof raw !== 'string') {
+    return null;
+  }
+
+  const parsed = raw
+    .split(',')
+    .map((entry, idx) => {
+      const parts = entry.trim().split(';');
+      const tag = (parts[0] || '').trim().toLowerCase();
+      let q = 1;
+      for (let i = 1; i < parts.length; i++) {
+        const param = (parts[i] || '').trim().toLowerCase();
+        if (param.startsWith('q=')) {
+          const num = parseFloat(param.slice(2));
+          if (Number.isFinite(num)) {
+            q = Math.max(0, Math.min(1, num));
+          }
+        }
+      }
+      return { tag, q, idx };
+    })
+    .filter((item) => item.tag.length > 0 && item.q > 0)
+    .sort((a, b) => (b.q !== a.q ? b.q - a.q : a.idx - b.idx));
+
+  for (const item of parsed) {
+    if (item.tag === 'ar' || item.tag.startsWith('ar-')) {
+      return 'ar';
+    }
+    if (item.tag === 'en' || item.tag.startsWith('en-')) {
+      return 'en';
+    }
+  }
+
+  return null;
+}
+
+function shouldAutoRedirectToArabic(req: Request): boolean {
+  if (req.method !== 'GET') {
+    return false;
+  }
+  if (req.path === '/ar' || req.path.startsWith('/ar/')) {
+    return false;
+  }
+  if (
+    req.path.startsWith('/api/') ||
+    req.path.startsWith('/admin') ||
+    req.path.startsWith('/lang/') ||
+    req.path.startsWith('/uploads/') ||
+    req.path === '/health' ||
+    req.path === '/sitemap.xml' ||
+    req.path === '/robots.txt' ||
+    req.path.endsWith('/opengraph-image') ||
+    req.path.endsWith('/twitter-image') ||
+    STATIC_EXT_RE.test(req.path)
+  ) {
+    return false;
+  }
+
+  const savedLang = req.cookies?.insource_lang;
+  if (savedLang === 'en' || savedLang === 'ar') {
+    return false;
+  }
+
+  const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+  if (ua && CRAWLER_UA_RE.test(ua)) {
+    return false;
+  }
+
+  return detectPreferredLocaleFromHeader(req.headers['accept-language']) === 'ar';
+}
+
 export function localeAndLocalsMiddleware(
   req: Request,
   res: Response,
@@ -60,6 +140,15 @@ export function localeAndLocalsMiddleware(
 ): void {
   if (req.path.startsWith('/api/')) {
     next();
+    return;
+  }
+
+  if (shouldAutoRedirectToArabic(req)) {
+    const queryIdx = req.originalUrl.indexOf('?');
+    const querySuffix = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : '';
+    const target = `${buildLocalizedPath(req.path, 'ar')}${querySuffix}`;
+    res.setHeader('Vary', 'Accept-Language, Cookie');
+    res.redirect(302, target);
     return;
   }
 
@@ -99,6 +188,7 @@ export function localeAndLocalsMiddleware(
   res.locals.safeJson = safeJsonForHtmlScript;
   res.locals.trackPageview = false;
 
+  res.setHeader('Vary', 'Accept-Language, Cookie');
   res.setHeader('Link', `<${seo.canonical}>; rel="canonical"`);
   next();
 }

@@ -33,8 +33,6 @@ const BRAND_AND_SEO_ASSETS = [
   '/twitter-image',
   '/services/digital-cx/opengraph-image',
   '/services/digital-cx/twitter-image',
-  '/industries/saas/opengraph-image',
-  '/industries/saas/twitter-image',
 ];
 
 const FONTS = [
@@ -89,8 +87,10 @@ export async function runTier1Tests(baseUrl: string): Promise<TierResult> {
     });
   }
 
-  // 2. All 28 Routes HTTP 200 and SEO/Metadata Validation
-  const routes = Object.keys(extractedPages);
+  // 2. Active Routes HTTP 200 and SEO/Metadata Validation (excluding removed /industries* pages)
+  const routes = Object.keys(extractedPages).filter(
+    (route) => route !== '/industries' && !route.startsWith('/industries/')
+  );
   for (const route of routes) {
     const tRouteStart = Date.now();
     try {

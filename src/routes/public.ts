@@ -18,7 +18,6 @@ import {
   getContactPageData,
   getDetailPageData,
   getHomePageData,
-  getIndustriesHubData,
   getPricingData,
   getServicesHubData,
   getUiDictionary,
@@ -42,7 +41,13 @@ function escapeXml(str: string): string {
 
 export function sitemapHandler(_req: Request, res: Response): void {
   const baseUrl = 'https://insource-eg.com';
-  const staticPaths = [...Object.keys(extractedPages), '/blog'];
+  const staticPaths = [
+    ...Object.keys(extractedPages).filter(
+      (routePath) => routePath !== '/industries' && !routePath.startsWith('/industries/')
+    ),
+    '/about',
+    '/blog',
+  ];
   const publishedPosts = listPublishedPosts();
 
   const urls: Array<{ enPath: string; arPath: string; lastmod?: string | undefined }> = [];
@@ -167,16 +172,6 @@ export function registerOgBannerRoutes(app: Express, ogDir: string): void {
     const slug = extractSingleParam(req.params.slug);
     serveOgBanner(res, `services-${slug || 'digital-cx'}-twitter.png`);
   });
-
-  app.get('/industries/:slug/opengraph-image', (req: Request, res: Response): void => {
-    const slug = extractSingleParam(req.params.slug);
-    serveOgBanner(res, `industries-${slug || 'saas'}-og.png`);
-  });
-
-  app.get('/industries/:slug/twitter-image', (req: Request, res: Response): void => {
-    const slug = extractSingleParam(req.params.slug);
-    serveOgBanner(res, `industries-${slug || 'saas'}-twitter.png`);
-  });
 }
 
 export function createPublicRouter(locale: Locale): Router {
@@ -228,35 +223,14 @@ export function createPublicRouter(locale: Locale): Router {
     });
   });
 
-  router.get('/industries', (req: Request, res: Response): void => {
-    const data = getIndustriesHubData(locale);
-    trackPublicPageview(req, locale, buildLocalizedPath('/industries', locale));
-    res.render('pages/industries-hub', {
-      title: data.title,
-      currentPath: '/industries',
-      data,
-    });
-  });
-
-  router.get('/industries/:slug', (req: Request, res: Response): void => {
-    const slug = extractSingleParam(req.params.slug);
-    const routeKey = `/industries/${slug}`;
-    const data = getDetailPageData(routeKey, locale);
-    const ui = getUiDictionary(locale);
-
-    if (!data) {
-      res.status(404).render('pages/404', {
-        title: ui.detail.notFoundIndustryTitle,
-        currentPath: routeKey,
-      });
-      return;
-    }
-
-    trackPublicPageview(req, locale, buildLocalizedPath(routeKey, locale));
-    res.render('pages/detail', {
-      title: data.title,
-      currentPath: routeKey,
-      data,
+  router.get('/about', (req: Request, res: Response): void => {
+    trackPublicPageview(req, locale, buildLocalizedPath('/about', locale));
+    res.render('pages/about', {
+      title:
+        locale === 'ar'
+          ? 'من نحن وشركاء النجاح | إنسورس'
+          : 'About Us & Success Partners | Insource',
+      currentPath: '/about',
     });
   });
 

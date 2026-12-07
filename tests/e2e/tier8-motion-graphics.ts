@@ -200,29 +200,39 @@ export async function runTier8Tests(page: CDPPage, ctx: SuiteContext): Promise<T
         throw new Error(`Expected LTR .roadmap-progress-line origin="left center" & willChange="transform", got ${JSON.stringify(roadmapLtr)}`);
       }
 
-      // 6) Company Cards (#company-cards-stack) scroll-stacking depth transform
-      await page.evaluate(`
-        (() => {
-          const card2 = document.getElementById('stack-card-2');
-          if (card2) {
-            const targetY = card2.getBoundingClientRect().top + window.scrollY - 120;
-            window.scrollTo({ top: targetY, behavior: 'instant' });
+      // 6) Stacking Cards (#company-cards-stack if active, else #leadgen-cards-stack) depth transform
+      const stackCheck = await page.evaluate<{ deck: string; cardCount: number; firstTransform: string }>(`
+        (async () => {
+          const companyCards = document.querySelectorAll('#company-cards-stack .stack-card');
+          if (companyCards.length >= 3) {
+            const card2 = document.getElementById('stack-card-2');
+            if (card2) {
+              const targetY = card2.getBoundingClientRect().top + window.scrollY - 120;
+              window.scrollTo({ top: targetY, behavior: 'instant' });
+              await new Promise((r) => setTimeout(r, 250));
+            }
+            return {
+              deck: 'company',
+              cardCount: companyCards.length,
+              firstTransform: window.getComputedStyle(companyCards[0]).transform,
+            };
           }
+          const lgCards = document.querySelectorAll('#leadgen-cards-stack .leadgen-stage-card');
+          if (lgCards.length >= 2) {
+            const targetY = lgCards[1].getBoundingClientRect().top + window.scrollY - 120;
+            window.scrollTo({ top: targetY, behavior: 'instant' });
+            await new Promise((r) => setTimeout(r, 250));
+            return {
+              deck: 'leadgen',
+              cardCount: lgCards.length,
+              firstTransform: window.getComputedStyle(lgCards[0]).transform,
+            };
+          }
+          return { deck: 'none', cardCount: 0, firstTransform: 'none' };
         })()
       `);
-      await page.sleep(250);
-      const companyStack = await page.evaluate<{ cardCount: number; firstTransform: string }>(`
-        (() => {
-          const cards = document.querySelectorAll('#company-cards-stack .stack-card');
-          const first = cards[0];
-          return {
-            cardCount: cards.length,
-            firstTransform: first ? window.getComputedStyle(first).transform : 'none',
-          };
-        })()
-      `);
-      if (companyStack.cardCount < 3 || companyStack.firstTransform === 'none') {
-        throw new Error(`Company cards stack did not apply GPU depth transform: ${JSON.stringify(companyStack)}`);
+      if (stackCheck.cardCount < 2 || stackCheck.firstTransform === 'none') {
+        throw new Error(`Stacking cards deck did not apply GPU depth transform: ${JSON.stringify(stackCheck)}`);
       }
 
       if (page.getErrors().length > 0) {
