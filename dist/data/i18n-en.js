@@ -29,6 +29,7 @@ exports.EN_UI = {
     blog: blog_1.BLOG_UI.en,
     detail: site_1.SITE_DETAIL_UI.en,
     error404: site_1.SITE_ERROR_404.en,
+    error503: site_1.SITE_ERROR_503.en,
     footer: site_1.SITE_FOOTER.en,
 };
 //# sourceMappingURL=i18n-en.js.map

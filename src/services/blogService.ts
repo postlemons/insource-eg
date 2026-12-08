@@ -1,22 +1,22 @@
 import crypto from 'node:crypto';
-import {
-  getDb,
-  readEnum,
-  readNullableString,
-  readNumber,
-  readString,
-} from '../db/database';
+import type { Filter } from 'mongodb';
+import { getCollections } from '../db/database';
+import type { BlogPostDoc } from '../db/database';
 import { AppError, BLOG_POST_STATUSES } from '../types/cms';
 import type {
   BlogPost,
   BlogPostInput,
-  DatabaseRow,
   Locale,
   LocalizedBlogPostView,
   TextDir,
 } from '../types/cms';
+import { validateStaticOrExternalImageUrl } from '../utils/builtinImages';
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function escapeRegex(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 export function escapeHtml(raw: string): string {
   return raw
@@ -28,8 +28,7 @@ export function escapeHtml(raw: string): string {
 }
 
 export function safeJsonForHtmlScript(value: unknown): string {
-  const serialized = JSON.stringify(value) ?? 'null';
-  return serialized
+  return (JSON.stringify(value) ?? 'null')
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
@@ -37,62 +36,52 @@ export function safeJsonForHtmlScript(value: unknown): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
-function isSafeMarkdownHref(href: string): boolean {
-  const trimmed = href.trim();
-  if (trimmed.startsWith('https://')) {
-    return true;
+function sanitizeLinkHref(rawHref: string): string | null {
+  const decoded = rawHref.replace(/&amp;/g, '&').trim();
+  if (!decoded) {
+    return null;
   }
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
-    return true;
+  if (decoded.startsWith('/') && !decoded.startsWith('//')) {
+    return decoded;
   }
-  return false;
-}
-
-function applyInlineEmphasis(escaped: string): string {
-  return escaped
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  try {
+    const parsed = new URL(decoded);
+    if (
+      parsed.protocol === 'https:' ||
+      parsed.protocol === 'http:' ||
+      parsed.protocol === 'mailto:'
+    ) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function formatInlineMarkdown(escapedLine: string): string {
-  // 1. Protect inline code spans first
   const codeTokens: string[] = [];
-  let text = escapedLine.replace(/`([^`]+)`/g, (_match, code: string) => {
+  let text = escapedLine.replace(/`([^`]+)`/g, (_m, code: string) => {
     const idx = codeTokens.length;
     codeTokens.push(
-      `<code class="px-1.5 py-0.5 rounded bg-base-200 font-mono text-[0.9em]">${code}</code>`
+      `<code class="px-1.5 py-0.5 rounded bg-base-300/70 font-mono text-[0.9em]">${code}</code>`
     );
     return `\u0000CODE${idx}\u0000`;
   });
 
-  // 2. Markdown links [label](url) — format label emphasis, then tokenize <a> so href is never touched by */**
-  const linkTokens: string[] = [];
-  text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, rawUrl: string) => {
-    const unescapedUrl = rawUrl.replace(/&amp;/g, '&');
-    if (!isSafeMarkdownHref(unescapedUrl)) {
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, rawHref: string) => {
+    const safeHref = sanitizeLinkHref(rawHref);
+    if (!safeHref) {
       return label;
     }
-    const safeHref = escapeHtml(unescapedUrl);
-    const isExternal = unescapedUrl.startsWith('https://');
-    const relAttrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-    const formattedLabel = applyInlineEmphasis(label);
-    const idx = linkTokens.length;
-    linkTokens.push(
-      `<a href="${safeHref}" class="text-secondary underline decoration-[#95eb4b]/70 underline-offset-4 hover:opacity-80 font-semibold"${relAttrs}>${formattedLabel}</a>`
-    );
-    return `\u0000LINK${idx}\u0000`;
+    const isExternal = safeHref.startsWith('http://') || safeHref.startsWith('https://');
+    const relAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a href="${escapeHtml(safeHref)}" class="text-[#233927] dark:text-[#95eb4b] underline underline-offset-4 hover:opacity-80"${relAttr}>${label}</a>`;
   });
 
-  // 3. Strong & emphasis on remaining text (safe from <a> attributes and <code>)
-  text = applyInlineEmphasis(text);
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-base-content">$1</strong>');
+  text = text.replace(/(^|[\s(>])\*([^*\s][^*]*?)\*(?=[\s).,!?:;<]|$)/g, '$1<em>$2</em>');
 
-  // 4. Restore link tokens BEFORE code tokens (link labels may contain CODE tokens)
-  text = text.replace(/\u0000LINK(\d+)\u0000/g, (_m, idxStr: string) => {
-    const idx = Number(idxStr);
-    return linkTokens[idx] ?? '';
-  });
-
-  // 5. Restore code tokens
   text = text.replace(/\u0000CODE(\d+)\u0000/g, (_m, idxStr: string) => {
     const idx = Number(idxStr);
     return codeTokens[idx] ?? '';
@@ -101,12 +90,12 @@ function formatInlineMarkdown(escapedLine: string): string {
   return text;
 }
 
-export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
-  const normalized = (md || '').replace(/\0/g, '').replace(/\r\n?/g, '\n');
+export function renderSafeMarkdown(markdown: string, dir: TextDir = 'ltr'): string {
+  const normalized = markdown.replace(/\r\n?/g, '\n');
   const escaped = escapeHtml(normalized);
   const lines = escaped.split('\n');
-  const blocks: string[] = [];
 
+  const blocks: string[] = [];
   let paragraphLines: string[] = [];
   let listItems: string[] = [];
   let quoteLines: string[] = [];
@@ -114,8 +103,10 @@ export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
 
   const flushParagraph = (): void => {
     if (paragraphLines.length > 0) {
-      const joined = paragraphLines.map((l) => formatInlineMarkdown(l)).join(' ');
-      blocks.push(`<p class="leading-relaxed my-4 text-base-content/85">${joined}</p>`);
+      const joined = formatInlineMarkdown(paragraphLines.join(' ').trim());
+      if (joined) {
+        blocks.push(`<p class="text-[16px] sm:text-[17.5px] leading-[1.82] text-base-content/85 my-5">${joined}</p>`);
+      }
       paragraphLines = [];
     }
   };
@@ -123,20 +114,18 @@ export function renderSafeMarkdown(md: string, dir: TextDir = 'ltr'): string {
   const flushList = (): void => {
     if (listItems.length > 0) {
       const itemsHtml = listItems
-        .map((item) => `<li class="leading-relaxed">${formatInlineMarkdown(item)}</li>`)
+        .map((item) => `<li class="leading-[1.78] text-[16px] sm:text-[17px] text-base-content/85">${formatInlineMarkdown(item)}</li>`)
         .join('');
-      blocks.push(
-        `<ul class="list-disc ps-6 space-y-2 my-5 text-base-content/85">${itemsHtml}</ul>`
-      );
+      blocks.push(`<ul class="list-disc ps-6 my-6 space-y-2.5 marker:text-[#95eb4b]">${itemsHtml}</ul>`);
       listItems = [];
     }
   };
 
   const flushQuote = (): void => {
     if (quoteLines.length > 0) {
-      const joined = quoteLines.map((l) => formatInlineMarkdown(l)).join('<br>');
+      const joined = formatInlineMarkdown(quoteLines.join(' ').trim());
       blocks.push(
-        `<blockquote>${joined}</blockquote>`
+        `<blockquote class="border-s-2 border-[#233927] dark:border-[#95eb4b] ps-6 py-2 my-8 font-serif italic text-xl sm:text-[1.4rem] leading-[1.55] text-base-content/90">${joined}</blockquote>`
       );
       quoteLines = [];
     }
@@ -231,31 +220,34 @@ export function calculateReadingTime(bodyEn: string, bodyAr: string): number {
   return Math.max(1, Math.ceil(Math.max(enWords, arWords) / 200));
 }
 
-function mapBlogRow(row: DatabaseRow): BlogPost {
+function mapBlogDoc(doc: BlogPostDoc): BlogPost {
+  const status = (BLOG_POST_STATUSES as readonly string[]).includes(doc.status)
+    ? doc.status
+    : 'draft';
   return {
-    id: readString(row, 'id'),
-    slug: readString(row, 'slug'),
-    status: readEnum(row, 'status', BLOG_POST_STATUSES, 'draft'),
-    categoryEn: readString(row, 'category_en'),
-    categoryAr: readString(row, 'category_ar'),
-    titleEn: readString(row, 'title_en'),
-    titleAr: readString(row, 'title_ar'),
-    excerptEn: readString(row, 'excerpt_en'),
-    excerptAr: readString(row, 'excerpt_ar'),
-    bodyEn: readString(row, 'body_en'),
-    bodyAr: readString(row, 'body_ar'),
-    featuredImage: readString(row, 'featured_image'),
-    featuredImageAltEn: readString(row, 'featured_image_alt_en'),
-    featuredImageAltAr: readString(row, 'featured_image_alt_ar'),
-    authorName: readString(row, 'author_name', 'Insource Editorial'),
-    readingTimeMin: readNumber(row, 'reading_time_min', 4),
-    seoTitleEn: readString(row, 'seo_title_en'),
-    seoTitleAr: readString(row, 'seo_title_ar'),
-    seoDescEn: readString(row, 'seo_desc_en'),
-    seoDescAr: readString(row, 'seo_desc_ar'),
-    publishedAt: readNullableString(row, 'published_at'),
-    createdAt: readString(row, 'created_at'),
-    updatedAt: readString(row, 'updated_at'),
+    id: doc.id,
+    slug: doc.slug,
+    status,
+    categoryEn: doc.categoryEn ?? '',
+    categoryAr: doc.categoryAr ?? '',
+    titleEn: doc.titleEn ?? '',
+    titleAr: doc.titleAr ?? '',
+    excerptEn: doc.excerptEn ?? '',
+    excerptAr: doc.excerptAr ?? '',
+    bodyEn: doc.bodyEn ?? '',
+    bodyAr: doc.bodyAr ?? '',
+    featuredImage: doc.featuredImage ?? '',
+    featuredImageAltEn: doc.featuredImageAltEn ?? '',
+    featuredImageAltAr: doc.featuredImageAltAr ?? '',
+    authorName: doc.authorName || 'Insource Editorial',
+    readingTimeMin: Number.isFinite(doc.readingTimeMin) ? doc.readingTimeMin : 4,
+    seoTitleEn: doc.seoTitleEn ?? '',
+    seoTitleAr: doc.seoTitleAr ?? '',
+    seoDescEn: doc.seoDescEn ?? '',
+    seoDescAr: doc.seoDescAr ?? '',
+    publishedAt: doc.publishedAt ?? null,
+    createdAt: doc.createdAt ?? '',
+    updatedAt: doc.updatedAt ?? '',
   };
 }
 
@@ -302,100 +294,106 @@ export function localizeBlogPost(post: BlogPost, locale: Locale): LocalizedBlogP
   };
 }
 
-export function listPublishedPosts(options?: {
+export async function listPublishedPosts(options?: {
   locale?: Locale | undefined;
   category?: string | undefined;
   q?: string | undefined;
   limit?: number | undefined;
-}): BlogPost[] {
-  const db = getDb();
-  const conditions: string[] = ["status = 'published'"];
-  const params: Array<string | number> = [];
+}): Promise<BlogPost[]> {
+  const { blogPosts } = getCollections();
+  const andFilters: Filter<BlogPostDoc>[] = [{ status: 'published' }];
 
   if (options?.category && options.category.trim().length > 0) {
     const cat = options.category.trim();
-    conditions.push('(category_en = ? OR category_ar = ?)');
-    params.push(cat, cat);
+    andFilters.push({ $or: [{ categoryEn: cat }, { categoryAr: cat }] });
   }
 
   if (options?.q && options.q.trim().length > 0) {
-    const escaped = options.q.trim().replace(/[\\%_]/g, (ch) => `\\${ch}`);
-    const pattern = `%${escaped}%`;
-    conditions.push(
-      `(title_en LIKE ? ESCAPE '\\' OR title_ar LIKE ? ESCAPE '\\' OR excerpt_en LIKE ? ESCAPE '\\' OR excerpt_ar LIKE ? ESCAPE '\\' OR category_en LIKE ? ESCAPE '\\' OR category_ar LIKE ? ESCAPE '\\')`
-    );
-    params.push(pattern, pattern, pattern, pattern, pattern, pattern);
+    const regex = new RegExp(escapeRegex(options.q.trim()), 'i');
+    andFilters.push({
+      $or: [
+        { titleEn: regex },
+        { titleAr: regex },
+        { excerptEn: regex },
+        { excerptAr: regex },
+        { categoryEn: regex },
+        { categoryAr: regex },
+      ],
+    });
   }
 
-  let limitClause = '';
+  const filter: Filter<BlogPostDoc> = andFilters.length === 1 ? andFilters[0]! : { $and: andFilters };
+  let cursor = blogPosts
+    .find(filter, { projection: { _id: 0 } })
+    .sort({ publishedAt: -1, createdAt: -1 });
+
   if (options?.limit !== undefined && options.limit > 0) {
-    limitClause = ' LIMIT ?';
-    params.push(Math.floor(options.limit));
+    cursor = cursor.limit(Math.floor(options.limit));
   }
 
-  const rows = db
-    .prepare(
-      `SELECT * FROM blog_posts
-       WHERE ${conditions.join(' AND ')}
-       ORDER BY COALESCE(published_at, created_at) DESC${limitClause}`
-    )
-    .all(...params) as DatabaseRow[];
-
-  return rows.map(mapBlogRow);
+  const docs = await cursor.toArray();
+  return docs.map(mapBlogDoc);
 }
 
-export function listCategories(locale: Locale): string[] {
-  const db = getDb();
-  const col = locale === 'ar' ? 'category_ar' : 'category_en';
-  const rows = db
-    .prepare(
-      `SELECT DISTINCT ${col} AS cat
-       FROM blog_posts
-       WHERE status = 'published' AND ${col} != ''
-       ORDER BY cat ASC`
-    )
-    .all() as DatabaseRow[];
-
-  return rows.map((r) => readString(r, 'cat')).filter(Boolean);
+export async function listCategories(locale: Locale): Promise<string[]> {
+  const { blogPosts } = getCollections();
+  const field = locale === 'ar' ? 'categoryAr' : 'categoryEn';
+  const raw = await blogPosts.distinct(field, { status: 'published', [field]: { $ne: '' } });
+  return raw
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .sort((a, b) => a.localeCompare(b));
 }
 
-export function getPublishedPostBySlug(slug: string): BlogPost | null {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM blog_posts WHERE slug = ? AND status = 'published'")
-    .get(slug.trim()) as DatabaseRow | undefined;
-  return row ? mapBlogRow(row) : null;
+export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | null> {
+  const cleanSlug = slug.trim();
+  if (!cleanSlug) return null;
+  const { blogPosts } = getCollections();
+  const doc = await blogPosts.findOne(
+    { slug: cleanSlug, status: 'published' },
+    { projection: { _id: 0 } }
+  );
+  return doc ? mapBlogDoc(doc) : null;
 }
 
-export function listRelatedPosts(slug: string, categoryEn: string, limit = 3): BlogPost[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT * FROM blog_posts
-       WHERE status = 'published' AND slug != ?
-       ORDER BY CASE WHEN category_en = ? THEN 0 ELSE 1 END, COALESCE(published_at, created_at) DESC
-       LIMIT ?`
-    )
-    .all(slug, categoryEn, Math.max(1, Math.floor(limit))) as DatabaseRow[];
+export async function listRelatedPosts(
+  slug: string,
+  categoryEn: string,
+  limit = 3
+): Promise<BlogPost[]> {
+  const { blogPosts } = getCollections();
+  const safeLimit = Math.max(1, Math.floor(limit));
+  const docs = await blogPosts
+    .find({ status: 'published', slug: { $ne: slug } }, { projection: { _id: 0 } })
+    .sort({ publishedAt: -1, createdAt: -1 })
+    .limit(safeLimit + 8)
+    .toArray();
 
-  return rows.map(mapBlogRow);
+  const sorted = docs.sort((a, b) => {
+    const aMatch = a.categoryEn === categoryEn ? 0 : 1;
+    const bMatch = b.categoryEn === categoryEn ? 0 : 1;
+    if (aMatch !== bMatch) return aMatch - bMatch;
+    const aDate = a.publishedAt ?? a.createdAt;
+    const bDate = b.publishedAt ?? b.createdAt;
+    return bDate.localeCompare(aDate);
+  });
+
+  return sorted.slice(0, safeLimit).map(mapBlogDoc);
 }
 
-export function listAllPosts(): BlogPost[] {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT * FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC, updated_at DESC')
-    .all() as DatabaseRow[];
-
-  return rows.map(mapBlogRow);
+export async function listAllPosts(): Promise<BlogPost[]> {
+  const { blogPosts } = getCollections();
+  const docs = await blogPosts
+    .find({}, { projection: { _id: 0 } })
+    .sort({ publishedAt: -1, createdAt: -1, updatedAt: -1 })
+    .toArray();
+  return docs.map(mapBlogDoc);
 }
 
-export function getPostById(id: string): BlogPost | null {
-  const db = getDb();
-  const row = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(id) as
-    | DatabaseRow
-    | undefined;
-  return row ? mapBlogRow(row) : null;
+export async function getPostById(id: string): Promise<BlogPost | null> {
+  if (typeof id !== 'string' || !id.trim()) return null;
+  const { blogPosts } = getCollections();
+  const doc = await blogPosts.findOne({ id: id.trim() }, { projection: { _id: 0 } });
+  return doc ? mapBlogDoc(doc) : null;
 }
 
 function validateImagePath(raw: string | undefined): string {
@@ -403,26 +401,17 @@ function validateImagePath(raw: string | undefined): string {
   if (!trimmed) {
     return '/images/editorial/blog-pod-launch.webp';
   }
-  if (trimmed.startsWith('/images/') || trimmed.startsWith('/uploads/')) {
-    if (
-      trimmed.includes('..') ||
-      trimmed.includes('//') ||
-      trimmed.includes('\\') ||
-      /[\r\n\0]/.test(trimmed)
-    ) {
-      throw new AppError(
-        400,
-        'Featured image path contains forbidden traversal or control characters.',
-        'INVALID_IMAGE_PATH'
-      );
-    }
-    return trimmed;
+  try {
+    return validateStaticOrExternalImageUrl(trimmed, 'featuredImage');
+  } catch (err) {
+    throw new AppError(
+      400,
+      err instanceof Error
+        ? err.message
+        : 'Featured image must be a static /images/... path or a valid https:// URL.',
+      'INVALID_IMAGE_PATH'
+    );
   }
-  throw new AppError(
-    400,
-    'Featured image must be a local /images/ or /uploads/ path.',
-    'INVALID_IMAGE_PATH'
-  );
 }
 
 function validateBlogInput(input: BlogPostInput): {
@@ -506,13 +495,11 @@ function validateBlogInput(input: BlogPostInput): {
   };
 }
 
-export function createPost(input: BlogPostInput): BlogPost {
+export async function createPost(input: BlogPostInput): Promise<BlogPost> {
   const clean = validateBlogInput(input);
-  const db = getDb();
+  const { blogPosts } = getCollections();
 
-  const existing = db.prepare('SELECT id FROM blog_posts WHERE slug = ?').get(clean.slug) as
-    | DatabaseRow
-    | undefined;
+  const existing = await blogPosts.findOne({ slug: clean.slug }, { projection: { _id: 0, id: 1 } });
   if (existing) {
     throw new AppError(409, `A blog post with slug "${clean.slug}" already exists.`, 'DUPLICATE_SLUG');
   }
@@ -521,60 +508,49 @@ export function createPost(input: BlogPostInput): BlogPost {
   const nowIso = new Date().toISOString();
   const publishedAt = clean.status === 'published' ? nowIso : null;
 
-  db.prepare(
-    `INSERT INTO blog_posts (
-       id, slug, status, category_en, category_ar, title_en, title_ar,
-       excerpt_en, excerpt_ar, body_en, body_ar,
-       featured_image, featured_image_alt_en, featured_image_alt_ar,
-       author_name, reading_time_min,
-       seo_title_en, seo_title_ar, seo_desc_en, seo_desc_ar,
-       published_at, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
+  const doc: BlogPostDoc = {
     id,
-    clean.slug,
-    clean.status,
-    clean.categoryEn,
-    clean.categoryAr,
-    clean.titleEn,
-    clean.titleAr,
-    clean.excerptEn,
-    clean.excerptAr,
-    clean.bodyEn,
-    clean.bodyAr,
-    clean.featuredImage,
-    clean.featuredImageAltEn,
-    clean.featuredImageAltAr,
-    clean.authorName,
-    clean.readingTimeMin,
-    clean.seoTitleEn,
-    clean.seoTitleAr,
-    clean.seoDescEn,
-    clean.seoDescAr,
+    slug: clean.slug,
+    status: clean.status,
+    categoryEn: clean.categoryEn,
+    categoryAr: clean.categoryAr,
+    titleEn: clean.titleEn,
+    titleAr: clean.titleAr,
+    excerptEn: clean.excerptEn,
+    excerptAr: clean.excerptAr,
+    bodyEn: clean.bodyEn,
+    bodyAr: clean.bodyAr,
+    featuredImage: clean.featuredImage,
+    featuredImageAltEn: clean.featuredImageAltEn,
+    featuredImageAltAr: clean.featuredImageAltAr,
+    authorName: clean.authorName,
+    readingTimeMin: clean.readingTimeMin,
+    seoTitleEn: clean.seoTitleEn,
+    seoTitleAr: clean.seoTitleAr,
+    seoDescEn: clean.seoDescEn,
+    seoDescAr: clean.seoDescAr,
     publishedAt,
-    nowIso,
-    nowIso
-  );
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
 
-  const created = getPostById(id);
-  if (!created) {
-    throw new AppError(500, 'Failed to create blog post.', 'DB_ERROR');
-  }
-  return created;
+  await blogPosts.insertOne(doc);
+  return mapBlogDoc(doc);
 }
 
-export function updatePost(id: string, input: BlogPostInput): BlogPost | null {
-  const existing = getPostById(id);
+export async function updatePost(id: string, input: BlogPostInput): Promise<BlogPost | null> {
+  const existing = await getPostById(id);
   if (!existing) {
     return null;
   }
 
   const clean = validateBlogInput(input);
-  const db = getDb();
+  const { blogPosts } = getCollections();
 
-  const conflict = db
-    .prepare('SELECT id FROM blog_posts WHERE slug = ? AND id != ?')
-    .get(clean.slug, id) as DatabaseRow | undefined;
+  const conflict = await blogPosts.findOne(
+    { slug: clean.slug, id: { $ne: existing.id } },
+    { projection: { _id: 0, id: 1 } }
+  );
   if (conflict) {
     throw new AppError(409, `Another blog post already uses slug "${clean.slug}".`, 'DUPLICATE_SLUG');
   }
@@ -583,48 +559,43 @@ export function updatePost(id: string, input: BlogPostInput): BlogPost | null {
   const publishedAt =
     clean.status === 'published' ? existing.publishedAt ?? nowIso : existing.publishedAt;
 
-  db.prepare(
-    `UPDATE blog_posts
-     SET slug = ?, status = ?, category_en = ?, category_ar = ?,
-         title_en = ?, title_ar = ?, excerpt_en = ?, excerpt_ar = ?,
-         body_en = ?, body_ar = ?, featured_image = ?,
-         featured_image_alt_en = ?, featured_image_alt_ar = ?,
-         author_name = ?, reading_time_min = ?,
-         seo_title_en = ?, seo_title_ar = ?, seo_desc_en = ?, seo_desc_ar = ?,
-         published_at = ?, updated_at = ?
-     WHERE id = ?`
-  ).run(
-    clean.slug,
-    clean.status,
-    clean.categoryEn,
-    clean.categoryAr,
-    clean.titleEn,
-    clean.titleAr,
-    clean.excerptEn,
-    clean.excerptAr,
-    clean.bodyEn,
-    clean.bodyAr,
-    clean.featuredImage,
-    clean.featuredImageAltEn,
-    clean.featuredImageAltAr,
-    clean.authorName,
-    clean.readingTimeMin,
-    clean.seoTitleEn,
-    clean.seoTitleAr,
-    clean.seoDescEn,
-    clean.seoDescAr,
-    publishedAt,
-    nowIso,
-    id
+  await blogPosts.updateOne(
+    { id: existing.id },
+    {
+      $set: {
+        slug: clean.slug,
+        status: clean.status,
+        categoryEn: clean.categoryEn,
+        categoryAr: clean.categoryAr,
+        titleEn: clean.titleEn,
+        titleAr: clean.titleAr,
+        excerptEn: clean.excerptEn,
+        excerptAr: clean.excerptAr,
+        bodyEn: clean.bodyEn,
+        bodyAr: clean.bodyAr,
+        featuredImage: clean.featuredImage,
+        featuredImageAltEn: clean.featuredImageAltEn,
+        featuredImageAltAr: clean.featuredImageAltAr,
+        authorName: clean.authorName,
+        readingTimeMin: clean.readingTimeMin,
+        seoTitleEn: clean.seoTitleEn,
+        seoTitleAr: clean.seoTitleAr,
+        seoDescEn: clean.seoDescEn,
+        seoDescAr: clean.seoDescAr,
+        publishedAt,
+        updatedAt: nowIso,
+      },
+    }
   );
 
-  return getPostById(id);
+  return getPostById(existing.id);
 }
 
-export function deletePost(id: string): boolean {
-  const db = getDb();
-  const result = db.prepare('DELETE FROM blog_posts WHERE id = ?').run(id);
-  return Number(result.changes) > 0;
+export async function deletePost(id: string): Promise<boolean> {
+  if (typeof id !== 'string' || !id.trim()) return false;
+  const { blogPosts } = getCollections();
+  const result = await blogPosts.deleteOne({ id: id.trim() });
+  return result.deletedCount > 0;
 }
 
 export function buildBlogPostingJsonLd(
@@ -633,12 +604,17 @@ export function buildBlogPostingJsonLd(
   canonicalUrl: string
 ): Record<string, unknown> {
   const localized = localizeBlogPost(post, locale);
+  const imageUrl =
+    localized.featuredImage.startsWith('http://') || localized.featuredImage.startsWith('https://')
+      ? localized.featuredImage
+      : `https://insource-eg.com${localized.featuredImage}`;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: localized.title,
     description: localized.excerpt,
-    image: `https://insource-eg.com${localized.featuredImage}`,
+    image: imageUrl,
     inLanguage: locale,
     datePublished: post.publishedAt ?? post.createdAt,
     dateModified: post.updatedAt,

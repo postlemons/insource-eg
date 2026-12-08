@@ -377,8 +377,8 @@ export const SITE_FOOTER: Record<Locale, UiDictionary['footer']> = {
     emailLabel: 'Corporate Email',
     phoneLabel: 'Direct Contact',
     address: '4 Emad El Din Kamel, Awel Abbas, Nasr City, Cairo, Egypt',
-    email: 'Bassant.Mohamed@insource-eg.com',
-    phone: '+20 1029644933',
+    email: 'Info@insource-eg.com',
+    phone: '+201033577311',
     copyright: '© 2026 INSOURCE. ALL RIGHTS RESERVED.',
     tagline:
       'TRANSFORMING OPERATIONS INTO HIGH-MARGIN GROWTH ENGINES ACROSS THE GCC AND EGYPT.',
@@ -403,8 +403,8 @@ export const SITE_FOOTER: Record<Locale, UiDictionary['footer']> = {
     emailLabel: 'البريد المؤسسي',
     phoneLabel: 'الهاتف المباشر',
     address: '4 عماد الدين كامل، أول عباس، مدينة نصر، القاهرة، مصر',
-    email: 'Bassant.Mohamed@insource-eg.com',
-    phone: '+20 1029644933',
+    email: 'Info@insource-eg.com',
+    phone: '+201033577311',
     copyright: '© 2026 إنسورس. جميع الحقوق محفوظة.',
     tagline:
       'نحوّل العمليات التشغيلية إلى محركات نمو عالية العائد في مصر ودول الخليج.',
@@ -488,20 +488,123 @@ export const SITE_DETAIL_UI: Record<Locale, UiDictionary['detail']> = {
 
 export const SITE_ERROR_404: Record<Locale, UiDictionary['error404']> = {
   en: {
-    pageTitle: 'Page Not Found | Insource',
-    codeBadge: 'ERROR // 404',
-    headline: 'OPERATIONAL NODE NOT FOUND',
-    description: 'The route or protocol you requested does not exist or has been relocated.',
-    homeCta: 'RETURN TO HUB ↗',
-    servicesCta: 'EXPLORE SERVICES',
+    pageTitle: 'Page Not Found (404) | Insource',
+    codeBadge: 'Error 404',
+    headline: 'We outsourced this page a little too far.',
+    description:
+      'This link wandered off somewhere. Don’t worry — the rest of the site is right where it should be.',
+    requestedPathLabel: 'Missing link',
+    homeCta: 'Take me home',
+    servicesCta: 'Browse services',
+    quickLinksHeading: 'Try one of these instead',
+    ticketLabel: 'Ticket #404',
+    holdTimerLabel: 'Waiting',
+    userLabel: 'You',
+    agentLabel: 'Desk',
+    userPromptPrefix: 'Looking for',
+    userPromptFallback: 'a missing page?',
+    agentReply1: 'Checked everywhere — even behind the sofa cushions. Definitely not here.',
+    agentReply2: 'Want another excuse, or just chill with some lo-fi while you decide?',
+    escalateCta: 'Try another excuse',
+    resetCta: 'Start over',
+    holdMusicPlay: 'Play lo-fi',
+    holdMusicStop: 'Pause lo-fi',
+    holdMusicPlayingNote: 'Lo-fi radio',
+    nextTrackLabel: 'Next track',
+    escalations: [
+      {
+        prompt: 'Seriously? Can you check again?',
+        sender: 'The Intern',
+        text: 'Not saying I deleted it… but I did press a very shiny red button earlier.',
+      },
+      {
+        prompt: 'Maybe check Lost & Found?',
+        sender: 'Lost & Found',
+        text: 'We found three mystery socks and a 2019 favicon, still no sign of this page.',
+      },
+      {
+        prompt: 'Anyone else I can ask?',
+        sender: 'Coffee Machine',
+        text: 'No page here either. Honestly, I’m just running on espresso and hope.',
+      },
+      {
+        prompt: 'Alright, let me talk to the manager.',
+        sender: 'The Manager',
+        text: 'Okay, you win. Here’s a 100% discount on this missing page — head home on us.',
+      },
+    ],
   },
   ar: {
-    pageTitle: 'الصفحة غير موجودة | إنسورس',
-    codeBadge: 'خطأ // 404',
-    headline: 'المسار المطلوب غير موجود',
-    description: 'الصفحة أو المسار الذي طلبته غير متاح أو تم نقله إلى عنوان آخر.',
-    homeCta: 'العودة للرئيسية ↗',
-    servicesCta: 'استكشف الخدمات',
+    pageTitle: 'الصفحة غير موجودة (404) | إنسورس',
+    codeBadge: 'خطأ 404',
+    headline: 'يبدو أننا أرسلنا هذه الصفحة بعيداً جداً.',
+    description:
+      'هذا الرابط تاه في الطريق. لا تقلق — باقي الموقع في مكانه الطبيعي تماماً.',
+    requestedPathLabel: 'الرابط المفقود',
+    homeCta: 'العودة للرئيسية',
+    servicesCta: 'تصفح الخدمات',
+    quickLinksHeading: 'جرّب إحدى هذه الصفحات بدلاً منها',
+    ticketLabel: 'تذكرة #404',
+    holdTimerLabel: 'الانتظار',
+    userLabel: 'أنت',
+    agentLabel: 'الدعم',
+    userPromptPrefix: 'أبحث عن',
+    userPromptFallback: 'صفحة مفقودة؟',
+    agentReply1: 'فتّشنا في كل مكان — حتى خلف الكنبة. الصفحة غير موجودة فعلاً.',
+    agentReply2: 'تريد عذراً آخر، أم تسمع شوية لو-فاي هادئ بينما تفكّر؟',
+    escalateCta: 'جرّب عذراً آخر',
+    resetCta: 'ابدأ من جديد',
+    holdMusicPlay: 'تشغيل لو-فاي',
+    holdMusicStop: 'إيقاف لو-فاي',
+    holdMusicPlayingNote: 'راديو لو-فاي',
+    nextTrackLabel: 'المقطع التالي',
+    escalations: [
+      {
+        prompt: 'بجد؟ ممكن تتأكد مرة تانية؟',
+        sender: 'المتدرّب',
+        text: 'لا أقول إني حذفتها… لكنني ضغطت زراً أحمر لامعاً قبل قليل.',
+      },
+      {
+        prompt: 'ممكن تشوف قسم المفقودات؟',
+        sender: 'قسم المفقودات',
+        text: 'وجدنا ثلاث فردات شراب وأيقونة من 2019، وما زال لا أثر للصفحة.',
+      },
+      {
+        prompt: 'في حد تاني ممكن أسأله؟',
+        sender: 'ماكينة القهوة',
+        text: 'لا توجد صفحة هنا أيضاً. صراحةً أنا أعمل بالإسبريسو والأمل فقط.',
+      },
+      {
+        prompt: 'خلاص، هات لي المدير.',
+        sender: 'المدير',
+        text: 'حسناً، أنت فزت. إليك خصم 100% على هذه الصفحة المفقودة — تفضل للرئيسية.',
+      },
+    ],
+  },
+};
+
+export const SITE_ERROR_503: Record<Locale, UiDictionary['error503']> = {
+  en: {
+    pageTitle: 'Service Temporarily Unavailable (503) | Insource',
+    codeBadge: 'Error 503',
+    headline: 'We’re briefly unavailable.',
+    description:
+      'Insource is undergoing scheduled maintenance or handling a temporary spike in traffic. Please refresh in a few moments — nothing on your side is broken.',
+    statusNote: 'HTTP 503 · Service temporarily paused · Try again shortly',
+    retryCta: 'Try again',
+    homeCta: 'Return home',
+    directReachHeading: 'Need to reach our operations team right away?',
+  },
+  ar: {
+    pageTitle: 'الخدمة غير متاحة مؤقتاً (503) | إنسورس',
+    codeBadge: 'خطأ 503',
+    headline: 'الخدمة متوقفة مؤقتاً للصيانة.',
+    description:
+      'نعمل حالياً على تحديث سريع أو معالجة ضغط مؤقت على الخادم. يُرجى إعادة المحاولة بعد لحظات قليلة.',
+    statusNote: 'HTTP 503 · توقف مؤقت للخدمة · أعد المحاولة بعد قليل',
+    retryCta: 'إعادة المحاولة',
+    homeCta: 'العودة إلى الرئيسية',
+    directReachHeading: 'هل تحتاج للتواصل المباشر مع فريق العمليات الآن؟',
   },
 };
 
@@ -509,43 +612,43 @@ export const SITE_AR_SEO: Record<string, LocalizedSeoEntry> = {
   '/': {
     title: 'إنسورس | عمليات تجربة العملاء والمبيعات والنمو للشركات',
     description:
-      'تبني إنسورس وتدير فرق تجربة العملاء، والدعم الفني، والمبيعات الخارجية، والتقنية عبر مصر ودول الخليج.',
+      'تبني إنسورس وتدير فرق تجربة العملاء، والدعم الفني، والمبيعات الخارجية، والتقنية من مصر للشركات في الشرق الأوسط والسوق الأمريكي.',
     ogTitle: 'إنسورس | عمليات تجربة العملاء والمبيعات والنمو للشركات',
     ogDescription:
-      'فرق تشغيل مخصصة لتجربة العملاء الرقمية والمبيعات المؤهلة بمعيار BANT في مصر والخليج.',
+      'فرق تشغيل مخصصة لتجربة العملاء الرقمية والمبيعات المؤهلة بمعيار BANT من مصر للشرق الأوسط والسوق الأمريكي.',
   },
   '/services': {
     title: 'خدمات تجربة العملاء والنمو التجاري | إنسورس',
     description:
       'من خدمة العملاء والمبيعات الرقمية إلى الدعم الفني والتحليلات، 9 وحدات تشغيلية مصممة للأداء والتوسع.',
     ogTitle: 'خدمات تجربة العملاء والنمو التجاري | إنسورس',
-    ogDescription: '9 وحدات تشغيل متخصصة لتجربة العملاء والمبيعات والدعم التقني.',
+    ogDescription: '9 وحدات تشغيل متخصصة لتجربة العملاء والمبيعات والدعم التقني من مصر.',
   },
   '/pricing': {
     title: 'الباقات ونماذج التعاقد | إنسورس',
     description:
-      'خطط تشغيل مخصصة لفرق تجربة العملاء والمبيعات الخارجية B2B دون تكاليف التأسيس الداخلي.',
+      'خطط تشغيل مخصصة لفرق تجربة العملاء والمبيعات الخارجية B2B دون تكاليف التأسيس الداخلي. تواصل معنا لتفصيل خطتك خلال 3 أيام عمل.',
     ogTitle: 'الباقات ونماذج التعاقد | إنسورس',
     ogDescription: 'صمّم خطة تشغيلية مخصصة حسب احتياجات فريقك في مصر والخليج وأمريكا.',
   },
   '/about': {
     title: 'من نحن وشركاء النجاح | إنسورس',
     description:
-      'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من مصر للشركات في الشرق الأوسط والسوق الأمريكي.',
+      'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من مصر للشركات في الشرق الأوسط والسوق الأمريكي بأكثر من 200 متخصص.',
     ogTitle: 'من نحن وشركاء النجاح | إنسورس',
-    ogDescription: 'أكثر من 8 سنوات خبرة و200 متخصص عبر 4 مراكز تشغيلية في مصر والخليج.',
+    ogDescription: 'أكثر من 8 سنوات خبرة و200 متخصص عبر 4 مراكز تشغيلية في مصر والمنطقة.',
   },
   '/contact': {
     title: 'تواصل معنا | إنسورس',
     description:
-      'تواصل مع فريق التشغيل في إنسورس لتصميم فريق الدعم أو المبيعات المناسب لشركتك.',
+      'تواصل مع فريق التشغيل في إنسورس لتصميم فريق الدعم أو المبيعات المناسب لشركتك، ويرد عليك قائد العمليات خلال 3 أيام عمل.',
     ogTitle: 'تواصل معنا | إنسورس',
-    ogDescription: 'شاركنا تفاصيل مشروعك وسيرد عليك قائد العمليات خلال يوم عمل واحد.',
+    ogDescription: 'شاركنا تفاصيل مشروعك وسيرد عليك قائد العمليات خلال 3 أيام عمل.',
   },
   '/blog': {
     title: 'مدونة العمليات والنمو | إنسورس',
     description:
-      'أدلة تشغيلية ومقالات عملية في تجربة العملاء والمبيعات الخارجية وتوسع الأعمال في مصر والخليج.',
+      'أدلة تشغيلية ومقالات عملية في تجربة العملاء والمبيعات الخارجية وتوسع الأعمال بقلم قادة التشغيل في إنسورس.',
     ogTitle: 'مدونة العمليات والنمو | إنسورس',
     ogDescription: 'ملاحظات وأدلة ميدانية من فرق التشغيل في إنسورس.',
   },

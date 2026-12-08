@@ -1,4 +1,4 @@
-import { getDb, readEnum, readString } from '../db/database';
+import { getCollections } from '../db/database';
 import { AR_UI } from '../data/i18n-ar';
 import { EN_UI } from '../data/i18n-en';
 import { AppError, CMS_SECTION_KEYS, LOCALES } from '../types/cms';
@@ -7,10 +7,10 @@ import type {
   CmsOverrideRecord,
   CmsSectionDto,
   CmsSectionKey,
-  DatabaseRow,
   Locale,
 } from '../types/cms';
 import type { UiDictionary } from '../types/i18n';
+import { validateStaticOrExternalImageUrl } from '../utils/builtinImages';
 
 interface SectionMeta {
   label: string;
@@ -29,27 +29,16 @@ function readOptStr(obj: Record<string, unknown>, key: string): string | undefin
   return typeof v === 'string' ? v : undefined;
 }
 
-function validateSafeLocalImage(raw: string, fieldName: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return trimmed;
+function validateSafeImageRef(raw: string, fieldName: string): string {
+  try {
+    return validateStaticOrExternalImageUrl(raw, fieldName);
+  } catch (err) {
+    throw new AppError(
+      400,
+      err instanceof Error ? err.message : `Invalid image path for ${fieldName}.`,
+      'INVALID_IMAGE_PATH'
+    );
   }
-  if (trimmed.startsWith('/images/') || trimmed.startsWith('/uploads/')) {
-    if (
-      trimmed.includes('..') ||
-      trimmed.includes('//') ||
-      trimmed.includes('\\') ||
-      /[\r\n\0]/.test(trimmed)
-    ) {
-      throw new AppError(400, `Invalid image path for ${fieldName}.`, 'INVALID_IMAGE_PATH');
-    }
-    return trimmed;
-  }
-  throw new AppError(
-    400,
-    `Image path for ${fieldName} must start with /images/ or /uploads/.`,
-    'INVALID_IMAGE_PATH'
-  );
 }
 
 function cloneUi(base: UiDictionary): UiDictionary {
@@ -94,7 +83,7 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       if (secondaryCtaText !== undefined && secondaryCtaText.trim())
         ui.hero.secondaryCtaText = secondaryCtaText.trim();
       if (imageSrc !== undefined && imageSrc.trim())
-        ui.hero.imageSrc = validateSafeLocalImage(imageSrc, 'home.hero.imageSrc');
+        ui.hero.imageSrc = validateSafeImageRef(imageSrc, 'home.hero.imageSrc');
       if (imageAlt !== undefined && imageAlt.trim()) ui.hero.imageAlt = imageAlt.trim();
     },
   },
@@ -428,12 +417,12 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       if (phone !== undefined && phone.trim()) ui.footer.phone = phone.trim();
       if (copyright !== undefined && copyright.trim()) ui.footer.copyright = copyright.trim();
       if (ctaImageSrc !== undefined && ctaImageSrc.trim())
-        ui.footer.ctaImageSrc = validateSafeLocalImage(ctaImageSrc, 'footer.global.ctaImageSrc');
+        ui.footer.ctaImageSrc = validateSafeImageRef(ctaImageSrc, 'footer.global.ctaImageSrc');
     },
   },
   'media.slots': {
     label: 'Sitewide Image Slots',
-    description: 'Replace key homepage, hub, and pillar showcase images using uploaded or built-in assets.',
+    description: 'Reference static /images/... site photography or external https:// image URLs.',
     fields: [
       { key: 'homeHeroImage', label: 'Homepage Hero Image', type: 'image' },
       { key: 'footerCtaImage', label: 'Footer Backdrop Image', type: 'image' },
@@ -468,13 +457,13 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       const srvImg = readOptStr(ov, 'servicesHeroImage');
       const indImg = readOptStr(ov, 'industriesHeroImage');
       if (heroImg !== undefined && heroImg.trim())
-        ui.hero.imageSrc = validateSafeLocalImage(heroImg, 'media.slots.homeHeroImage');
+        ui.hero.imageSrc = validateSafeImageRef(heroImg, 'media.slots.homeHeroImage');
       if (footerImg !== undefined && footerImg.trim())
-        ui.footer.ctaImageSrc = validateSafeLocalImage(footerImg, 'media.slots.footerCtaImage');
+        ui.footer.ctaImageSrc = validateSafeImageRef(footerImg, 'media.slots.footerCtaImage');
       if (srvImg !== undefined && srvImg.trim())
-        ui.services.hubHeroImage = validateSafeLocalImage(srvImg, 'media.slots.servicesHeroImage');
+        ui.services.hubHeroImage = validateSafeImageRef(srvImg, 'media.slots.servicesHeroImage');
       if (indImg !== undefined && indImg.trim())
-        ui.industries.hubHeroImage = validateSafeLocalImage(
+        ui.industries.hubHeroImage = validateSafeImageRef(
           indImg,
           'media.slots.industriesHeroImage'
         );
@@ -485,10 +474,10 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
         const left = readOptStr(ov, `pillar${i}LeftImg`);
         const right = readOptStr(ov, `pillar${i}RightImg`);
         if (left !== undefined && left.trim()) {
-          pillar.leftImg = validateSafeLocalImage(left, `media.slots.pillar${i}LeftImg`);
+          pillar.leftImg = validateSafeImageRef(left, `media.slots.pillar${i}LeftImg`);
         }
         if (right !== undefined && right.trim()) {
-          pillar.rightImg = validateSafeLocalImage(right, `media.slots.pillar${i}RightImg`);
+          pillar.rightImg = validateSafeImageRef(right, `media.slots.pillar${i}RightImg`);
         }
       }
     },
@@ -499,34 +488,26 @@ export function isValidSectionKey(key: string): key is CmsSectionKey {
   return (CMS_SECTION_KEYS as readonly string[]).includes(key);
 }
 
-export function getAllOverrides(): CmsOverrideRecord[] {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT locale, section_key, content_json, updated_at FROM cms_overrides')
-    .all() as DatabaseRow[];
+export async function getAllOverrides(): Promise<CmsOverrideRecord[]> {
+  const { cmsOverrides } = getCollections();
+  const docs = await cmsOverrides.find({}, { projection: { _id: 0 } }).toArray();
 
   const records: CmsOverrideRecord[] = [];
-  for (const row of rows) {
-    const locale = readEnum(row, 'locale', LOCALES, 'en');
-    const sectionKey = readString(row, 'section_key');
-    const rawJson = readString(row, 'content_json', '{}');
-    const updatedAt = readString(row, 'updated_at');
-    let parsed: Record<string, unknown> = {};
-    try {
-      const candidate: unknown = JSON.parse(rawJson);
-      if (isPlainRecord(candidate)) {
-        parsed = candidate;
-      }
-    } catch {
-      parsed = {};
-    }
-    records.push({ locale, sectionKey, content: parsed, updatedAt });
+  for (const doc of docs) {
+    const locale: Locale = (LOCALES as readonly string[]).includes(doc.locale) ? doc.locale : 'en';
+    const content = isPlainRecord(doc.content) ? doc.content : {};
+    records.push({
+      locale,
+      sectionKey: typeof doc.sectionKey === 'string' ? doc.sectionKey : '',
+      content,
+      updatedAt: typeof doc.updatedAt === 'string' ? doc.updatedAt : '',
+    });
   }
   return records;
 }
 
-export function getEditableSections(): CmsSectionDto[] {
-  const all = getAllOverrides();
+export async function getEditableSections(): Promise<CmsSectionDto[]> {
+  const all = await getAllOverrides();
   const byKeyLocale = new Map<string, CmsOverrideRecord>();
   for (const rec of all) {
     byKeyLocale.set(`${rec.locale}:${rec.sectionKey}`, rec);
@@ -592,7 +573,7 @@ function sanitizeSectionContent(
     }
     const trimmed = v.trim();
     if (imageKeys.has(k) && trimmed.length > 0) {
-      cleaned[k] = validateSafeLocalImage(trimmed, `${sectionKey}.${k}`);
+      cleaned[k] = validateSafeImageRef(trimmed, `${sectionKey}.${k}`);
     } else {
       cleaned[k] = trimmed;
     }
@@ -601,11 +582,11 @@ function sanitizeSectionContent(
   return cleaned;
 }
 
-export function saveSectionOverride(
+export async function saveSectionOverride(
   sectionKey: string,
   enRaw: unknown,
   arRaw: unknown
-): CmsSectionDto {
+): Promise<CmsSectionDto> {
   if (!isValidSectionKey(sectionKey)) {
     throw new AppError(404, `Unknown CMS section: ${sectionKey}`, 'UNKNOWN_CMS_SECTION');
   }
@@ -614,63 +595,62 @@ export function saveSectionOverride(
   const cleanAr = sanitizeSectionContent(sectionKey, arRaw, 'ar');
   const nowIso = new Date().toISOString();
 
-  const db = getDb();
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const stmt = db.prepare(
-      `INSERT OR REPLACE INTO cms_overrides (locale, section_key, content_json, updated_at)
-       VALUES (?, ?, ?, ?)`
-    );
-    stmt.run('en', sectionKey, JSON.stringify(cleanEn), nowIso);
-    stmt.run('ar', sectionKey, JSON.stringify(cleanAr), nowIso);
-    db.exec('COMMIT');
-  } catch (err) {
-    try {
-      db.exec('ROLLBACK');
-    } catch {
-      // Ignore rollback errors
-    }
-    throw err;
-  }
+  const { cmsOverrides } = getCollections();
+  await Promise.all([
+    cmsOverrides.updateOne(
+      { locale: 'en', sectionKey },
+      { $set: { locale: 'en', sectionKey, content: cleanEn, updatedAt: nowIso } },
+      { upsert: true }
+    ),
+    cmsOverrides.updateOne(
+      { locale: 'ar', sectionKey },
+      { $set: { locale: 'ar', sectionKey, content: cleanAr, updatedAt: nowIso } },
+      { upsert: true }
+    ),
+  ]);
 
-  const updated = getEditableSections().find((s) => s.sectionKey === sectionKey);
+  const sections = await getEditableSections();
+  const updated = sections.find((s) => s.sectionKey === sectionKey);
   if (!updated) {
     throw new AppError(500, 'Failed to read updated CMS section.', 'DB_ERROR');
   }
   return updated;
 }
 
-export function resetSectionOverride(sectionKey: string): CmsSectionDto {
+export async function resetSectionOverride(sectionKey: string): Promise<CmsSectionDto> {
   if (!isValidSectionKey(sectionKey)) {
     throw new AppError(404, `Unknown CMS section: ${sectionKey}`, 'UNKNOWN_CMS_SECTION');
   }
 
-  const db = getDb();
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    db.prepare('DELETE FROM cms_overrides WHERE section_key = ?').run(sectionKey);
-    db.exec('COMMIT');
-  } catch (err) {
-    try {
-      db.exec('ROLLBACK');
-    } catch {
-      // Ignore rollback errors
-    }
-    throw err;
-  }
+  const { cmsOverrides } = getCollections();
+  await cmsOverrides.deleteMany({ sectionKey });
 
-  const reset = getEditableSections().find((s) => s.sectionKey === sectionKey);
+  const sections = await getEditableSections();
+  const reset = sections.find((s) => s.sectionKey === sectionKey);
   if (!reset) {
     throw new AppError(500, 'Failed to read CMS section after reset.', 'DB_ERROR');
   }
   return reset;
 }
 
-export function getEffectiveUi(locale: Locale): UiDictionary {
+export async function getEffectiveUi(locale: Locale): Promise<UiDictionary> {
   const base = locale === 'ar' ? AR_UI : EN_UI;
   const ui = cloneUi(base);
 
-  const overrides = getAllOverrides().filter((rec) => rec.locale === locale);
+  let overrides: CmsOverrideRecord[] = [];
+  try {
+    const { cmsOverrides } = getCollections();
+    const docs = await cmsOverrides.find({ locale }, { projection: { _id: 0 } }).toArray();
+    overrides = docs.map((doc) => ({
+      locale,
+      sectionKey: doc.sectionKey,
+      content: isPlainRecord(doc.content) ? doc.content : {},
+      updatedAt: doc.updatedAt,
+    }));
+  } catch {
+    return ui;
+  }
+
   const map = new Map<string, Record<string, unknown>>();
   for (const ov of overrides) {
     map.set(ov.sectionKey, ov.content);

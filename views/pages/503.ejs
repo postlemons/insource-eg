@@ -1,0 +1,192 @@
+<%- include('../partials/head') %>
+<%- include('../partials/navbar') %>
+
+<%
+  const currentLocale = (typeof locale !== 'undefined' && locale === 'ar') ? 'ar' : 'en';
+  const rtlActive = currentLocale === 'ar';
+  const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
+  const homeHref = lp || '/';
+  const err503 = (typeof ui !== 'undefined' && ui && ui.error503) ? ui.error503 : {
+    codeBadge: rtlActive ? 'خطأ 503' : 'Error 503',
+    headline: rtlActive ? 'الخدمة متوقفة مؤقتاً للصيانة.' : 'We’re briefly unavailable.',
+    description: rtlActive
+      ? 'نعمل حالياً على تحديث سريع أو معالجة ضغط مؤقت على الخادم. يُرجى إعادة المحاولة بعد لحظات قليلة.'
+      : 'Insource is undergoing scheduled maintenance or handling a temporary spike in traffic. Please refresh in a few moments — nothing on your side is broken.',
+    statusNote: rtlActive
+      ? 'HTTP 503 · توقف مؤقت للخدمة · أعد المحاولة بعد قليل'
+      : 'HTTP 503 · Service temporarily paused · Try again shortly',
+    retryCta: rtlActive ? 'إعادة المحاولة' : 'Try again',
+    homeCta: rtlActive ? 'العودة إلى الرئيسية' : 'Return home',
+    directReachHeading: rtlActive
+      ? 'هل تحتاج للتواصل المباشر مع فريق العمليات الآن؟'
+      : 'Need to reach our operations team right away?'
+  };
+  const directEmail = (typeof ui !== 'undefined' && ui && ui.contact && ui.contact.email)
+    ? ui.contact.email
+    : 'Info@insource-eg.com';
+  const directPhone = (typeof ui !== 'undefined' && ui && ui.contact && ui.contact.phone)
+    ? ui.contact.phone
+    : '+201033577311';
+  const directPhoneHref = 'tel:' + String(directPhone).replace(/[^+\d]/g, '');
+  const retryAfterSec = (typeof retryAfterSeconds === 'number' && retryAfterSeconds > 0) ? retryAfterSeconds : 120;
+%>
+
+<main id="main-content" class="flex-grow bg-base-100 relative overflow-hidden">
+  <!-- Subtle ambient glow matching our editorial pages -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -top-24 end-[-10%] w-[520px] h-[520px] rounded-full bg-[#95eb4b]/[0.08] dark:bg-[#95eb4b]/[0.05] blur-3xl"
+  ></div>
+
+  <section class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24 lg:pt-28 pb-20 lg:pb-28">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-end pb-14 lg:pb-20 border-b border-base-content/12">
+      <!-- Oversized Editorial Numeral -->
+      <div class="lg:col-span-5">
+        <p class="text-sm font-medium text-[#233927] dark:text-[#95eb4b] mb-3">
+          <%= err503.codeBadge %>
+        </p>
+        <p
+          dir="ltr"
+          aria-hidden="true"
+          class="font-display text-[clamp(6.25rem,18vw,12rem)] font-light leading-[0.84] tracking-[-0.055em] text-[#233927]/22 dark:text-[#95eb4b]/26 select-none tabular-nums"
+        >
+          503
+        </p>
+      </div>
+
+      <!-- Status Message & Recovery Controls -->
+      <div class="lg:col-span-7 lg:pb-2">
+        <h1 class="font-display text-3xl sm:text-5xl lg:text-[3.2rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content text-balance">
+          <%= err503.headline %>
+        </h1>
+        <p class="mt-5 text-base sm:text-[17px] text-base-content/72 leading-relaxed max-w-xl">
+          <%= err503.description %>
+        </p>
+
+        <div
+          role="status"
+          aria-live="polite"
+          class="mt-6 inline-flex items-center gap-2.5 text-xs sm:text-[13px] font-mono text-base-content/65"
+        >
+          <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-hidden="true"></span>
+          <span><%= err503.statusNote %></span>
+        </div>
+
+        <div class="mt-9 flex flex-wrap items-center gap-3.5">
+          <button
+            type="button"
+            id="error-503-retry-btn"
+            onclick="window.location.reload()"
+            class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:hover:bg-white dark:hover:text-[#0b120e] font-semibold text-sm transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+            <span><%= err503.retryCta %></span>
+          </button>
+
+          <a
+            href="<%= homeHref %>"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-base-content/20 hover:border-base-content/45 text-base-content font-medium text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+          >
+            <span><%= err503.homeCta %></span>
+            <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Direct Offline-Safe Contact Strip (Always Available During Outages) -->
+    <div class="pt-12 sm:pt-14">
+      <h2 class="text-sm font-medium text-base-content/55 mb-7">
+        <%= err503.directReachHeading %>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 border-t border-base-content/12">
+        <div class="py-6 md:pe-6 border-b md:border-b-0 border-base-content/12 flex items-start gap-3.5">
+          <span
+            aria-hidden="true"
+            class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+          >
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-base-content/55 mb-1">
+              <%= rtlActive ? 'البريد الإلكتروني المباشر' : 'Direct Email' %>
+            </p>
+            <a
+              href="mailto:<%= directEmail %>"
+              dir="ltr"
+              class="inline-block text-sm font-semibold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] underline decoration-[#95eb4b]/70 underline-offset-4 break-all transition-colors"
+            >
+              <%= directEmail %>
+            </a>
+          </div>
+        </div>
+
+        <div class="py-6 md:px-6 border-b md:border-b-0 md:border-s border-base-content/12 flex items-start gap-3.5">
+          <span
+            aria-hidden="true"
+            class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+          >
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-base-content/55 mb-1">
+              <%= rtlActive ? 'الهاتف وواتساب' : 'Phone & WhatsApp' %>
+            </p>
+            <a
+              href="<%= directPhoneHref %>"
+              dir="ltr"
+              class="inline-block text-sm font-semibold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] tabular-nums transition-colors"
+            >
+              <%= directPhone %>
+            </a>
+          </div>
+        </div>
+
+        <div class="py-6 md:ps-6 md:border-s border-base-content/12 flex items-start gap-3.5">
+          <span
+            aria-hidden="true"
+            class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
+          >
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-base-content/55 mb-1">
+              <%= rtlActive ? 'إعادة المحاولة المقترحة' : 'Suggested Retry Window' %>
+            </p>
+            <p class="text-sm font-semibold text-base-content tabular-nums">
+              <%
+                const retryMinutes = Math.max(1, Math.round(retryAfterSec / 60));
+                const arRetryText = retryMinutes === 1
+                  ? 'خلال دقيقة واحدة تقريباً'
+                  : (retryMinutes === 2
+                    ? 'خلال دقيقتين تقريباً'
+                    : (retryMinutes <= 10
+                      ? ('خلال ' + retryMinutes + ' دقائق تقريباً')
+                      : ('خلال ' + retryMinutes + ' دقيقة تقريباً')));
+                const enRetryText = 'In about ' + retryMinutes + ' minute' + (retryMinutes === 1 ? '' : 's');
+              %>
+              <%= rtlActive ? arRetryText : enRetryText %>
+            </p>
+            <p class="mt-0.5 text-xs text-base-content/60">
+              <%= rtlActive ? 'الاستفسارات المرسلة عبر البريد نرد عليها خلال 3 أيام عمل.' : 'Email inquiries receive a reply within 3 business days.' %>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer', { hidePreFooterCta: true }) %>

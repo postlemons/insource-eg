@@ -4,7 +4,6 @@ import {
   adminSecurityHeaders,
   requireAdminApi,
   requireAdminCsrf,
-  verifyCsrfToken,
 } from '../middleware/auth';
 import { getAnalyticsSummary } from '../services/analyticsService';
 import {
@@ -22,17 +21,11 @@ import {
   exportLeadsCsv,
   listLeads,
   retryLeadWebhook,
+  syncAllUnsyncedLeads,
+  testGoogleSheetConnection,
   testWebhook,
   updateLead,
 } from '../services/leadService';
-import {
-  deleteMediaAsset,
-  listBuiltinImages,
-  listMediaAssets,
-  parseMultipartFormData,
-  saveJsonBase64Media,
-  saveUploadedMedia,
-} from '../services/mediaService';
 import {
   getSiteSettingsPublic,
   updateSiteSettings,
@@ -45,7 +38,6 @@ import {
 } from '../types/cms';
 import type {
   BlogPostInput,
-  JsonMediaUploadInput,
   LeadFilterQuery,
   LeadStatus,
   Locale,
@@ -142,127 +134,49 @@ apiAdminRouter.get('/session', (req: Request, res: Response): void => {
   });
 });
 
-// Media upload handles both multipart/form-data and JSON base64
-const multipartRawParser = express.raw({ type: 'multipart/form-data', limit: '6mb' });
-
-apiAdminRouter.get('/media', (_req: Request, res: Response): void => {
-  res.status(200).json({
-    ok: true,
-    assets: listMediaAssets(),
-    builtinImages: listBuiltinImages(),
-  });
-});
-
-apiAdminRouter.post(
-  '/media',
-  multipartRawParser,
-  async (req: Request, res: Response): Promise<void> => {
-    const session = req.adminSession;
-    if (!session) {
-      res.status(401).json({ ok: false, error: 'Unauthorized', code: 'UNAUTHORIZED' });
-      return;
-    }
-
-    if (req.is('multipart/form-data')) {
-      if (!Buffer.isBuffer(req.body)) {
-        throw new AppError(400, 'Invalid multipart upload body.', 'INVALID_MULTIPART');
-      }
-
-      const parsed = parseMultipartFormData(req.body, req.headers['content-type']);
-      const csrfCandidate = req.get('x-csrf-token')?.trim() || parsed.fields._csrf?.trim();
-      if (!verifyCsrfToken(session, csrfCandidate)) {
-        res.status(403).json({ ok: false, error: 'Invalid CSRF token', code: 'INVALID_CSRF' });
-        return;
-      }
-
-      const file = parsed.files.find((f) => f.fieldName === 'file') ?? parsed.files[0];
-      if (!file) {
-        throw new AppError(400, 'Missing file field in multipart upload.', 'MISSING_FILE');
-      }
-
-      const asset = await saveUploadedMedia({
-        originalName: file.originalName,
-        declaredMimeType: file.declaredMimeType,
-        buffer: file.buffer,
-        altEn: parsed.fields.altEn,
-        altAr: parsed.fields.altAr,
-      });
-
-      res.status(201).json({ ok: true, asset });
-      return;
-    }
-
-    // JSON base64 upload
-    const body = readBodyRecord(req);
-    const csrfCandidate = req.get('x-csrf-token')?.trim() || readOptionalString(body, '_csrf')?.trim();
-    if (!verifyCsrfToken(session, csrfCandidate)) {
-      res.status(403).json({ ok: false, error: 'Invalid CSRF token', code: 'INVALID_CSRF' });
-      return;
-    }
-
-    const input: JsonMediaUploadInput = {
-      filename: typeof body.filename === 'string' ? body.filename : '',
-      mimeType: readOptionalString(body, 'mimeType'),
-      dataBase64: typeof body.dataBase64 === 'string' ? body.dataBase64 : '',
-      altEn: readOptionalString(body, 'altEn'),
-      altAr: readOptionalString(body, 'altAr'),
-    };
-    const asset = await saveJsonBase64Media(input);
-    res.status(201).json({ ok: true, asset });
-  }
-);
-
-// All remaining write endpoints require CSRF middleware
+// All write endpoints require CSRF middleware
 apiAdminRouter.use(requireAdminCsrf);
 
-apiAdminRouter.delete('/media/:id', async (req: Request, res: Response): Promise<void> => {
-  const id = extractSingleParam(req.params.id);
-  const deleted = await deleteMediaAsset(id);
-  if (!deleted) {
-    res.status(404).json({ ok: false, error: 'Media asset not found', code: 'NOT_FOUND' });
-    return;
-  }
-  res.status(200).json({ ok: true });
-});
-
 // CMS Content Endpoints
-apiAdminRouter.get('/content', (_req: Request, res: Response): void => {
+apiAdminRouter.get('/content', async (_req: Request, res: Response): Promise<void> => {
+  const sections = await getEditableSections();
   res.status(200).json({
     ok: true,
-    sections: getEditableSections(),
+    sections,
   });
 });
 
-apiAdminRouter.put('/content/:sectionKey', (req: Request, res: Response): void => {
+apiAdminRouter.put('/content/:sectionKey', async (req: Request, res: Response): Promise<void> => {
   const sectionKey = extractSingleParam(req.params.sectionKey);
   const body = readBodyRecord(req);
   const enPayload = body.en ?? {};
   const arPayload = body.ar ?? {};
-  const section = saveSectionOverride(sectionKey, enPayload, arPayload);
+  const section = await saveSectionOverride(sectionKey, enPayload, arPayload);
   res.status(200).json({ ok: true, section });
 });
 
-apiAdminRouter.delete('/content/:sectionKey', (req: Request, res: Response): void => {
+apiAdminRouter.delete('/content/:sectionKey', async (req: Request, res: Response): Promise<void> => {
   const sectionKey = extractSingleParam(req.params.sectionKey);
-  const section = resetSectionOverride(sectionKey);
+  const section = await resetSectionOverride(sectionKey);
   res.status(200).json({ ok: true, section });
 });
 
 // Blog Manager CRUD Endpoints
-apiAdminRouter.get('/posts', (_req: Request, res: Response): void => {
-  res.status(200).json({ ok: true, posts: listAllPosts() });
+apiAdminRouter.get('/posts', async (_req: Request, res: Response): Promise<void> => {
+  const posts = await listAllPosts();
+  res.status(200).json({ ok: true, posts });
 });
 
-apiAdminRouter.post('/posts', (req: Request, res: Response): void => {
+apiAdminRouter.post('/posts', async (req: Request, res: Response): Promise<void> => {
   const body = readBodyRecord(req);
-  const post = createPost(parseBlogBody(body));
+  const post = await createPost(parseBlogBody(body));
   res.status(201).json({ ok: true, post });
 });
 
-apiAdminRouter.put('/posts/:id', (req: Request, res: Response): void => {
+apiAdminRouter.put('/posts/:id', async (req: Request, res: Response): Promise<void> => {
   const id = extractSingleParam(req.params.id);
   const body = readBodyRecord(req);
-  const post = updatePost(id, parseBlogBody(body));
+  const post = await updatePost(id, parseBlogBody(body));
   if (!post) {
     res.status(404).json({ ok: false, error: 'Blog post not found', code: 'NOT_FOUND' });
     return;
@@ -270,9 +184,9 @@ apiAdminRouter.put('/posts/:id', (req: Request, res: Response): void => {
   res.status(200).json({ ok: true, post });
 });
 
-apiAdminRouter.delete('/posts/:id', (req: Request, res: Response): void => {
+apiAdminRouter.delete('/posts/:id', async (req: Request, res: Response): Promise<void> => {
   const id = extractSingleParam(req.params.id);
-  const deleted = deletePost(id);
+  const deleted = await deletePost(id);
   if (!deleted) {
     res.status(404).json({ ok: false, error: 'Blog post not found', code: 'NOT_FOUND' });
     return;
@@ -281,20 +195,21 @@ apiAdminRouter.delete('/posts/:id', (req: Request, res: Response): void => {
 });
 
 // Contact Inbox & CSV Export & Webhook Retry
-apiAdminRouter.get('/leads', (req: Request, res: Response): void => {
+apiAdminRouter.get('/leads', async (req: Request, res: Response): Promise<void> => {
   const filters = parseLeadFilters(req.query);
-  res.status(200).json({ ok: true, leads: listLeads(filters) });
+  const leads = await listLeads(filters);
+  res.status(200).json({ ok: true, leads });
 });
 
-apiAdminRouter.get('/leads/export.csv', (req: Request, res: Response): void => {
+apiAdminRouter.get('/leads/export.csv', async (req: Request, res: Response): Promise<void> => {
   const filters = parseLeadFilters(req.query);
-  const csv = exportLeadsCsv(filters);
+  const csv = await exportLeadsCsv(filters);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="insource-leads.csv"');
   res.status(200).send(csv);
 });
 
-apiAdminRouter.patch('/leads/:id', (req: Request, res: Response): void => {
+apiAdminRouter.patch('/leads/:id', async (req: Request, res: Response): Promise<void> => {
   const id = extractSingleParam(req.params.id);
   const body = readBodyRecord(req);
   const rawStatus = readOptionalString(body, 'status');
@@ -307,12 +222,17 @@ apiAdminRouter.patch('/leads/:id', (req: Request, res: Response): void => {
   }
 
   const adminNotes = readOptionalString(body, 'adminNotes');
-  const lead = updateLead(id, { status, adminNotes });
+  const lead = await updateLead(id, { status, adminNotes });
   if (!lead) {
     res.status(404).json({ ok: false, error: 'Lead not found', code: 'NOT_FOUND' });
     return;
   }
   res.status(200).json({ ok: true, lead });
+});
+
+apiAdminRouter.post('/leads/sync-all', async (_req: Request, res: Response): Promise<void> => {
+  const result = await syncAllUnsyncedLeads();
+  res.status(200).json({ ok: true, result });
 });
 
 apiAdminRouter.post('/leads/:id/retry-sync', async (req: Request, res: Response): Promise<void> => {
@@ -326,29 +246,43 @@ apiAdminRouter.post('/leads/:id/retry-sync', async (req: Request, res: Response)
 });
 
 // Analytics Endpoint
-apiAdminRouter.get('/analytics', (req: Request, res: Response): void => {
+apiAdminRouter.get('/analytics', async (req: Request, res: Response): Promise<void> => {
   const rawDays = typeof req.query.days === 'string' ? Number(req.query.days) : 30;
   const days = Number.isFinite(rawDays) && rawDays > 0 ? rawDays : 30;
-  const summary = getAnalyticsSummary(days);
+  const summary = await getAnalyticsSummary(days);
   res.status(200).json({ ok: true, ...summary });
 });
 
-// Settings & Webhook Test
-apiAdminRouter.get('/settings', (_req: Request, res: Response): void => {
-  res.status(200).json({ ok: true, settings: getSiteSettingsPublic() });
+// Settings, Google Sheets Direct Sync & Webhook Test
+apiAdminRouter.get('/settings', async (_req: Request, res: Response): Promise<void> => {
+  const settings = await getSiteSettingsPublic();
+  res.status(200).json({ ok: true, settings });
 });
 
-apiAdminRouter.put('/settings', (req: Request, res: Response): void => {
+apiAdminRouter.put('/settings', async (req: Request, res: Response): Promise<void> => {
   const body = readBodyRecord(req);
-  const settings = updateSiteSettings({
+  const settings = await updateSiteSettings({
     webhookUrl: readOptionalString(body, 'webhookUrl'),
     webhookSecret: readOptionalString(body, 'webhookSecret'),
+    googleSheetUrl: readOptionalString(body, 'googleSheetUrl'),
+    googleSheetTab: readOptionalString(body, 'googleSheetTab'),
+    googleServiceAccountJson: readOptionalString(body, 'googleServiceAccountJson'),
+    clearGoogleServiceAccount: body.clearGoogleServiceAccount === true,
     umamiWebsiteId: readOptionalString(body, 'umamiWebsiteId'),
     umamiScriptUrl: readOptionalString(body, 'umamiScriptUrl'),
     ga4MeasurementId: readOptionalString(body, 'ga4MeasurementId'),
   });
   res.status(200).json({ ok: true, settings });
 });
+
+apiAdminRouter.post(
+  '/settings/test-google-sheet',
+  async (_req: Request, res: Response): Promise<void> => {
+    const result = await testGoogleSheetConnection();
+    const settings = await getSiteSettingsPublic();
+    res.status(200).json({ ok: true, result, settings });
+  }
+);
 
 apiAdminRouter.post('/settings/test-webhook', async (_req: Request, res: Response): Promise<void> => {
   const result = await testWebhook();

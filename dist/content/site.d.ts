@@ -17,5 +17,6 @@ export declare const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']>;
 export declare const SITE_FOOTER: Record<Locale, UiDictionary['footer']>;
 export declare const SITE_DETAIL_UI: Record<Locale, UiDictionary['detail']>;
 export declare const SITE_ERROR_404: Record<Locale, UiDictionary['error404']>;
+export declare const SITE_ERROR_503: Record<Locale, UiDictionary['error503']>;
 export declare const SITE_AR_SEO: Record<string, LocalizedSeoEntry>;
 //# sourceMappingURL=site.d.ts.map

@@ -1,9 +1,21 @@
 <%
   const initialLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
-  const currentSettings = typeof settings !== 'undefined' && settings ? settings : { webhookUrl: '', webhookSecretSet: false };
+  const currentSettings = typeof settings !== 'undefined' && settings ? settings : {
+    webhookUrl: '',
+    webhookSecretSet: false,
+    googleSheetUrl: '',
+    googleSheetId: '',
+    googleSheetTab: '',
+    googleSheetTitle: '',
+    googleServiceAccountEmail: '',
+    googleServiceAccountConfigured: false,
+    googleServiceAccountSource: 'none'
+  };
   const newCount = initialLeads.filter(function (l) { return l && l.status === 'New'; }).length;
   const repliedCount = initialLeads.filter(function (l) { return l && l.status === 'Replied'; }).length;
   const syncedCount = initialLeads.filter(function (l) { return l && l.webhookStatus === 'synced'; }).length;
+  const gsheetReady = Boolean(currentSettings.googleSheetId && currentSettings.googleServiceAccountConfigured);
+  const gsheetPartial = Boolean(currentSettings.googleSheetId || currentSettings.googleServiceAccountConfigured);
 
   function formatLeadDate(iso) {
     try {
@@ -47,7 +59,7 @@
         </span>
       </div>
       <p class="text-sm text-base-content/60 mt-1">
-        Review inquiries submitted from your English and Arabic contact forms, update follow-up status, and track spreadsheet delivery.
+        Review inquiries from English and Arabic contact forms, update follow-up status, and sync rows straight into Google Sheets.
       </p>
     </div>
 
@@ -81,12 +93,12 @@
       <p id="inbox-stat-replied" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= repliedCount %></p>
     </div>
     <div class="py-4 ps-4 lg:ps-6">
-      <p class="text-xs font-medium text-base-content/60">Webhook synced</p>
+      <p class="text-xs font-medium text-base-content/60">Synced to Sheet / Hook</p>
       <p id="inbox-stat-synced" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= syncedCount %></p>
     </div>
   </div>
 
-  <!-- 1. Contact Leads Inbox (Prioritized First!) -->
+  <!-- 1. Contact Leads Inbox -->
   <div class="space-y-4">
     <!-- Filter Toolbar -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
@@ -234,15 +246,223 @@
     </div>
   </div>
 
-  <!-- 2. Google Sheets / Webhook Sync Settings (Cleanly below the Inbox) -->
-  <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6 space-y-5">
+  <!-- 2. Direct Google Sheets Sync (Paste Sheet Link + One-Time Service Account) -->
+  <div id="google-sheets-sync-card" class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6 space-y-5">
+    <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="font-display text-base sm:text-lg font-semibold tracking-tight text-base-content">
+            Google Sheets direct sync
+          </h3>
+          <a
+            id="gsheet-open-link"
+            href="<%= currentSettings.googleSheetUrl || '#' %>"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-xs font-medium text-[#233927] dark:text-[#95eb4b] hover:underline <%= currentSettings.googleSheetUrl ? '' : 'hidden' %>"
+          >
+            <span id="gsheet-title-label"><%= currentSettings.googleSheetTitle || 'Open Sheet' %></span> ↗
+          </a>
+        </div>
+        <p class="text-xs text-base-content/60 mt-1 leading-relaxed max-w-3xl">
+          Just share your Google Sheet with the Service Account email below and paste the Sheet link. Insource automatically creates column headers, appends every new lead, and updates status &amp; notes in-place.
+        </p>
+      </div>
+      <span
+        id="gsheet-status-badge"
+        class="badge badge-sm font-medium shrink-0 mt-0.5 <%= gsheetReady ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : (gsheetPartial ? 'badge-warning badge-soft' : 'badge-ghost border border-base-content/15 text-base-content/65') %>"
+      >
+        <%= gsheetReady ? 'Google Sheet Connected' : (currentSettings.googleServiceAccountConfigured ? 'Paste Sheet Link' : (currentSettings.googleSheetId ? 'Needs Service Account' : 'Not Connected')) %>
+      </span>
+    </div>
+
+    <form id="google-sheets-form" class="space-y-5" novalidate>
+      <!-- Step 1: Service Account Email / Key -->
+      <div class="rounded-xl bg-base-100 border border-base-content/10 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-[#233927] text-[#95eb4b] text-[11px] font-bold inline-flex items-center justify-center shrink-0">1</span>
+            <span class="text-xs font-semibold text-base-content">Google Service Account (share your Sheet with this email as Editor)</span>
+          </div>
+          <span
+            id="gsheet-sa-source-badge"
+            class="badge badge-xs <%= currentSettings.googleServiceAccountConfigured ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/55' %>"
+          >
+            <%= currentSettings.googleServiceAccountSource === 'env' ? 'Configured via Env' : (currentSettings.googleServiceAccountSource === 'db' ? 'Saved in MongoDB' : 'Not Set') %>
+          </span>
+        </div>
+
+        <!-- Configured Service Account Email Strip -->
+        <div
+          id="gsheet-sa-configured-box"
+          class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-base-200/50 border border-base-content/10 <%= currentSettings.googleServiceAccountConfigured ? '' : 'hidden' %>"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] text-base-content/55">Share your Google Sheet → Add as <strong>Editor</strong>:</p>
+            <p id="gsheet-sa-email-display" class="font-mono text-xs font-semibold text-base-content break-all mt-0.5 select-all">
+              <%= currentSettings.googleServiceAccountEmail || '' %>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              id="gsheet-copy-email-btn"
+              type="button"
+              class="btn btn-xs h-8 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-3.5"
+            >
+              Copy email
+            </button>
+            <button
+              id="gsheet-toggle-key-editor-btn"
+              type="button"
+              class="btn btn-xs h-8 btn-ghost rounded-full text-xs text-base-content/70 <%= currentSettings.googleServiceAccountSource === 'env' ? 'hidden' : '' %>"
+            >
+              Replace key
+            </button>
+            <button
+              id="gsheet-remove-key-btn"
+              type="button"
+              class="btn btn-xs h-8 btn-ghost rounded-full text-xs text-error hover:bg-error/10 <%= currentSettings.googleServiceAccountSource === 'db' ? '' : 'hidden' %>"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+
+        <!-- Key Loader / Paste Box (visible when not configured or replacing key) -->
+        <div
+          id="gsheet-sa-editor-box"
+          class="space-y-3 <%= currentSettings.googleServiceAccountConfigured ? 'hidden' : '' %>"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-base-content/65">
+              Load your Google Cloud Service Account <code class="font-mono text-[11px]">.json</code> key file (read locally in browser — encrypted at rest in MongoDB) or paste it below:
+            </p>
+            <div>
+              <input
+                id="gsheet-sa-file-input"
+                type="file"
+                accept=".json,application/json"
+                class="hidden"
+              />
+              <button
+                id="gsheet-sa-file-btn"
+                type="button"
+                class="btn btn-xs h-8 btn-outline rounded-full border-base-content/20 font-medium px-3.5"
+              >
+                Load .json key file
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="gsheet-sa-json-input"
+            name="googleServiceAccountJson"
+            rows="3"
+            dir="ltr"
+            spellcheck="false"
+            placeholder='{"type":"service_account","client_email":"insource-leads@your-project.iam.gserviceaccount.com","private_key":"-----BEGIN PRIVATE KEY-----\n..."}'
+            class="textarea w-full rounded-xl font-mono text-[11px] bg-base-200/45 border-base-content/15 focus:border-primary"
+          ></textarea>
+
+          <details class="text-xs text-base-content/65">
+            <summary class="cursor-pointer font-medium text-base-content/80 hover:text-base-content select-none">
+              How to get a free Google Service Account key (60 seconds)
+            </summary>
+            <ol class="list-decimal ps-5 mt-2 space-y-1 leading-relaxed">
+              <li>Open <a href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noopener noreferrer" class="link text-[#233927] dark:text-[#95eb4b]">Google Cloud Console → Google Sheets API</a> and click <strong>Enable</strong>.</li>
+              <li>Go to <strong>IAM &amp; Admin → Service Accounts</strong>, click <strong>Create Service Account</strong> (e.g. <code class="font-mono">insource-leads</code>).</li>
+              <li>Open the new account → <strong>Keys</strong> tab → <strong>Add Key → Create new key → JSON</strong> (downloads a <code class="font-mono">.json</code> file).</li>
+              <li>Load that <code class="font-mono">.json</code> file above (or set <code class="font-mono">GOOGLE_SERVICE_ACCOUNT_JSON</code> in your hosting env vars), then share your Google Sheet with its email as <strong>Editor</strong>.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+
+      <!-- Step 2: Paste Google Sheet Link -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <fieldset class="fieldset lg:col-span-8 p-0">
+          <label for="google-sheet-url-input" class="flex items-center gap-2 text-xs font-semibold text-base-content mb-1.5">
+            <span class="w-5 h-5 rounded-full bg-[#233927] text-[#95eb4b] text-[11px] font-bold inline-flex items-center justify-center shrink-0">2</span>
+            <span>Paste your Google Sheet link</span>
+          </label>
+          <input
+            id="google-sheet-url-input"
+            name="googleSheetUrl"
+            type="url"
+            inputmode="url"
+            dir="ltr"
+            autocomplete="off"
+            value="<%= currentSettings.googleSheetUrl || '' %>"
+            placeholder="https://docs.google.com/spreadsheets/d/1AbCdEf.../edit#gid=0"
+            class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+          />
+          <p class="text-[11px] text-base-content/55 mt-1">
+            Copy the normal link from your browser bar. Clear it and save to disconnect Google Sheets.
+          </p>
+        </fieldset>
+
+        <fieldset class="fieldset lg:col-span-4 p-0">
+          <label for="google-sheet-tab-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+            Sheet tab name (optional)
+          </label>
+          <input
+            id="google-sheet-tab-input"
+            name="googleSheetTab"
+            type="text"
+            autocomplete="off"
+            value="<%= currentSettings.googleSheetTab || '' %>"
+            placeholder="Insource Leads (default)"
+            class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+          />
+          <p class="text-[11px] text-base-content/55 mt-1">
+            Always writes strictly to this tab (defaults to <strong>Insource Leads</strong> and creates it if missing).
+          </p>
+        </fieldset>
+      </div>
+
+      <!-- Actions Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="save-google-sheet-btn"
+            type="submit"
+            class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6"
+          >
+            Save &amp; connect sheet
+          </button>
+          <button
+            id="test-google-sheet-btn"
+            type="button"
+            class="btn btn-outline btn-sm h-10 rounded-full border-base-content/15 font-medium px-5"
+          >
+            Test &amp; set up columns
+          </button>
+          <button
+            id="sync-all-leads-btn"
+            type="button"
+            class="btn btn-ghost btn-sm h-10 rounded-full border border-base-content/12 font-medium px-4"
+          >
+            Sync unsynced leads
+          </button>
+        </div>
+        <p id="gsheet-unsaved-hint" class="hidden text-xs text-warning font-medium">
+          Unsaved changes — click "Save &amp; connect sheet" before testing.
+        </p>
+      </div>
+    </form>
+
+    <div id="gsheet-feedback" class="hidden" aria-live="polite"></div>
+  </div>
+
+  <!-- 3. Custom Webhook (Optional — Zapier, Make, n8n, or Custom CRM Endpoint) -->
+  <div class="rounded-2xl border border-base-content/10 bg-base-200/25 p-5 sm:p-6 space-y-5">
     <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
       <div>
-        <h3 class="font-display text-base sm:text-lg font-semibold tracking-tight text-base-content">
-          Google Sheets &amp; webhook delivery
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">
+          Custom webhook <span class="text-xs font-normal text-base-content/55">(optional — Zapier, Make, n8n, or CRM)</span>
         </h3>
         <p class="text-xs text-base-content/60 mt-1">
-          Automatically POST each new contact submission to your Google Apps Script Web App or automation endpoint.
+          Optional JSON POST delivery to an external automation endpoint (works independently or alongside Google Sheets).
         </p>
       </div>
       <span
@@ -256,7 +476,7 @@
     <form id="webhook-settings-form" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end" novalidate>
       <fieldset class="fieldset lg:col-span-7 p-0">
         <label for="webhook-url-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
-          Webhook / Google Apps Script URL
+          Webhook endpoint URL
         </label>
         <input
           id="webhook-url-input"
@@ -265,11 +485,11 @@
           inputmode="url"
           autocomplete="off"
           value="<%= currentSettings.webhookUrl || '' %>"
-          placeholder="https://script.google.com/macros/s/.../exec"
+          placeholder="https://hooks.zapier.com/... or custom endpoint"
           class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
         />
         <p class="text-[11px] text-base-content/55 mt-1">
-          Clear the URL and save to disable external sync.
+          Clear the URL and save to disable webhook delivery.
         </p>
       </fieldset>
 
@@ -320,7 +540,7 @@
           <button
             id="save-settings-btn"
             type="submit"
-            class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6"
+            class="btn btn-sm h-10 rounded-full bg-base-content text-base-100 hover:opacity-90 border-0 font-semibold px-6"
           >
             Save webhook settings
           </button>
@@ -341,7 +561,7 @@
     <div id="webhook-test-feedback" class="hidden" aria-live="polite"></div>
   </div>
 
-  <!-- 3. View Brief & Editable Admin Notes Modal -->
+  <!-- 4. View Brief & Editable Admin Notes Modal -->
   <dialog id="lead-brief-modal" class="modal">
     <div class="modal-box max-w-2xl bg-base-100 border border-base-content/12 rounded-2xl space-y-5 p-6">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-content/10 pb-4">

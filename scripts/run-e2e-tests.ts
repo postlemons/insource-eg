@@ -1,10 +1,10 @@
 import { execSync, spawn, ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
+import { MongoClient } from 'mongodb';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 import { HeadlessBrowser, CDPPage } from '../tests/e2e/cdp';
 import { runTier1Tests } from '../tests/e2e/tier1-routes';
 import { runTier2Tests } from '../tests/e2e/tier2-pillars';
@@ -59,44 +59,65 @@ function allocateFreePort(): Promise<number> {
 class ManagedServerController {
   public readonly port: number;
   public readonly baseUrl: string;
-  public readonly tempRoot: string;
-  public readonly dataDir: string;
-  public readonly uploadsDir: string;
   public readonly adminUser: string;
   public readonly adminPass: string;
+  public readonly mongoDbName: string;
+  private mongoUri = '';
+  private memoryServer: MongoMemoryServer | null = null;
+  private usesExternalTestUri = false;
   private readonly sessionSecret: string;
   private child: ChildProcess | null = null;
 
   constructor(port: number, adminUser: string, adminPass: string) {
     this.port = port;
     this.baseUrl = `http://127.0.0.1:${port}`;
-    this.tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'insource-e2e-'));
-    this.dataDir = path.join(this.tempRoot, 'data');
-    this.uploadsDir = path.join(this.tempRoot, 'uploads');
     this.adminUser = adminUser;
     this.adminPass = adminPass;
+    this.mongoDbName = `insource_e2e_${crypto.randomBytes(4).toString('hex')}`;
     this.sessionSecret = crypto.randomBytes(32).toString('hex');
   }
 
+  public async initMongo(): Promise<void> {
+    if (this.mongoUri) return;
+    const explicitTestUri = process.env.MONGODB_TEST_URI?.trim();
+    if (explicitTestUri) {
+      this.mongoUri = explicitTestUri;
+      this.usesExternalTestUri = true;
+      console.log(`[MONGO] Using isolated test database "${this.mongoDbName}" on MONGODB_TEST_URI`);
+      return;
+    }
+
+    console.log('[MONGO] Starting isolated in-memory MongoDB server (MongoMemoryServer)...');
+    this.memoryServer = await MongoMemoryServer.create({
+      instance: {
+        dbName: this.mongoDbName,
+      },
+    });
+    this.mongoUri = this.memoryServer.getUri();
+    console.log(`[MONGO] In-memory MongoDB ready (db="${this.mongoDbName}")`);
+  }
+
   public async start(): Promise<void> {
-    fs.mkdirSync(this.dataDir, { recursive: true });
-    fs.mkdirSync(this.uploadsDir, { recursive: true });
+    await this.initMongo();
 
     let outputLog = '';
     let earlyExitCode: number | null = null;
 
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      SKIP_DOTENV: '1',
+      PORT: String(this.port),
+      HOST: '127.0.0.1',
+      MONGODB_URI: this.mongoUri,
+      MONGODB_DB_NAME: this.mongoDbName,
+      ADMIN_USERNAME: this.adminUser,
+      ADMIN_PASSWORD: this.adminPass,
+      SESSION_SECRET: this.sessionSecret,
+    };
+
     const proc = spawn(process.execPath, [path.resolve(process.cwd(), 'dist/server.js')], {
       cwd: process.cwd(),
-      env: {
-        ...process.env,
-        PORT: String(this.port),
-        HOST: '127.0.0.1',
-        DATA_DIR: this.dataDir,
-        UPLOADS_DIR: this.uploadsDir,
-        ADMIN_USERNAME: this.adminUser,
-        ADMIN_PASSWORD: this.adminPass,
-        SESSION_SECRET: this.sessionSecret,
-      },
+      env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -112,14 +133,14 @@ class ManagedServerController {
 
     this.child = proc;
 
-    const deadline = Date.now() + 12000;
+    const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
       if (earlyExitCode !== null) {
         throw new Error(`Managed server exited prematurely (code=${earlyExitCode}):\n${outputLog}`);
       }
       const healthy = await pingEndpoint(`${this.baseUrl}/health`);
       if (healthy) return;
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 120));
     }
     throw new Error(`Timed out waiting for managed server at ${this.baseUrl}/health:\n${outputLog}`);
   }
@@ -159,19 +180,37 @@ class ManagedServerController {
     await this.start();
   }
 
+  private async dropTestDatabase(): Promise<void> {
+    if (!this.mongoUri) return;
+    const client = new MongoClient(this.mongoUri, { serverSelectionTimeoutMS: 3000 });
+    try {
+      await client.connect();
+      await client.db(this.mongoDbName).dropDatabase();
+    } catch {
+      // Best-effort cleanup
+    } finally {
+      try {
+        await client.close();
+      } catch {}
+    }
+  }
+
   public async resetData(): Promise<void> {
     await this.stop();
-    fs.rmSync(this.dataDir, { recursive: true, force: true });
-    fs.rmSync(this.uploadsDir, { recursive: true, force: true });
+    await this.dropTestDatabase();
     await this.start();
   }
 
   public async cleanup(): Promise<void> {
     await this.stop();
-    if (fs.existsSync(this.tempRoot)) {
+    if (this.usesExternalTestUri) {
+      await this.dropTestDatabase();
+    }
+    if (this.memoryServer) {
       try {
-        fs.rmSync(this.tempRoot, { recursive: true, force: true });
+        await this.memoryServer.stop();
       } catch {}
+      this.memoryServer = null;
     }
   }
 }
@@ -255,7 +294,7 @@ async function main(): Promise<void> {
 
     console.log(`\n================================================================================`);
     console.log(`  INSOURCE MARKETING SITE — E2E TEST SUITE RUNNER`);
-    console.log(`  Mode: ${isManaged ? 'Managed Isolated Server' : 'External Server'} | Target: ${baseUrl}`);
+    console.log(`  Mode: ${isManaged ? 'Managed Isolated MongoDB Server' : 'External Server'} | Target: ${baseUrl}`);
     console.log(`  Tiers: [${selectedTiers.join(', ')}] | Timestamp: ${new Date().toISOString()}`);
     console.log(`================================================================================`);
 
@@ -328,7 +367,7 @@ async function main(): Promise<void> {
       }
 
       if (selectedTiers.includes(6) && page) {
-        await runAndRecord('Executing Tier 6 tests (Bilingual Blog, Admin Publishing & Restart Persistence)...', () =>
+        await runAndRecord('Executing Tier 6 tests (Bilingual Blog, Publishing & MongoDB Restart Persistence)...', () =>
           runTier6Tests(page!, ctx)
         );
       }
@@ -346,7 +385,7 @@ async function main(): Promise<void> {
       }
 
       if (selectedTiers.includes(9) && page) {
-        await runAndRecord('Executing Tier 9 tests (Protected /admin, Content/Media Editing & Restart Persistence)...', () =>
+        await runAndRecord('Executing Tier 9 tests (Protected /analytics/manage, Stateless CMS & MongoDB Persistence)...', () =>
           runTier9Tests(page!, ctx)
         );
       }
@@ -358,7 +397,7 @@ async function main(): Promise<void> {
       }
 
       if (selectedTiers.includes(11) && page) {
-        await runAndRecord('Executing Tier 11 tests (Built-In Analytics & Optional Umami/GA4 Tag Injection)...', () =>
+        await runAndRecord('Executing Tier 11 tests (MongoDB Analytics, Fingerprints, Bot Detection & Tag Injection)...', () =>
           runTier11Tests(page!, ctx)
         );
       }
@@ -370,7 +409,7 @@ async function main(): Promise<void> {
     }
     if (managedServer) {
       await managedServer.cleanup();
-      console.log('[SERVER] Managed isolated server stopped & temp storage cleaned up');
+      console.log('[SERVER] Managed isolated server & MongoDB test instance stopped cleanly');
     }
   }
 

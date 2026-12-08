@@ -49,11 +49,11 @@ export const PRICING_PAGE: Record<Locale, PricingPageContent> = {
       'Flexible seat counts and shift hours without rigid multi-year lock-in',
     ],
     markers: [
-      { value: '1 Business Day', label: 'Direct operations lead response' },
+      { value: '3 Business Days', label: 'Direct operations lead response' },
       { value: 'Mutual NDA', label: 'Available before sharing workflows' },
     ],
     formTitle: 'Scope your custom plan',
-    formSubtitle: 'Tell us your goals and an operations lead will reply within 1 business day.',
+    formSubtitle: 'Tell us your goals and an operations lead will reply within 3 business days.',
     inquiryType: 'Custom Pricing Inquiry',
     focusLabel: 'What are you looking to scale? *',
     focusOptions: [
@@ -111,11 +111,11 @@ export const PRICING_PAGE: Record<Locale, PricingPageContent> = {
       'مرونة في تعديل عدد المقاعد وساعات التغطية دون التزام طويل الأجل',
     ],
     markers: [
-      { value: 'يوم عمل واحد', label: 'رد مباشر من قائد العمليات' },
+      { value: '3 أيام عمل', label: 'رد مباشر من قائد العمليات' },
       { value: 'اتفاقية NDA', label: 'متاحة قبل مشاركة تفاصيل العمل' },
     ],
     formTitle: 'حدّد نطاق خطتك المخصصة',
-    formSubtitle: 'شاركنا أهدافك وسيرد عليك قائد العمليات خلال يوم عمل واحد.',
+    formSubtitle: 'شاركنا أهدافك وسيرد عليك قائد العمليات خلال 3 أيام عمل.',
     inquiryType: 'طلب تسعير مخصص',
     focusLabel: 'ما الذي تريد بناءه أو توسيعه؟ *',
     focusOptions: [

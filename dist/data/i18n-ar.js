@@ -29,6 +29,7 @@ exports.AR_UI = {
     blog: blog_1.BLOG_UI.ar,
     detail: site_1.SITE_DETAIL_UI.ar,
     error404: site_1.SITE_ERROR_404.ar,
+    error503: site_1.SITE_ERROR_503.ar,
     footer: site_1.SITE_FOOTER.ar,
 };
 exports.AR_SEO = site_1.SITE_AR_SEO;

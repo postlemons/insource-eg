@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import type { Express, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ADMIN_BASE_PATH } from '../middleware/auth';
 import { buildLocalizedPath, sanitizeRelativeRedirect } from '../middleware/locale';
 import {
   classifyDevice,
@@ -12,6 +13,7 @@ import { listPublishedPosts } from '../services/blogService';
 import { createLead } from '../services/leadService';
 import { AppError } from '../types/cms';
 import type { Locale } from '../types/cms';
+import type { UiDictionary } from '../types/i18n';
 import { ABOUT_PAGE, SUCCESS_PARTNERS } from '../content/about';
 import { getAllServiceSlugs } from '../content/services';
 import {
@@ -39,7 +41,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function sitemapHandler(_req: Request, res: Response): void {
+export async function sitemapHandler(_req: Request, res: Response): Promise<void> {
   const baseUrl = 'https://insource-eg.com';
   const staticPaths = [
     '/',
@@ -50,7 +52,7 @@ export function sitemapHandler(_req: Request, res: Response): void {
     '/blog',
     '/contact',
   ];
-  const publishedPosts = listPublishedPosts();
+  const publishedPosts = await listPublishedPosts();
 
   const urls: Array<{ enPath: string; arPath: string; lastmod?: string | undefined }> = [];
 
@@ -99,9 +101,11 @@ ${entriesXml}
 export function robotsHandler(_req: Request, res: Response): void {
   const txt = `User-Agent: *
 Allow: /
+Disallow: ${ADMIN_BASE_PATH}
 Disallow: /admin
-Disallow: /api/admin
+Disallow: /api/
 Disallow: /dashboard
+Disallow: /lang/
 
 Host: https://insource-eg.com
 Sitemap: https://insource-eg.com/sitemap.xml
@@ -131,7 +135,12 @@ export function langSwitchHandler(req: Request, res: Response): void {
   try {
     const parsed = new URL(safeRaw, 'https://insource-eg.com');
     const strippedPath = parsed.pathname.replace(/^\/ar(?=\/|$)/, '') || '/';
-    if (strippedPath.startsWith('/admin') || strippedPath.startsWith('/api')) {
+    if (
+      strippedPath === ADMIN_BASE_PATH ||
+      strippedPath.startsWith(`${ADMIN_BASE_PATH}/`) ||
+      strippedPath.startsWith('/admin') ||
+      strippedPath.startsWith('/api')
+    ) {
       targetUrl = buildLocalizedPath('/', targetLocale);
     } else {
       targetUrl = `${buildLocalizedPath(strippedPath, targetLocale)}${parsed.search}${parsed.hash}`;
@@ -165,6 +174,16 @@ export function registerOgBannerRoutes(app: Express, ogDir: string): void {
     serveOgBanner(res, 'home-twitter.png');
   });
 
+  const topLevelSections = ['about', 'services', 'pricing', 'contact', 'blog'] as const;
+  for (const section of topLevelSections) {
+    app.get(`/${section}/opengraph-image`, (_req: Request, res: Response): void => {
+      serveOgBanner(res, `${section}-og.png`);
+    });
+    app.get(`/${section}/twitter-image`, (_req: Request, res: Response): void => {
+      serveOgBanner(res, `${section}-twitter.png`);
+    });
+  }
+
   app.get('/services/:slug/opengraph-image', (req: Request, res: Response): void => {
     const slug = extractSingleParam(req.params.slug);
     serveOgBanner(res, `services-${slug || 'digital-cx'}-og.png`);
@@ -194,8 +213,9 @@ function resolveLeadSourcePage(raw: string, locale: Locale): string {
 export function createPublicRouter(locale: Locale): Router {
   const router = express.Router();
 
-  router.get('/', (req: Request, res: Response): void => {
-    const data = getHomePageData(locale);
+  router.get('/', async (req: Request, res: Response): Promise<void> => {
+    const preloadedUi = res.locals.ui as UiDictionary | undefined;
+    const data = await getHomePageData(locale, preloadedUi);
     trackPublicPageview(req, locale, buildLocalizedPath('/', locale));
     res.render('pages/home', {
       title: data.title,
@@ -204,8 +224,9 @@ export function createPublicRouter(locale: Locale): Router {
     });
   });
 
-  router.get('/services', (req: Request, res: Response): void => {
-    const data = getServicesHubData(locale);
+  router.get('/services', async (req: Request, res: Response): Promise<void> => {
+    const preloadedUi = res.locals.ui as UiDictionary | undefined;
+    const data = await getServicesHubData(locale, preloadedUi);
     trackPublicPageview(req, locale, buildLocalizedPath('/services', locale));
     res.render('pages/services-hub', {
       title: data.title,
@@ -214,16 +235,30 @@ export function createPublicRouter(locale: Locale): Router {
     });
   });
 
-  router.get('/services/:slug', (req: Request, res: Response): void => {
+  router.get('/services/:slug', async (req: Request, res: Response): Promise<void> => {
     const slug = extractSingleParam(req.params.slug);
     const routeKey = `/services/${slug}`;
-    const data = getDetailPageData(routeKey, locale);
-    const ui = getUiDictionary(locale);
+    const preloadedUi = res.locals.ui as UiDictionary | undefined;
+    const ui = preloadedUi ?? (await getUiDictionary(locale));
+    const data = await getDetailPageData(routeKey, locale, ui);
 
     if (!data) {
+      res.removeHeader('Link');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.status(404).render('pages/404', {
         title: ui.detail.notFoundServiceTitle,
         currentPath: routeKey,
+        requestedPath: req.originalUrl.split('?')[0] || req.path,
+        isErrorPage: true,
+        seo: {
+          ...res.locals.seo,
+          title: ui.detail.notFoundServiceTitle,
+          description: ui.error404.description,
+          ogTitle: ui.detail.notFoundServiceTitle,
+          ogDescription: ui.error404.description,
+          robots: 'noindex, nofollow',
+          jsonLd: [],
+        },
       });
       return;
     }
@@ -247,8 +282,9 @@ export function createPublicRouter(locale: Locale): Router {
     });
   });
 
-  router.get('/pricing', (req: Request, res: Response): void => {
-    const data = getPricingData(locale);
+  router.get('/pricing', async (req: Request, res: Response): Promise<void> => {
+    const preloadedUi = res.locals.ui as UiDictionary | undefined;
+    const data = await getPricingData(locale, preloadedUi);
     trackPublicPageview(req, locale, buildLocalizedPath('/pricing', locale));
     res.render('pages/pricing', {
       title: data.title,
@@ -257,8 +293,9 @@ export function createPublicRouter(locale: Locale): Router {
     });
   });
 
-  router.get('/contact', (req: Request, res: Response): void => {
-    const data = getContactPageData(locale);
+  router.get('/contact', async (req: Request, res: Response): Promise<void> => {
+    const preloadedUi = res.locals.ui as UiDictionary | undefined;
+    const data = await getContactPageData(locale, preloadedUi);
     const rawService = typeof req.query.service === 'string' ? req.query.service.trim() : '';
     const selectedServiceSlug = /^[a-z0-9-]+$/i.test(rawService) ? rawService.toLowerCase() : '';
     trackPublicPageview(req, locale, buildLocalizedPath('/contact', locale));
@@ -277,8 +314,8 @@ export function createPublicRouter(locale: Locale): Router {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const effectiveLocale: Locale =
       locale === 'ar' ? 'ar' : body.locale === 'ar' ? 'ar' : 'en';
-    const data = getContactPageData(effectiveLocale);
-    const ui = getUiDictionary(effectiveLocale);
+    const ui = await getUiDictionary(effectiveLocale);
+    const data = await getContactPageData(effectiveLocale, ui);
     const wantsJson = Boolean(
       (req.headers.accept && req.headers.accept.includes('application/json')) ||
         req.is('application/json')
@@ -340,8 +377,8 @@ export function createPublicRouter(locale: Locale): Router {
           ok: true,
           message:
             effectiveLocale === 'ar'
-              ? 'تم استلام طلبك بنجاح. سيتواصل معك قائد العمليات في إنسورس خلال يوم عمل واحد.'
-              : 'Inquiry received. An Insource operations lead will respond within 1 business day.',
+              ? 'تم استلام طلبك بنجاح. سيتواصل معك قائد العمليات في إنسورس خلال 3 أيام عمل.'
+              : 'Inquiry received. An Insource operations lead will respond within 3 business days.',
           submission,
         });
         return;

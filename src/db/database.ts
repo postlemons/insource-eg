@@ -1,478 +1,480 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { MongoClient } from 'mongodb';
+import type { Collection, Db } from 'mongodb';
 import { INITIAL_BLOG_POSTS } from '../content/blog';
 import { SITE_SETTING_KEYS } from '../types/cms';
-import type { DatabaseRow } from '../types/cms';
+import type {
+  AnalyticsEventType,
+  BlogPostStatus,
+  BotCategory,
+  DeviceClass,
+  LeadStatus,
+  Locale,
+  WebhookSyncStatus,
+} from '../types/cms';
 
-let dbInstance: DatabaseSync | null = null;
-let exitHookRegistered = false;
-
-export function getDataDir(): string {
-  const envVal = process.env.DATA_DIR;
-  if (envVal && envVal.trim().length > 0) {
-    return path.resolve(envVal.trim());
-  }
-  return path.resolve(process.cwd(), 'data');
+export interface AdminSessionDoc {
+  tokenHash: string;
+  username: string;
+  csrfToken: string;
+  createdAt: string;
+  expiresAt: string;
+  expiresAtDate: Date;
 }
 
-export function getUploadsDir(): string {
-  const envVal = process.env.UPLOADS_DIR;
-  if (envVal && envVal.trim().length > 0) {
-    return path.resolve(envVal.trim());
-  }
-  return path.resolve(process.cwd(), 'public/uploads');
+export interface SiteSettingDoc {
+  key: string;
+  value: string;
+  updatedAt: string;
 }
 
-export function getDbPath(): string {
-  return path.join(getDataDir(), 'insource.sqlite');
+export interface CmsOverrideDoc {
+  locale: Locale;
+  sectionKey: string;
+  content: Record<string, unknown>;
+  updatedAt: string;
 }
 
-function initSchema(db: DatabaseSync): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS admin_sessions (
-      token_hash TEXT PRIMARY KEY,
-      username TEXT NOT NULL,
-      csrf_token TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      expires_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires
-      ON admin_sessions(expires_at);
-
-    CREATE TABLE IF NOT EXISTS site_settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS cms_overrides (
-      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
-      section_key TEXT NOT NULL,
-      content_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (locale, section_key)
-    );
-
-    CREATE TABLE IF NOT EXISTS media_assets (
-      id TEXT PRIMARY KEY,
-      filename TEXT NOT NULL UNIQUE,
-      original_name TEXT NOT NULL,
-      mime_type TEXT NOT NULL,
-      size_bytes INTEGER NOT NULL,
-      url TEXT NOT NULL,
-      alt_en TEXT NOT NULL DEFAULT '',
-      alt_ar TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_media_created
-      ON media_assets(created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS blog_posts (
-      id TEXT PRIMARY KEY,
-      slug TEXT NOT NULL UNIQUE,
-      status TEXT NOT NULL CHECK(status IN ('draft', 'published')),
-      category_en TEXT NOT NULL,
-      category_ar TEXT NOT NULL,
-      title_en TEXT NOT NULL,
-      title_ar TEXT NOT NULL,
-      excerpt_en TEXT NOT NULL,
-      excerpt_ar TEXT NOT NULL,
-      body_en TEXT NOT NULL,
-      body_ar TEXT NOT NULL,
-      featured_image TEXT NOT NULL DEFAULT '',
-      featured_image_alt_en TEXT NOT NULL DEFAULT '',
-      featured_image_alt_ar TEXT NOT NULL DEFAULT '',
-      author_name TEXT NOT NULL DEFAULT 'Insource Editorial',
-      reading_time_min INTEGER NOT NULL DEFAULT 4,
-      seo_title_en TEXT NOT NULL DEFAULT '',
-      seo_title_ar TEXT NOT NULL DEFAULT '',
-      seo_desc_en TEXT NOT NULL DEFAULT '',
-      seo_desc_ar TEXT NOT NULL DEFAULT '',
-      published_at TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_blog_status_pub
-      ON blog_posts(status, published_at DESC);
-
-    CREATE TABLE IF NOT EXISTS contact_leads (
-      id TEXT PRIMARY KEY,
-      reference_id TEXT NOT NULL UNIQUE,
-      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
-      full_name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      company TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      focus_area TEXT NOT NULL,
-      monthly_volume TEXT NOT NULL DEFAULT '',
-      message TEXT NOT NULL DEFAULT '',
-      source_page TEXT NOT NULL DEFAULT '/contact',
-      status TEXT NOT NULL DEFAULT 'New' CHECK(status IN ('New', 'Replied', 'Archived')),
-      admin_notes TEXT NOT NULL DEFAULT '',
-      webhook_status TEXT NOT NULL DEFAULT 'not_configured'
-        CHECK(webhook_status IN ('not_configured', 'pending', 'synced', 'failed')),
-      webhook_attempts INTEGER NOT NULL DEFAULT 0,
-      webhook_last_attempt_at TEXT,
-      webhook_last_status_code INTEGER,
-      webhook_last_error TEXT,
-      webhook_synced_at TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_leads_status
-      ON contact_leads(status);
-    CREATE INDEX IF NOT EXISTS idx_leads_locale
-      ON contact_leads(locale);
-    CREATE INDEX IF NOT EXISTS idx_leads_webhook
-      ON contact_leads(webhook_status);
-    CREATE INDEX IF NOT EXISTS idx_leads_created
-      ON contact_leads(created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS analytics_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      event_type TEXT NOT NULL CHECK(event_type IN ('pageview', 'conversion')),
-      path TEXT NOT NULL,
-      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
-      referrer_host TEXT NOT NULL DEFAULT '',
-      device_class TEXT NOT NULL DEFAULT 'desktop',
-      country_code TEXT NOT NULL DEFAULT '',
-      utm_source TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_analytics_created
-      ON analytics_events(created_at, event_type, locale);
-    CREATE INDEX IF NOT EXISTS idx_analytics_path
-      ON analytics_events(path, locale);
-
-    CREATE TABLE IF NOT EXISTS analytics_visits (
-      visit_id TEXT PRIMARY KEY,
-      session_id TEXT NOT NULL DEFAULT '',
-      path TEXT NOT NULL,
-      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
-      device_class TEXT NOT NULL DEFAULT 'desktop',
-      country_code TEXT NOT NULL DEFAULT '',
-      referrer_host TEXT NOT NULL DEFAULT '',
-      utm_source TEXT NOT NULL DEFAULT '',
-      duration_ms INTEGER NOT NULL DEFAULT 0,
-      max_scroll_pct INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_analytics_visits_created
-      ON analytics_visits(created_at, path);
-    CREATE INDEX IF NOT EXISTS idx_analytics_visits_session
-      ON analytics_visits(session_id, created_at);
-    CREATE INDEX IF NOT EXISTS idx_analytics_visits_country
-      ON analytics_visits(country_code, created_at);
-
-    CREATE TABLE IF NOT EXISTS analytics_section_reads (
-      visit_id TEXT NOT NULL,
-      path TEXT NOT NULL,
-      section_key TEXT NOT NULL,
-      section_label TEXT NOT NULL,
-      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
-      dwell_ms INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (visit_id, section_key)
-    );
-    CREATE INDEX IF NOT EXISTS idx_analytics_sections_created
-      ON analytics_section_reads(created_at, section_key);
-
-    CREATE TABLE IF NOT EXISTS analytics_clicks (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      visit_id TEXT NOT NULL DEFAULT '',
-      path TEXT NOT NULL,
-      locale TEXT NOT NULL CHECK(locale IN ('en', 'ar')),
-      target_href TEXT NOT NULL,
-      label TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_analytics_clicks_created
-      ON analytics_clicks(created_at, path);
-  `);
-
-  // Safe idempotent column migrations for pre-existing databases
-  const eventCols = db.prepare('PRAGMA table_info(analytics_events)').all() as DatabaseRow[];
-  const eventColNames = new Set(eventCols.map((c) => readString(c, 'name')));
-  if (!eventColNames.has('country_code')) {
-    db.exec("ALTER TABLE analytics_events ADD COLUMN country_code TEXT NOT NULL DEFAULT ''");
-  }
-  if (!eventColNames.has('utm_source')) {
-    db.exec("ALTER TABLE analytics_events ADD COLUMN utm_source TEXT NOT NULL DEFAULT ''");
-  }
+export interface BlogPostDoc {
+  id: string;
+  slug: string;
+  status: BlogPostStatus;
+  categoryEn: string;
+  categoryAr: string;
+  titleEn: string;
+  titleAr: string;
+  excerptEn: string;
+  excerptAr: string;
+  bodyEn: string;
+  bodyAr: string;
+  featuredImage: string;
+  featuredImageAltEn: string;
+  featuredImageAltAr: string;
+  authorName: string;
+  readingTimeMin: number;
+  seoTitleEn: string;
+  seoTitleAr: string;
+  seoDescEn: string;
+  seoDescAr: string;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
-function seedDefaults(db: DatabaseSync): void {
+export interface ContactLeadDoc {
+  id: string;
+  referenceId: string;
+  locale: Locale;
+  fullName: string;
+  email: string;
+  company: string;
+  phone: string;
+  focusArea: string;
+  monthlyVolume: string;
+  message: string;
+  sourcePage: string;
+  status: LeadStatus;
+  adminNotes: string;
+  webhookStatus: WebhookSyncStatus;
+  webhookAttempts: number;
+  webhookLastAttemptAt: string | null;
+  webhookLastStatusCode: number | null;
+  webhookLastError: string | null;
+  webhookSyncedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnalyticsEventDoc {
+  eventType: AnalyticsEventType;
+  path: string;
+  locale: Locale;
+  platform: string;
+  referrerHost: string;
+  utmSource: string;
+  deviceClass: DeviceClass;
+  browser: string;
+  browserVersion: string;
+  os: string;
+  osVersion: string;
+  countryCode: string;
+  isBot: boolean;
+  botScore: number;
+  botCategory: BotCategory;
+  botSignals: string[];
+  ipHash: string;
+  fingerprintHash: string;
+  userAgent: string;
+  acceptLanguage: string;
+  secChUa: string;
+  createdAt: string;
+}
+
+export interface AnalyticsVisitDoc {
+  visitId: string;
+  sessionId: string;
+  fingerprintHash: string;
+  ipHash: string;
+  path: string;
+  locale: Locale;
+  platform: string;
+  deviceClass: DeviceClass;
+  browser: string;
+  browserVersion: string;
+  os: string;
+  osVersion: string;
+  countryCode: string;
+  referrerHost: string;
+  utmSource: string;
+  screenRes: string;
+  viewportRes: string;
+  colorDepth: number | null;
+  pixelRatio: number;
+  cpuCores: number | null;
+  deviceMemoryGb: number | null;
+  touchPoints: number | null;
+  language: string;
+  languages: string;
+  platformHint: string;
+  colorScheme: string;
+  reducedMotion: boolean;
+  cookiesEnabled: boolean;
+  doNotTrack: string;
+  connectionType: string;
+  timezone: string;
+  webglRenderer: string;
+  canvasHash: string;
+  webdriver: boolean;
+  outerWidthZero: boolean;
+  interactionCount: number;
+  isBot: boolean;
+  botScore: number;
+  botCategory: BotCategory;
+  botSignals: string[];
+  userAgent: string;
+  durationMs: number;
+  maxScrollPct: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnalyticsSectionReadDoc {
+  visitId: string;
+  path: string;
+  sectionKey: string;
+  sectionLabel: string;
+  locale: Locale;
+  dwellMs: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AnalyticsClickDoc {
+  visitId: string;
+  path: string;
+  locale: Locale;
+  targetHref: string;
+  label: string;
+  createdAt: string;
+}
+
+export interface MongoCollections {
+  adminSessions: Collection<AdminSessionDoc>;
+  siteSettings: Collection<SiteSettingDoc>;
+  cmsOverrides: Collection<CmsOverrideDoc>;
+  blogPosts: Collection<BlogPostDoc>;
+  contactLeads: Collection<ContactLeadDoc>;
+  analyticsEvents: Collection<AnalyticsEventDoc>;
+  analyticsVisits: Collection<AnalyticsVisitDoc>;
+  analyticsSectionReads: Collection<AnalyticsSectionReadDoc>;
+  analyticsClicks: Collection<AnalyticsClickDoc>;
+}
+
+let mongoClient: MongoClient | null = null;
+let dbInstance: Db | null = null;
+let collectionsInstance: MongoCollections | null = null;
+let persistedSessionSecret: string | null = null;
+
+export function getMongoUri(): string {
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri) {
+    throw new Error(
+      'MONGODB_URI environment variable is required. Set MONGODB_URI (and optionally MONGODB_DB_NAME) before starting the server.'
+    );
+  }
+  return uri;
+}
+
+export function getMongoDbName(): string {
+  const name = process.env.MONGODB_DB_NAME?.trim();
+  return name && name.length > 0 ? name : 'insource';
+}
+
+function buildCollections(db: Db): MongoCollections {
+  return {
+    adminSessions: db.collection<AdminSessionDoc>('admin_sessions'),
+    siteSettings: db.collection<SiteSettingDoc>('site_settings'),
+    cmsOverrides: db.collection<CmsOverrideDoc>('cms_overrides'),
+    blogPosts: db.collection<BlogPostDoc>('blog_posts'),
+    contactLeads: db.collection<ContactLeadDoc>('contact_leads'),
+    analyticsEvents: db.collection<AnalyticsEventDoc>('analytics_events'),
+    analyticsVisits: db.collection<AnalyticsVisitDoc>('analytics_visits'),
+    analyticsSectionReads: db.collection<AnalyticsSectionReadDoc>('analytics_section_reads'),
+    analyticsClicks: db.collection<AnalyticsClickDoc>('analytics_clicks'),
+  };
+}
+
+async function ensureIndexes(cols: MongoCollections): Promise<void> {
+  await Promise.all([
+    cols.adminSessions.createIndex({ tokenHash: 1 }, { unique: true }),
+    cols.adminSessions.createIndex({ expiresAtDate: 1 }, { expireAfterSeconds: 0 }),
+
+    cols.siteSettings.createIndex({ key: 1 }, { unique: true }),
+
+    cols.cmsOverrides.createIndex({ locale: 1, sectionKey: 1 }, { unique: true }),
+
+    cols.blogPosts.createIndex({ id: 1 }, { unique: true }),
+    cols.blogPosts.createIndex({ slug: 1 }, { unique: true }),
+    cols.blogPosts.createIndex({ status: 1, publishedAt: -1 }),
+
+    cols.contactLeads.createIndex({ id: 1 }, { unique: true }),
+    cols.contactLeads.createIndex({ referenceId: 1 }, { unique: true }),
+    cols.contactLeads.createIndex({ status: 1 }),
+    cols.contactLeads.createIndex({ locale: 1 }),
+    cols.contactLeads.createIndex({ webhookStatus: 1 }),
+    cols.contactLeads.createIndex({ createdAt: -1 }),
+
+    cols.analyticsEvents.createIndex({ createdAt: -1, eventType: 1, locale: 1 }),
+    cols.analyticsEvents.createIndex({ path: 1, locale: 1 }),
+    cols.analyticsEvents.createIndex({ isBot: 1, createdAt: -1 }),
+    cols.analyticsEvents.createIndex({ platform: 1, createdAt: -1 }),
+    cols.analyticsEvents.createIndex({ browser: 1, os: 1, createdAt: -1 }),
+
+    cols.analyticsVisits.createIndex({ visitId: 1 }, { unique: true }),
+    cols.analyticsVisits.createIndex({ createdAt: -1, path: 1 }),
+    cols.analyticsVisits.createIndex({ sessionId: 1, createdAt: -1 }),
+    cols.analyticsVisits.createIndex({ fingerprintHash: 1, createdAt: -1 }),
+    cols.analyticsVisits.createIndex({ countryCode: 1, createdAt: -1 }),
+    cols.analyticsVisits.createIndex({ isBot: 1, createdAt: -1 }),
+
+    cols.analyticsSectionReads.createIndex({ visitId: 1, sectionKey: 1 }, { unique: true }),
+    cols.analyticsSectionReads.createIndex({ createdAt: -1, sectionKey: 1 }),
+
+    cols.analyticsClicks.createIndex({ createdAt: -1, path: 1 }),
+  ]);
+}
+
+async function seedDefaults(cols: MongoCollections): Promise<void> {
   const nowIso = new Date().toISOString();
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const insertSettingStmt = db.prepare(
-      'INSERT OR IGNORE INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)'
+
+  // 1. Seed default site_settings keys idempotently
+  await Promise.all(
+    SITE_SETTING_KEYS.map((key) =>
+      cols.siteSettings.updateOne(
+        { key },
+        { $setOnInsert: { key, value: '', updatedAt: nowIso } },
+        { upsert: true }
+      )
+    )
+  );
+
+  // 2. Ensure stateless persisted session secret exists when SESSION_SECRET env is omitted
+  const envSecret = process.env.SESSION_SECRET?.trim();
+  if (envSecret && envSecret.length >= 16) {
+    persistedSessionSecret = envSecret;
+  } else {
+    const generated = crypto.randomBytes(32).toString('hex');
+    const secretDoc = await cols.siteSettings.findOneAndUpdate(
+      { key: '__internal_session_secret' },
+      { $setOnInsert: { key: '__internal_session_secret', value: generated, updatedAt: nowIso } },
+      { upsert: true, returnDocument: 'after' }
     );
-    for (const key of SITE_SETTING_KEYS) {
-      insertSettingStmt.run(key, '', nowIso);
+    persistedSessionSecret = secretDoc?.value || generated;
+  }
+
+  // 3. Seed initial bilingual blog posts idempotently
+  const markerDoc = await cols.siteSettings.findOne({ key: '__internal_blog_seeded' });
+  const postCount = await cols.blogPosts.countDocuments({});
+
+  if (!markerDoc && postCount === 0) {
+    for (const post of INITIAL_BLOG_POSTS) {
+      const doc: BlogPostDoc = {
+        id: crypto.randomUUID(),
+        slug: post.slug,
+        status: post.status,
+        categoryEn: post.categoryEn,
+        categoryAr: post.categoryAr,
+        titleEn: post.titleEn,
+        titleAr: post.titleAr,
+        excerptEn: post.excerptEn,
+        excerptAr: post.excerptAr,
+        bodyEn: post.bodyEn,
+        bodyAr: post.bodyAr,
+        featuredImage: post.featuredImage ?? '',
+        featuredImageAltEn: post.featuredImageAltEn ?? '',
+        featuredImageAltAr: post.featuredImageAltAr ?? '',
+        authorName: post.authorName ?? 'Insource Editorial',
+        readingTimeMin: post.readingTimeMin ?? 4,
+        seoTitleEn: post.seoTitleEn ?? post.titleEn,
+        seoTitleAr: post.seoTitleAr ?? post.titleAr,
+        seoDescEn: post.seoDescEn ?? post.excerptEn,
+        seoDescAr: post.seoDescAr ?? post.excerptAr,
+        publishedAt: post.publishedAt,
+        createdAt: post.publishedAt,
+        updatedAt: post.publishedAt,
+      };
+      await cols.blogPosts.updateOne(
+        { slug: post.slug },
+        { $setOnInsert: doc },
+        { upsert: true }
+      );
     }
 
-    const markerRow = db
-      .prepare("SELECT value FROM site_settings WHERE key = '__internal_blog_seeded'")
-      .get() as DatabaseRow | undefined;
-    const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM blog_posts').get() as
-      | DatabaseRow
-      | undefined;
-    const postCount = countRow ? readNumber(countRow, 'cnt', 0) : 0;
-
-    if (!markerRow && postCount === 0) {
-      const insertPostStmt = db.prepare(`
-        INSERT INTO blog_posts (
-          id, slug, status, category_en, category_ar, title_en, title_ar,
-          excerpt_en, excerpt_ar, body_en, body_ar,
-          featured_image, featured_image_alt_en, featured_image_alt_ar,
-          author_name, reading_time_min,
-          seo_title_en, seo_title_ar, seo_desc_en, seo_desc_ar,
-          published_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
+    await Promise.all([
+      cols.siteSettings.updateOne(
+        { key: '__internal_blog_seeded' },
+        { $set: { key: '__internal_blog_seeded', value: '1', updatedAt: nowIso } },
+        { upsert: true }
+      ),
+      cols.siteSettings.updateOne(
+        { key: '__internal_blog_editorial_v2' },
+        { $set: { key: '__internal_blog_editorial_v2', value: '1', updatedAt: nowIso } },
+        { upsert: true }
+      ),
+    ]);
+  } else {
+    const v2MarkerDoc = await cols.siteSettings.findOne({ key: '__internal_blog_editorial_v2' });
+    if (!v2MarkerDoc) {
       for (const post of INITIAL_BLOG_POSTS) {
-        insertPostStmt.run(
-          crypto.randomUUID(),
-          post.slug,
-          post.status,
-          post.categoryEn,
-          post.categoryAr,
-          post.titleEn,
-          post.titleAr,
-          post.excerptEn,
-          post.excerptAr,
-          post.bodyEn,
-          post.bodyAr,
-          post.featuredImage ?? '',
-          post.featuredImageAltEn ?? '',
-          post.featuredImageAltAr ?? '',
-          post.authorName ?? 'Insource Editorial',
-          post.readingTimeMin ?? 4,
-          post.seoTitleEn ?? post.titleEn,
-          post.seoTitleAr ?? post.titleAr,
-          post.seoDescEn ?? post.excerptEn,
-          post.seoDescAr ?? post.excerptAr,
-          post.publishedAt,
-          post.publishedAt,
-          post.publishedAt
+        await cols.blogPosts.updateOne(
+          { slug: post.slug },
+          {
+            $set: {
+              categoryEn: post.categoryEn,
+              categoryAr: post.categoryAr,
+              titleEn: post.titleEn,
+              titleAr: post.titleAr,
+              excerptEn: post.excerptEn,
+              excerptAr: post.excerptAr,
+              bodyEn: post.bodyEn,
+              bodyAr: post.bodyAr,
+              featuredImage: post.featuredImage ?? '',
+              featuredImageAltEn: post.featuredImageAltEn ?? '',
+              featuredImageAltAr: post.featuredImageAltAr ?? '',
+              authorName: post.authorName ?? 'Insource Editorial',
+              readingTimeMin: post.readingTimeMin ?? 6,
+              seoTitleEn: post.seoTitleEn ?? post.titleEn,
+              seoTitleAr: post.seoTitleAr ?? post.titleAr,
+              seoDescEn: post.seoDescEn ?? post.excerptEn,
+              seoDescAr: post.seoDescAr ?? post.excerptAr,
+              publishedAt: post.publishedAt,
+              updatedAt: nowIso,
+            },
+            $setOnInsert: {
+              id: crypto.randomUUID(),
+              slug: post.slug,
+              status: post.status,
+              createdAt: post.publishedAt,
+            },
+          },
+          { upsert: true }
         );
       }
 
-      db.prepare(
-        "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('__internal_blog_seeded', '1', ?)"
-      ).run(nowIso);
-      db.prepare(
-        "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('__internal_blog_editorial_v2', '1', ?)"
-      ).run(nowIso);
+      await cols.siteSettings.updateOne(
+        { key: '__internal_blog_editorial_v2' },
+        { $set: { key: '__internal_blog_editorial_v2', value: '1', updatedAt: nowIso } },
+        { upsert: true }
+      );
     }
-
-    const v2MarkerRow = db
-      .prepare("SELECT value FROM site_settings WHERE key = '__internal_blog_editorial_v2'")
-      .get() as DatabaseRow | undefined;
-
-    if (!v2MarkerRow) {
-      const checkSlugStmt = db.prepare('SELECT id FROM blog_posts WHERE slug = ?');
-      const updateSeedStmt = db.prepare(`
-        UPDATE blog_posts SET
-          category_en = ?, category_ar = ?,
-          title_en = ?, title_ar = ?,
-          excerpt_en = ?, excerpt_ar = ?,
-          body_en = ?, body_ar = ?,
-          featured_image = ?, featured_image_alt_en = ?, featured_image_alt_ar = ?,
-          author_name = ?, reading_time_min = ?,
-          seo_title_en = ?, seo_title_ar = ?,
-          seo_desc_en = ?, seo_desc_ar = ?,
-          published_at = ?, updated_at = ?
-        WHERE slug = ?
-      `);
-      const insertSeedStmt = db.prepare(`
-        INSERT INTO blog_posts (
-          id, slug, status, category_en, category_ar, title_en, title_ar,
-          excerpt_en, excerpt_ar, body_en, body_ar,
-          featured_image, featured_image_alt_en, featured_image_alt_ar,
-          author_name, reading_time_min,
-          seo_title_en, seo_title_ar, seo_desc_en, seo_desc_ar,
-          published_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      for (const post of INITIAL_BLOG_POSTS) {
-        const existing = checkSlugStmt.get(post.slug) as DatabaseRow | undefined;
-        if (existing) {
-          updateSeedStmt.run(
-            post.categoryEn,
-            post.categoryAr,
-            post.titleEn,
-            post.titleAr,
-            post.excerptEn,
-            post.excerptAr,
-            post.bodyEn,
-            post.bodyAr,
-            post.featuredImage ?? '',
-            post.featuredImageAltEn ?? '',
-            post.featuredImageAltAr ?? '',
-            post.authorName ?? 'Insource Editorial',
-            post.readingTimeMin ?? 6,
-            post.seoTitleEn ?? post.titleEn,
-            post.seoTitleAr ?? post.titleAr,
-            post.seoDescEn ?? post.excerptEn,
-            post.seoDescAr ?? post.excerptAr,
-            post.publishedAt,
-            nowIso,
-            post.slug
-          );
-        } else {
-          insertSeedStmt.run(
-            crypto.randomUUID(),
-            post.slug,
-            post.status,
-            post.categoryEn,
-            post.categoryAr,
-            post.titleEn,
-            post.titleAr,
-            post.excerptEn,
-            post.excerptAr,
-            post.bodyEn,
-            post.bodyAr,
-            post.featuredImage ?? '',
-            post.featuredImageAltEn ?? '',
-            post.featuredImageAltAr ?? '',
-            post.authorName ?? 'Insource Editorial',
-            post.readingTimeMin ?? 6,
-            post.seoTitleEn ?? post.titleEn,
-            post.seoTitleAr ?? post.titleAr,
-            post.seoDescEn ?? post.excerptEn,
-            post.seoDescAr ?? post.excerptAr,
-            post.publishedAt,
-            post.publishedAt,
-            nowIso
-          );
-        }
-      }
-
-      db.prepare(
-        "INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('__internal_blog_editorial_v2', '1', ?)"
-      ).run(nowIso);
-    }
-
-    db.exec('COMMIT');
-  } catch (err) {
-    try {
-      db.exec('ROLLBACK');
-    } catch {
-      // Ignore rollback errors if transaction already closed
-    }
-    throw err;
   }
 }
 
-export function getDb(): DatabaseSync {
-  if (dbInstance !== null) {
+export async function initDatabase(): Promise<Db> {
+  if (dbInstance && mongoClient) {
     return dbInstance;
   }
 
-  fs.mkdirSync(getDataDir(), { recursive: true });
-  fs.mkdirSync(getUploadsDir(), { recursive: true });
+  const uri = getMongoUri();
+  const dbName = getMongoDbName();
 
-  const db = new DatabaseSync(getDbPath(), { timeout: 5000 });
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA busy_timeout = 5000;
-    PRAGMA foreign_keys = ON;
-    PRAGMA synchronous = NORMAL;
-  `);
+  const client = new MongoClient(uri, {
+    maxPoolSize: 20,
+    minPoolSize: 1,
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
+    socketTimeoutMS: 15000,
+  });
 
-  initSchema(db);
-  seedDefaults(db);
+  await client.connect();
+  const db = client.db(dbName);
+  await db.command({ ping: 1 });
 
+  const cols = buildCollections(db);
+  await ensureIndexes(cols);
+  await seedDefaults(cols);
+
+  mongoClient = client;
   dbInstance = db;
-  if (!exitHookRegistered) {
-    exitHookRegistered = true;
-    process.once('exit', () => {
-      closeDb();
-    });
-  }
+  collectionsInstance = cols;
 
   return db;
 }
 
-export function initDatabase(): DatabaseSync {
-  return getDb();
+export function getDb(): Db {
+  if (!dbInstance) {
+    throw new Error('MongoDB is not initialized. Await initDatabase() before querying.');
+  }
+  return dbInstance;
 }
 
-export function verifyDbHealthy(): boolean {
-  try {
-    const db = getDb();
-    const row = db.prepare('SELECT 1 AS ok').get() as DatabaseRow | undefined;
-    return row !== undefined && readNumber(row, 'ok', 0) === 1;
-  } catch {
+export function getCollections(): MongoCollections {
+  if (!collectionsInstance) {
+    throw new Error('MongoDB collections are not initialized. Await initDatabase() first.');
+  }
+  return collectionsInstance;
+}
+
+export function getPersistedSessionSecret(): string {
+  const envSecret = process.env.SESSION_SECRET?.trim();
+  if (envSecret && envSecret.length >= 16) {
+    return envSecret;
+  }
+  if (persistedSessionSecret && persistedSessionSecret.length >= 16) {
+    return persistedSessionSecret;
+  }
+  persistedSessionSecret = crypto.randomBytes(32).toString('hex');
+  return persistedSessionSecret;
+}
+
+export async function verifyDbHealthy(timeoutMs = 2000): Promise<boolean> {
+  if (!dbInstance) {
     return false;
   }
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const pingPromise = dbInstance.command({ ping: 1 }).then((res) => res?.ok === 1);
+    const timeoutPromise = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), timeoutMs);
+    });
+    return await Promise.race([pingPromise, timeoutPromise]);
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
-export function closeDb(): void {
-  if (dbInstance !== null) {
+export async function closeDb(): Promise<void> {
+  const client = mongoClient;
+  mongoClient = null;
+  dbInstance = null;
+  collectionsInstance = null;
+  if (client) {
     try {
-      dbInstance.close();
+      await client.close();
     } catch {
-      // Ignore already-closed errors
-    } finally {
-      dbInstance = null;
+      // Ignore already-closed client errors
     }
   }
-}
-
-export function resetDbForTesting(): void {
-  closeDb();
-}
-
-export function readString(row: DatabaseRow, key: string, fallback = ''): string {
-  const val = row[key];
-  return typeof val === 'string' ? val : fallback;
-}
-
-export function readNullableString(row: DatabaseRow, key: string): string | null {
-  const val = row[key];
-  return typeof val === 'string' ? val : null;
-}
-
-export function readNumber(row: DatabaseRow, key: string, fallback = 0): number {
-  const val = row[key];
-  if (typeof val === 'number') {
-    return Number.isFinite(val) ? val : fallback;
-  }
-  if (typeof val === 'bigint') {
-    return Number(val);
-  }
-  return fallback;
-}
-
-export function readNullableNumber(row: DatabaseRow, key: string): number | null {
-  const val = row[key];
-  if (typeof val === 'number') {
-    return Number.isFinite(val) ? val : null;
-  }
-  if (typeof val === 'bigint') {
-    return Number(val);
-  }
-  return null;
-}
-
-export function readEnum<T extends string>(
-  row: DatabaseRow,
-  key: string,
-  allowed: readonly T[],
-  fallback: T
-): T {
-  const val = row[key];
-  if (typeof val === 'string' && (allowed as readonly string[]).includes(val)) {
-    return val as T;
-  }
-  return fallback;
 }

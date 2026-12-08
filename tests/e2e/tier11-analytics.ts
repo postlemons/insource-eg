@@ -4,7 +4,7 @@ import { SuiteContext, TestCaseResult, TierResult } from './types';
 
 async function loginViaAdminUi(page: CDPPage, ctx: SuiteContext): Promise<void> {
   await page.clearSession();
-  await page.navigate(`${ctx.baseUrl}/admin/login`, 250);
+  await page.navigate(`${ctx.baseUrl}/analytics/manage/login`, 250);
   await page.waitForSelector('#admin-login-form');
   await page.fill('#admin-login-form input[name="username"]', ctx.adminUser);
   await page.fill('#admin-login-form input[name="password"]', ctx.adminPass);
@@ -17,7 +17,7 @@ async function loginViaAdminUi(page: CDPPage, ctx: SuiteContext): Promise<void> 
 async function createAuthedHttpClient(ctx: SuiteContext): Promise<{ client: HttpClient; csrfToken: string }> {
   const client = new HttpClient(ctx.baseUrl);
   const res = await client.postJson(
-    '/admin/login',
+    '/analytics/manage/login',
     { username: ctx.adminUser, password: ctx.adminPass },
     { Accept: 'application/json' }
   );
@@ -39,12 +39,32 @@ interface AnalyticsApiPayload {
     conversionRate: number;
     enViews: number;
     arViews: number;
+    uniqueSessions: number;
+    uniqueFingerprints: number;
+    humanViews: number;
+    suspectedBots: number;
+    verifiedCrawlers: number;
+    aiCrawlers: number;
+    botRatePct: number;
   };
   localeSplit: {
     enPct: number;
     arPct: number;
   };
   topPages: Array<{ path: string; views: number; enViews: number; arViews: number }>;
+  topPlatforms: Array<{ platform: string; visits: number; sharePct: number }>;
+  topBrowsers: Array<{ browser: string; visits: number; sharePct: number }>;
+  topOperatingSystems: Array<{ os: string; visits: number; sharePct: number }>;
+  botBreakdown: Array<{ category: string; label: string; visits: number; sharePct: number }>;
+  topBotAgents: Array<{ agent: string; category: string; visits: number; avgScore: number }>;
+  recentFingerprints: Array<{
+    fingerprintHash: string;
+    path: string;
+    platform: string;
+    browser: string;
+    os: string;
+    botCategory: string;
+  }>;
 }
 
 export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<TierResult> {
@@ -53,7 +73,7 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
   let baseline: AnalyticsApiPayload | null = null;
 
   try {
-    // 11.1 Capture Baseline & Generate Real Public EN/AR Visits + Contact Conversion
+    // 11.1 Capture Baseline & Generate Real Public EN/AR Visits, Platforms, Bots & Contact Conversion
     const t1Start = Date.now();
     try {
       const authed = await createAuthedHttpClient(ctx);
@@ -63,45 +83,70 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
       }
       baseline = baseRes.json<AnalyticsApiPayload>();
 
+      // Generate platform + bot intelligence telemetry via HTTP headers
+      const probe = new HttpClient(ctx.baseUrl);
+      await probe.get('/', {
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Referer: 'https://www.linkedin.com/feed/',
+        'Accept-Language': 'en-US,en;q=0.9',
+        Accept: 'text/html,application/xhtml+xml',
+      });
+      await probe.get('/services', {
+        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        Accept: 'text/html',
+      });
+      await probe.get('/about', {
+        'User-Agent': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.0; +https://openai.com/gptbot)',
+        Accept: 'text/html',
+      });
+      await probe.get('/pricing', {
+        'User-Agent': 'curl/8.5.0',
+        Accept: '*/*',
+      });
+
       await page.clearSession();
       await page.setViewport(1440, 900, false);
       page.clearErrors();
 
       // 3 EN visits (/, /services, /contact) + 2 AR visits (/ar, /ar/blog) + 1 conversion
-      await page.navigate(`${ctx.baseUrl}/`, 220);
-      await page.navigate(`${ctx.baseUrl}/services`, 220);
-      await page.navigate(`${ctx.baseUrl}/ar`, 220);
-      await page.navigate(`${ctx.baseUrl}/ar/blog`, 220);
+      await page.navigate(`${ctx.baseUrl}/`, 2600);
+      await page.navigate(`${ctx.baseUrl}/services`, 250);
+      await page.navigate(`${ctx.baseUrl}/ar`, 250);
+      await page.navigate(`${ctx.baseUrl}/ar/blog`, 250);
       await page.navigate(`${ctx.baseUrl}/contact`, 250);
 
       await page.fill('#insource-contact-form input[name="fullName"]', 'Analytics Lead E2E');
       await page.fill('#insource-contact-form input[name="email"]', 'analytics.e2e@example.com');
       await page.fill('#insource-contact-form input[name="company"]', 'Telemetry Partners');
       await page.fill('#insource-contact-form input[name="phone"]', '+201055443322');
-      await page.fill('#insource-contact-form textarea[name="message"]', 'Verifying conversion counter.');
+      await page.fill('#insource-contact-form textarea[name="message"]', 'Verifying MongoDB conversion & fingerprint telemetry.');
       await page.click('#insource-contact-form button[type="submit"]');
       await page.waitForSelector('#contact-confirmation:not(.hidden)', 6000);
+
+      // Give async pageview writes & beacon upserts a short beat to flush
+      await page.sleep(300);
 
       if (page.getErrors().length > 0) {
         throw new Error(`Browser errors during traffic generation: ${page.getErrors().map((e) => e.message).join(' | ')}`);
       }
 
       tests.push({
-        name: 'Tier 11.1: Generate real EN/AR pageviews & /contact conversion with zero browser errors',
+        name: 'Tier 11.1: Generate real EN/AR views, platform/bot probes, fingerprints & conversion',
         passed: true,
         durationMs: Date.now() - t1Start,
-        details: 'Visited /, /services, /ar, /ar/blog, /contact and submitted lead conversion',
+        details: 'Generated browser visits, LinkedIn referral, Googlebot, GPTBot, curl bot & /contact conversion',
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 11.1: Generate real EN/AR pageviews & /contact conversion with zero browser errors',
+        name: 'Tier 11.1: Generate real EN/AR views, platform/bot probes, fingerprints & conversion',
         passed: false,
         durationMs: Date.now() - t1Start,
         error: err.message,
       });
     }
 
-    // 11.2 Verify /admin Analytics Dashboard Totals, EN/AR Split & Top Pages
+    // 11.2 Verify /analytics/manage Dashboard Totals, Platforms, Browsers, OS, Bots & Fingerprints
     const t2Start = Date.now();
     try {
       if (!baseline) {
@@ -111,6 +156,7 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
       await loginViaAdminUi(page, ctx);
       await page.click('[data-admin-tab="analytics"]');
       await page.waitForSelector('#analytics-total-views', 4000);
+      await page.sleep(250);
 
       const authed = await createAuthedHttpClient(ctx);
       const afterRes = await authed.client.get('/api/admin/analytics');
@@ -127,12 +173,40 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
         );
       }
 
+      if (
+        after.totals.uniqueFingerprints < 1 ||
+        after.totals.verifiedCrawlers < 1 ||
+        after.totals.aiCrawlers < 1 ||
+        after.totals.suspectedBots < 1
+      ) {
+        throw new Error(`Expected bot & fingerprint counters >= 1, got ${JSON.stringify(after.totals)}`);
+      }
+
+      const hasLinkedInPlatform = (after.topPlatforms || []).some((p) => p.platform === 'LinkedIn');
+      if (!hasLinkedInPlatform) {
+        throw new Error(`Expected LinkedIn in topPlatforms, got ${JSON.stringify(after.topPlatforms)}`);
+      }
+      if (!Array.isArray(after.topBrowsers) || after.topBrowsers.length === 0) {
+        throw new Error('Expected non-empty topBrowsers');
+      }
+      if (!Array.isArray(after.topOperatingSystems) || after.topOperatingSystems.length === 0) {
+        throw new Error('Expected non-empty topOperatingSystems');
+      }
+      if (!Array.isArray(after.recentFingerprints) || after.recentFingerprints.length === 0) {
+        throw new Error('Expected non-empty recentFingerprints');
+      }
+
       const domStats = await page.evaluate<{
         totalViews: number;
         conversions: number;
+        uniqueFingerprints: number;
         enPctText: string;
         arPctText: string;
         topPagesText: string;
+        platformsText: string;
+        browsersText: string;
+        osText: string;
+        fingerprintsText: string;
       }>(`
         (() => {
           const parseNum = (id) =>
@@ -140,9 +214,14 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
           return {
             totalViews: parseNum('analytics-total-views'),
             conversions: parseNum('analytics-conversions'),
+            uniqueFingerprints: parseNum('analytics-unique-fingerprints'),
             enPctText: document.getElementById('analytics-en-pct')?.textContent?.trim() || '',
             arPctText: document.getElementById('analytics-ar-pct')?.textContent?.trim() || '',
             topPagesText: document.getElementById('analytics-top-pages')?.textContent || '',
+            platformsText: document.getElementById('analytics-top-platforms')?.textContent || '',
+            browsersText: document.getElementById('analytics-top-browsers')?.textContent || '',
+            osText: document.getElementById('analytics-top-os')?.textContent || '',
+            fingerprintsText: document.getElementById('analytics-fingerprints-tbody')?.textContent || '',
           };
         })()
       `);
@@ -162,23 +241,29 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
       if (!domStats.topPagesText.includes('/')) {
         throw new Error('#analytics-top-pages table did not render top visited routes');
       }
+      if (!domStats.platformsText.includes('LinkedIn')) {
+        throw new Error('#analytics-top-platforms did not render LinkedIn');
+      }
+      if (!domStats.browsersText.trim() || !domStats.osText.trim() || !domStats.fingerprintsText.includes('/')) {
+        throw new Error('Visitor intelligence widgets (browsers/OS/fingerprints) did not render in DOM');
+      }
 
       tests.push({
-        name: 'Tier 11.2: /admin Analytics displays accurate pageviews, EN/AR split, top pages & conversions',
+        name: 'Tier 11.2: /analytics/manage displays MongoDB views, platforms, browsers, OS, bots & fingerprints',
         passed: true,
         durationMs: Date.now() - t2Start,
-        details: `Views=${after.totals.pageviews}, EN=${after.localeSplit.enPct}%, AR=${after.localeSplit.arPct}%, Conversions=${after.totals.conversions}`,
+        details: `Views=${after.totals.pageviews}, FPs=${after.totals.uniqueFingerprints}, SuspectedBots=${after.totals.suspectedBots}, Crawlers=${after.totals.verifiedCrawlers + after.totals.aiCrawlers}`,
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 11.2: /admin Analytics displays accurate pageviews, EN/AR split, top pages & conversions',
+        name: 'Tier 11.2: /analytics/manage displays MongoDB views, platforms, browsers, OS, bots & fingerprints',
         passed: false,
         durationMs: Date.now() - t2Start,
         error: err.message,
       });
     }
 
-    // 11.3 Configure Optional Umami & GA4 IDs -> Verify Public HTML Has Tags & /admin Excludes Them (R5 Safe)
+    // 11.3 Configure Optional Umami & GA4 IDs -> Verify Public HTML Has Tags & /analytics/manage Excludes Them (R5 Safe)
     const t3Start = Date.now();
     try {
       const umamiId = 'insource-umami-e2e-01';
@@ -206,10 +291,9 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
         throw new Error('Tracking settings (#umami-id-input / #ga4-id-input) were not saved');
       }
 
-      // Inspect rendered HTML via HttpClient (never loading external analytics domains in Chromium per R5)
       const pubEn = await authed.client.get('/');
       const pubAr = await authed.client.get('/ar');
-      const adminPage = await authed.client.get('/admin');
+      const managePage = await authed.client.get('/analytics/manage');
 
       for (const [label, res] of [
         ['/', pubEn],
@@ -227,22 +311,22 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
       }
 
       if (
-        adminPage.status !== 200 ||
-        adminPage.text.includes(`data-website-id="${umamiId}"`) ||
-        adminPage.text.includes(`googletagmanager.com/gtag/js?id=${ga4Id}`)
+        managePage.status !== 200 ||
+        managePage.text.includes(`data-website-id="${umamiId}"`) ||
+        managePage.text.includes(`googletagmanager.com/gtag/js?id=${ga4Id}`)
       ) {
-        throw new Error('/admin page must NOT inject external public Umami/GA4 tracking scripts');
+        throw new Error('/analytics/manage page must NOT inject external public Umami/GA4 tracking scripts');
       }
 
       tests.push({
-        name: 'Tier 11.3: Configuring Umami & GA4 IDs injects tags on public EN/AR HTML while excluding /admin',
+        name: 'Tier 11.3: Configuring Umami & GA4 IDs injects tags on public HTML while excluding /analytics/manage',
         passed: true,
         durationMs: Date.now() - t3Start,
-        details: `Verified Umami (${umamiId}) & GA4 (${ga4Id}) tags on / and /ar, excluded on /admin`,
+        details: `Verified Umami (${umamiId}) & GA4 (${ga4Id}) tags on / and /ar, excluded on /analytics/manage`,
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 11.3: Configuring Umami & GA4 IDs injects tags on public EN/AR HTML while excluding /admin',
+        name: 'Tier 11.3: Configuring Umami & GA4 IDs injects tags on public HTML while excluding /analytics/manage',
         passed: false,
         durationMs: Date.now() - t3Start,
         error: err.message,
@@ -314,7 +398,7 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
 
   return {
     tier: 11,
-    name: 'Tier 11: Built-In Privacy-First Analytics & Optional Umami/GA4 Tag Injection',
+    name: 'Tier 11: MongoDB Analytics, Fingerprints, Bot Detection & Tag Injection',
     tests,
     durationMs: Date.now() - startTime,
   };

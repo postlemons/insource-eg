@@ -1,20 +1,29 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getCountryName = getCountryName;
 exports.shouldTrackPath = shouldTrackPath;
+exports.hashVisitorIp = hashVisitorIp;
+exports.computeServerFingerprintHash = computeServerFingerprintHash;
+exports.parseUserAgent = parseUserAgent;
 exports.classifyDevice = classifyDevice;
 exports.extractReferrerHost = extractReferrerHost;
+exports.detectPlatform = detectPlatform;
+exports.evaluateBotSignals = evaluateBotSignals;
 exports.resolveCountryCode = resolveCountryCode;
 exports.recordEvent = recordEvent;
 exports.trackPublicPageview = trackPublicPageview;
 exports.parseBeaconPayload = parseBeaconPayload;
 exports.recordEngagementBeacon = recordEngagementBeacon;
 exports.getAnalyticsSummary = getAnalyticsSummary;
+const node_crypto_1 = __importDefault(require("node:crypto"));
 const database_1 = require("../db/database");
 const EXCLUDED_PREFIXES = [
+    '/analytics/manage',
     '/admin',
     '/api',
-    '/uploads',
     '/assets',
     '/css',
     '/js',
@@ -111,6 +120,87 @@ const TIMEZONE_TO_COUNTRY = {
 const regionNames = typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
     ? new Intl.DisplayNames(['en'], { type: 'region' })
     : null;
+const BOT_CATEGORY_LABELS = {
+    human: 'Likely Human',
+    suspected_bot: 'Suspected Bot / Automation',
+    verified_crawler: 'Verified Search & Social Bots',
+    ai_crawler: 'AI Crawlers & Scrapers',
+};
+const VERIFIED_CRAWLERS = [
+    { pattern: /Googlebot/i, name: 'Googlebot' },
+    { pattern: /Bingbot/i, name: 'Bingbot' },
+    { pattern: /Applebot(?!-Extended)/i, name: 'Applebot' },
+    { pattern: /DuckDuckBot/i, name: 'DuckDuckBot' },
+    { pattern: /YandexBot/i, name: 'YandexBot' },
+    { pattern: /Baiduspider/i, name: 'Baiduspider' },
+    { pattern: /Slurp/i, name: 'Yahoo Slurp' },
+    { pattern: /facebookexternalhit|Facebot/i, name: 'Facebook Crawler' },
+    { pattern: /LinkedInBot/i, name: 'LinkedInBot' },
+    { pattern: /Twitterbot/i, name: 'Twitterbot' },
+    { pattern: /Slackbot/i, name: 'Slackbot' },
+    { pattern: /Discordbot/i, name: 'Discordbot' },
+    { pattern: /TelegramBot/i, name: 'TelegramBot' },
+    { pattern: /WhatsApp\//i, name: 'WhatsApp Preview' },
+    { pattern: /Pinterestbot/i, name: 'Pinterestbot' },
+    { pattern: /UptimeRobot/i, name: 'UptimeRobot' },
+];
+const AI_CRAWLERS = [
+    { pattern: /GPTBot/i, name: 'GPTBot' },
+    { pattern: /OAI-SearchBot/i, name: 'OAI-SearchBot' },
+    { pattern: /ChatGPT-User/i, name: 'ChatGPT-User' },
+    { pattern: /ClaudeBot|Claude-Web|anthropic-ai/i, name: 'ClaudeBot' },
+    { pattern: /PerplexityBot/i, name: 'PerplexityBot' },
+    { pattern: /Google-Extended/i, name: 'Google-Extended' },
+    { pattern: /Bytespider/i, name: 'Bytespider' },
+    { pattern: /CCBot/i, name: 'CCBot' },
+    { pattern: /Meta-ExternalAgent|Meta-ExternalFetcher/i, name: 'Meta-ExternalAgent' },
+    { pattern: /Amazonbot/i, name: 'Amazonbot' },
+    { pattern: /Applebot-Extended/i, name: 'Applebot-Extended' },
+    { pattern: /cohere-ai/i, name: 'Cohere AI' },
+];
+const SCRAPER_OR_CLI_BOTS = [
+    { pattern: /AhrefsBot/i, name: 'AhrefsBot' },
+    { pattern: /SemrushBot/i, name: 'SemrushBot' },
+    { pattern: /MJ12bot/i, name: 'MJ12bot' },
+    { pattern: /DotBot/i, name: 'DotBot' },
+    { pattern: /PetalBot/i, name: 'PetalBot' },
+    { pattern: /BLEXBot/i, name: 'BLEXBot' },
+    { pattern: /DataForSeoBot/i, name: 'DataForSeoBot' },
+    { pattern: /Screaming Frog/i, name: 'Screaming Frog' },
+    { pattern: /Scrapy/i, name: 'Scrapy' },
+    { pattern: /\bcurl\//i, name: 'cURL' },
+    { pattern: /\bWget\//i, name: 'Wget' },
+    { pattern: /python-requests|Python-urllib|aiohttp|httpx/i, name: 'Python HTTP' },
+    { pattern: /Go-http-client/i, name: 'Go HTTP Client' },
+    { pattern: /\baxios\//i, name: 'Axios' },
+    { pattern: /node-fetch|undici/i, name: 'Node Fetch' },
+    { pattern: /PostmanRuntime|Insomnia/i, name: 'API Client' },
+    { pattern: /Apache-HttpClient|Java\/|libwww-perl|okhttp/i, name: 'HTTP Bot' },
+];
+const HEADLESS_PATTERNS = [
+    { pattern: /HeadlessChrome/i, name: 'Headless Chrome' },
+    { pattern: /Playwright/i, name: 'Playwright' },
+    { pattern: /Puppeteer/i, name: 'Puppeteer' },
+    { pattern: /PhantomJS/i, name: 'PhantomJS' },
+    { pattern: /Selenium|WebDriver/i, name: 'Selenium' },
+];
+// Bounded in-memory burst detector per salted IP hash (10-second sliding window)
+const ipBurstMap = new Map();
+function checkIpBurst(ipHash) {
+    if (!ipHash)
+        return false;
+    const now = Date.now();
+    const entry = ipBurstMap.get(ipHash);
+    if (entry && entry.resetAt > now) {
+        entry.count += 1;
+        return entry.count > 25;
+    }
+    if (ipBurstMap.size > 2000) {
+        ipBurstMap.clear();
+    }
+    ipBurstMap.set(ipHash, { count: 1, resetAt: now + 10_000 });
+    return false;
+}
 function getCountryName(code) {
     const clean = code.trim().toUpperCase();
     if (!clean || clean === 'UNKNOWN' || !/^[A-Z]{2}$/.test(clean)) {
@@ -144,17 +234,184 @@ function shouldTrackPath(pathname) {
     }
     return true;
 }
+function hashVisitorIp(req) {
+    const rawIp = req.ip || req.socket.remoteAddress || '';
+    if (!rawIp)
+        return '';
+    return node_crypto_1.default
+        .createHmac('sha256', `${(0, database_1.getPersistedSessionSecret)()}:ip-v1`)
+        .update(rawIp)
+        .digest('hex')
+        .slice(0, 16);
+}
+function computeServerFingerprintHash(ipHash, userAgent, acceptLanguage, secChUa) {
+    return node_crypto_1.default
+        .createHash('sha256')
+        .update(`${ipHash}|${userAgent.slice(0, 240)}|${acceptLanguage.slice(0, 64)}|${secChUa.slice(0, 128)}`)
+        .digest('hex')
+        .slice(0, 16);
+}
+function parseUserAgent(userAgentRaw) {
+    const ua = (userAgentRaw ?? '').trim();
+    if (!ua) {
+        return {
+            browser: 'Unknown',
+            browserVersion: '',
+            os: 'Unknown',
+            osVersion: '',
+            deviceClass: 'bot',
+            crawlerKind: 'none',
+            crawlerName: '',
+        };
+    }
+    let crawlerKind = 'none';
+    let crawlerName = '';
+    for (const item of AI_CRAWLERS) {
+        if (item.pattern.test(ua)) {
+            crawlerKind = 'ai';
+            crawlerName = item.name;
+            break;
+        }
+    }
+    if (crawlerKind === 'none') {
+        for (const item of VERIFIED_CRAWLERS) {
+            if (item.pattern.test(ua)) {
+                crawlerKind = 'verified';
+                crawlerName = item.name;
+                break;
+            }
+        }
+    }
+    if (crawlerKind === 'none') {
+        for (const item of SCRAPER_OR_CLI_BOTS) {
+            if (item.pattern.test(ua)) {
+                crawlerKind = 'scraper';
+                crawlerName = item.name;
+                break;
+            }
+        }
+    }
+    if (crawlerKind === 'none') {
+        for (const item of HEADLESS_PATTERNS) {
+            if (item.pattern.test(ua)) {
+                crawlerKind = 'headless';
+                crawlerName = item.name;
+                break;
+            }
+        }
+    }
+    // OS detection
+    let os = 'Unknown';
+    let osVersion = '';
+    const iosMatch = ua.match(/(?:iPhone OS|CPU OS|CPU iPhone OS)\s+(\d+[._]\d+(?:[._]\d+)?)/i);
+    const androidMatch = ua.match(/Android\s+(\d+(?:\.\d+)?)/i);
+    const winMatch = ua.match(/Windows NT\s+(\d+\.\d+)/i);
+    const macMatch = ua.match(/Mac OS X\s+(\d+[._]\d+(?:[._]\d+)?)/i);
+    if (iosMatch) {
+        os = 'iOS';
+        osVersion = (iosMatch[1] || '').replace(/_/g, '.');
+    }
+    else if (androidMatch) {
+        os = 'Android';
+        osVersion = androidMatch[1] || '';
+    }
+    else if (winMatch) {
+        os = 'Windows';
+        const nt = winMatch[1] || '';
+        osVersion = nt === '10.0' ? '10/11' : nt === '6.3' ? '8.1' : nt === '6.2' ? '8' : nt === '6.1' ? '7' : nt;
+    }
+    else if (/Windows/i.test(ua)) {
+        os = 'Windows';
+    }
+    else if (macMatch) {
+        os = 'macOS';
+        osVersion = (macMatch[1] || '').replace(/_/g, '.');
+    }
+    else if (/CrOS/i.test(ua)) {
+        os = 'ChromeOS';
+    }
+    else if (/Linux|Ubuntu|Fedora|Debian|X11/i.test(ua)) {
+        os = 'Linux';
+    }
+    else if (crawlerKind === 'verified' || crawlerKind === 'ai' || crawlerKind === 'scraper') {
+        os = 'Bot / Server';
+    }
+    // Browser detection
+    let browser = crawlerName || 'Other';
+    let browserVersion = '';
+    const matchVer = (re) => {
+        const m = ua.match(re);
+        return m?.[1] ? m[1].split('.').slice(0, 2).join('.') : '';
+    };
+    if (crawlerKind === 'verified' || crawlerKind === 'ai' || crawlerKind === 'scraper') {
+        browser = crawlerName;
+        browserVersion = matchVer(new RegExp(`${crawlerName.replace(/[^a-z0-9]/gi, '.')}[/\\s]([\\d.]+)`, 'i'));
+    }
+    else if (/HeadlessChrome\/([\d.]+)/i.test(ua)) {
+        browser = 'Headless Chrome';
+        browserVersion = matchVer(/HeadlessChrome\/([\d.]+)/i);
+    }
+    else if (/SamsungBrowser\/([\d.]+)/i.test(ua)) {
+        browser = 'Samsung Internet';
+        browserVersion = matchVer(/SamsungBrowser\/([\d.]+)/i);
+    }
+    else if (/(?:OPR|Opera)\/([\d.]+)/i.test(ua)) {
+        browser = 'Opera';
+        browserVersion = matchVer(/(?:OPR|Opera)\/([\d.]+)/i);
+    }
+    else if (/(?:Edg|EdgA|EdgiOS)\/([\d.]+)/i.test(ua)) {
+        browser = 'Edge';
+        browserVersion = matchVer(/(?:Edg|EdgA|EdgiOS)\/([\d.]+)/i);
+    }
+    else if (/Brave\/([\d.]+)/i.test(ua)) {
+        browser = 'Brave';
+        browserVersion = matchVer(/Brave\/([\d.]+)/i);
+    }
+    else if (/Vivaldi\/([\d.]+)/i.test(ua)) {
+        browser = 'Vivaldi';
+        browserVersion = matchVer(/Vivaldi\/([\d.]+)/i);
+    }
+    else if (/(?:Firefox|FxiOS)\/([\d.]+)/i.test(ua)) {
+        browser = 'Firefox';
+        browserVersion = matchVer(/(?:Firefox|FxiOS)\/([\d.]+)/i);
+    }
+    else if (/(?:Chrome|CriOS)\/([\d.]+)/i.test(ua)) {
+        browser = 'Chrome';
+        browserVersion = matchVer(/(?:Chrome|CriOS)\/([\d.]+)/i);
+    }
+    else if (/Version\/([\d.]+).*Safari\//i.test(ua)) {
+        browser = 'Safari';
+        browserVersion = matchVer(/Version\/([\d.]+)/i);
+    }
+    else if (/Safari\//i.test(ua)) {
+        browser = 'Safari';
+    }
+    // Device class detection (keep browser-driven headless visits as desktop/mobile/tablet; server bots as 'bot')
+    let deviceClass = 'desktop';
+    if (crawlerKind === 'verified' || crawlerKind === 'ai' || crawlerKind === 'scraper') {
+        deviceClass = 'bot';
+    }
+    else if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/i.test(ua)) {
+        deviceClass = 'tablet';
+    }
+    else if (/mobile|iphone|ipod|android.*mobile|blackberry|opera mini|iemobile|wpdesktop/i.test(ua)) {
+        deviceClass = 'mobile';
+    }
+    else {
+        deviceClass = 'desktop';
+    }
+    return {
+        browser,
+        browserVersion,
+        os,
+        osVersion,
+        deviceClass,
+        crawlerKind,
+        crawlerName,
+    };
+}
 function classifyDevice(userAgent) {
-    if (!userAgent) {
-        return 'desktop';
-    }
-    if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/i.test(userAgent)) {
-        return 'tablet';
-    }
-    if (/mobile|iphone|ipod|android.*mobile|blackberry|opera mini|iemobile|wpdesktop/i.test(userAgent)) {
-        return 'mobile';
-    }
-    return 'desktop';
+    return parseUserAgent(userAgent).deviceClass;
 }
 function extractReferrerHost(referer) {
     if (!referer) {
@@ -180,8 +437,173 @@ function sanitizeUtm(raw) {
         .replace(/[^a-z0-9._-]/g, '')
         .slice(0, 48);
 }
+function detectPlatform(referrerHost, utmSource, userAgent) {
+    const utm = utmSource.trim().toLowerCase();
+    const ref = referrerHost.trim().toLowerCase();
+    const ua = userAgent;
+    // 1. Explicit UTM source mapping
+    if (utm) {
+        if (/^(google|adwords|gads)$/.test(utm))
+            return 'Google';
+        if (/^(linkedin|li)$/.test(utm))
+            return 'LinkedIn';
+        if (/^(facebook|fb|meta)$/.test(utm))
+            return 'Facebook';
+        if (/^(instagram|ig)$/.test(utm))
+            return 'Instagram';
+        if (/^(twitter|x)$/.test(utm))
+            return 'X / Twitter';
+        if (/^(whatsapp|wa)$/.test(utm))
+            return 'WhatsApp';
+        if (/^(youtube|yt)$/.test(utm))
+            return 'YouTube';
+        if (/^tiktok$/.test(utm))
+            return 'TikTok';
+        if (/^bing$/.test(utm))
+            return 'Bing';
+        if (/^(chatgpt|openai|perplexity|claude)$/.test(utm))
+            return 'AI Search';
+        if (/^(reddit)$/.test(utm))
+            return 'Reddit';
+        if (/^(telegram|tg)$/.test(utm))
+            return 'Telegram';
+        if (/^(email|newsletter|mailchimp|hubspot)$/.test(utm))
+            return 'Email';
+        return utm.charAt(0).toUpperCase() + utm.slice(1);
+    }
+    // 2. Referrer domain classification
+    if (ref) {
+        if (/(^|\.)google\.[a-z.]+$/.test(ref) || ref === 'ampproject.org')
+            return 'Google Search';
+        if (/(^|\.)(linkedin\.com|lnkd\.in)$/.test(ref))
+            return 'LinkedIn';
+        if (/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/.test(ref))
+            return 'Facebook';
+        if (/(^|\.)(instagram\.com|instagr\.am)$/.test(ref))
+            return 'Instagram';
+        if (/(^|\.)(t\.co|x\.com|twitter\.com)$/.test(ref))
+            return 'X / Twitter';
+        if (/(^|\.)(whatsapp\.com|wa\.me)$/.test(ref))
+            return 'WhatsApp';
+        if (/(^|\.)(youtube\.com|youtu\.be)$/.test(ref))
+            return 'YouTube';
+        if (/(^|\.)tiktok\.com$/.test(ref))
+            return 'TikTok';
+        if (/(^|\.)bing\.com$/.test(ref))
+            return 'Bing';
+        if (/(^|\.)duckduckgo\.com$/.test(ref))
+            return 'DuckDuckGo';
+        if (/(^|\.)yahoo\.com$/.test(ref))
+            return 'Yahoo';
+        if (/(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com)$/.test(ref)) {
+            return 'AI Search';
+        }
+        if (/(^|\.)(reddit\.com|redd\.it)$/.test(ref))
+            return 'Reddit';
+        if (/(^|\.)(t\.me|telegram\.org)$/.test(ref))
+            return 'Telegram';
+        if (/(^|\.)github\.com$/.test(ref))
+            return 'GitHub';
+        return ref.slice(0, 64);
+    }
+    // 3. In-app browser UA hints (often omit Referer header)
+    if (/FBAN|FBAV|FB_IAB/i.test(ua))
+        return 'Facebook';
+    if (/Instagram/i.test(ua))
+        return 'Instagram';
+    if (/LinkedInApp/i.test(ua))
+        return 'LinkedIn';
+    if (/WhatsApp/i.test(ua))
+        return 'WhatsApp';
+    if (/BytedanceWebview|musical_ly|TikTok/i.test(ua))
+        return 'TikTok';
+    if (/Twitter/i.test(ua))
+        return 'X / Twitter';
+    return 'Direct';
+}
+function evaluateBotSignals(req, parsedUa, ipHash, clientFp, engagement) {
+    const ua = (req.get('user-agent') ?? '').trim();
+    const acceptLang = (req.get('accept-language') ?? '').trim();
+    const accept = (req.get('accept') ?? '').trim();
+    const signals = [];
+    let score = 0;
+    if (parsedUa.crawlerKind === 'verified') {
+        return {
+            isBot: true,
+            botScore: 95,
+            botCategory: 'verified_crawler',
+            botSignals: ['verified_crawler_ua'],
+        };
+    }
+    if (parsedUa.crawlerKind === 'ai') {
+        return {
+            isBot: true,
+            botScore: 95,
+            botCategory: 'ai_crawler',
+            botSignals: ['ai_crawler_ua'],
+        };
+    }
+    if (parsedUa.crawlerKind === 'scraper') {
+        score += 90;
+        signals.push('scraper_or_cli_ua');
+    }
+    else if (parsedUa.crawlerKind === 'headless') {
+        score += 65;
+        signals.push('headless_browser_ua');
+    }
+    if (!ua || ua.length < 12) {
+        score += 55;
+        signals.push('missing_or_short_ua');
+    }
+    if (!acceptLang) {
+        score += 25;
+        signals.push('missing_accept_language');
+    }
+    if (!accept || (accept === '*/*' && req.method.toUpperCase() === 'GET')) {
+        score += 15;
+        signals.push('non_browser_accept');
+    }
+    if (checkIpBurst(ipHash)) {
+        score += 40;
+        signals.push('high_request_burst');
+    }
+    if (clientFp) {
+        if (clientFp.webdriver === true) {
+            score += 55;
+            signals.push('navigator_webdriver');
+        }
+        if (clientFp.outerWidthZero === true) {
+            score += 35;
+            signals.push('zero_outer_viewport');
+        }
+        if (clientFp.webglRenderer &&
+            /SwiftShader|llvmpipe|Mesa OffScreen|Microsoft Basic Render/i.test(clientFp.webglRenderer)) {
+            score += 25;
+            signals.push('software_webgl_renderer');
+        }
+        if (clientFp.languages !== undefined && clientFp.languages.trim() === '') {
+            score += 15;
+            signals.push('empty_languages');
+        }
+        if (engagement &&
+            engagement.durationMs >= 15_000 &&
+            engagement.maxScrollPct === 0 &&
+            (clientFp.interactionCount ?? 0) === 0) {
+            score += 20;
+            signals.push('zero_interaction_dwell');
+        }
+    }
+    const clampedScore = Math.min(100, Math.max(0, score));
+    const isBot = clampedScore >= 50;
+    const botCategory = isBot ? 'suspected_bot' : 'human';
+    return {
+        isBot,
+        botScore: clampedScore,
+        botCategory,
+        botSignals: Array.from(new Set(signals)),
+    };
+}
 function resolveCountryCode(req, clientTimezone) {
-    // 1. Authoritative reverse-proxy / CDN geolocation headers
     const headerKeys = [
         'cf-ipcountry',
         'x-vercel-ip-country',
@@ -198,7 +620,6 @@ function resolveCountryCode(req, clientTimezone) {
             }
         }
     }
-    // 2. Privacy-first client IANA timezone fallback (no IP storage / no third-party API)
     if (clientTimezone && typeof clientTimezone === 'string') {
         const tz = clientTimezone.trim();
         const mapped = TIMEZONE_TO_COUNTRY[tz];
@@ -206,7 +627,6 @@ function resolveCountryCode(req, clientTimezone) {
             return mapped;
         }
     }
-    // 3. Accept-Language region subtag fallback (e.g., ar-EG -> EG, en-US -> US)
     const acceptLang = req.get('accept-language');
     if (acceptLang) {
         const firstTag = acceptLang.split(',')[0]?.split(';')[0]?.trim() || '';
@@ -220,12 +640,34 @@ function resolveCountryCode(req, clientTimezone) {
     }
     return '';
 }
-function recordEvent(eventType, pagePath, locale, referrerHost = '', deviceClass = 'desktop', countryCode = '', utmSource = '') {
-    const db = (0, database_1.getDb)();
-    const normalizedPath = pagePath.length > 1 ? pagePath.replace(/\/+$/, '') : pagePath || '/';
-    const createdAt = new Date().toISOString();
-    db.prepare(`INSERT INTO analytics_events (event_type, path, locale, referrer_host, device_class, country_code, utm_source, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(eventType, normalizedPath, locale, referrerHost, deviceClass, countryCode, utmSource, createdAt);
+async function recordEvent(input) {
+    const { analyticsEvents } = (0, database_1.getCollections)();
+    const normalizedPath = input.pagePath.length > 1 ? input.pagePath.replace(/\/+$/, '') : input.pagePath || '/';
+    const doc = {
+        eventType: input.eventType,
+        path: normalizedPath,
+        locale: input.locale,
+        platform: input.platform || detectPlatform(input.referrerHost ?? '', input.utmSource ?? '', input.userAgent ?? ''),
+        referrerHost: input.referrerHost ?? '',
+        utmSource: input.utmSource ?? '',
+        deviceClass: input.deviceClass ?? 'desktop',
+        browser: input.browser ?? 'Unknown',
+        browserVersion: input.browserVersion ?? '',
+        os: input.os ?? 'Unknown',
+        osVersion: input.osVersion ?? '',
+        countryCode: input.countryCode ?? '',
+        isBot: input.isBot ?? false,
+        botScore: Math.min(100, Math.max(0, Math.round(input.botScore ?? 0))),
+        botCategory: input.botCategory ?? 'human',
+        botSignals: Array.isArray(input.botSignals) ? input.botSignals.slice(0, 12) : [],
+        ipHash: input.ipHash ?? '',
+        fingerprintHash: input.fingerprintHash ?? '',
+        userAgent: (input.userAgent ?? '').slice(0, 320),
+        acceptLanguage: (input.acceptLanguage ?? '').slice(0, 96),
+        secChUa: (input.secChUa ?? '').slice(0, 160),
+        createdAt: new Date().toISOString(),
+    };
+    await analyticsEvents.insertOne(doc);
 }
 function trackPublicPageview(req, locale, pagePath) {
     if (req.method.toUpperCase() !== 'GET') {
@@ -235,14 +677,42 @@ function trackPublicPageview(req, locale, pagePath) {
     if (!shouldTrackPath(targetPath)) {
         return;
     }
+    const ua = req.get('user-agent') ?? '';
+    const acceptLanguage = req.get('accept-language') ?? '';
+    const secChUa = req.get('sec-ch-ua') ?? '';
+    const referrerHost = extractReferrerHost(req.get('referer'));
     const utmSource = sanitizeUtm(req.query?.utm_source);
     const countryCode = resolveCountryCode(req);
-    try {
-        recordEvent('pageview', targetPath, locale, extractReferrerHost(req.get('referer')), classifyDevice(req.get('user-agent')), countryCode, utmSource);
-    }
-    catch (err) {
+    const parsedUa = parseUserAgent(ua);
+    const ipHash = hashVisitorIp(req);
+    const fingerprintHash = computeServerFingerprintHash(ipHash, ua, acceptLanguage, secChUa);
+    const platform = detectPlatform(referrerHost, utmSource, ua);
+    const botEval = evaluateBotSignals(req, parsedUa, ipHash);
+    void recordEvent({
+        eventType: 'pageview',
+        pagePath: targetPath,
+        locale,
+        platform,
+        referrerHost,
+        utmSource,
+        deviceClass: parsedUa.deviceClass,
+        browser: parsedUa.browser,
+        browserVersion: parsedUa.browserVersion,
+        os: parsedUa.os,
+        osVersion: parsedUa.osVersion,
+        countryCode,
+        isBot: botEval.isBot,
+        botScore: botEval.botScore,
+        botCategory: botEval.botCategory,
+        botSignals: botEval.botSignals,
+        ipHash,
+        fingerprintHash,
+        userAgent: ua,
+        acceptLanguage,
+        secChUa,
+    }).catch((err) => {
         console.error('[analytics] Failed to record pageview:', err);
-    }
+    });
 }
 function sanitizeId(raw) {
     if (typeof raw !== 'string')
@@ -260,6 +730,53 @@ function sanitizeLabel(raw, maxLen) {
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, maxLen);
+}
+function sanitizePositiveInt(raw, max) {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0)
+        return undefined;
+    return Math.min(max, Math.round(num));
+}
+function sanitizePositiveFloat(raw, max) {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0)
+        return undefined;
+    return Math.min(max, Number(num.toFixed(2)));
+}
+function parseClientFingerprint(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return undefined;
+    }
+    const obj = raw;
+    const sanitizeRes = (val) => {
+        if (typeof val !== 'string')
+            return undefined;
+        const clean = val.trim().slice(0, 24);
+        return /^\d{2,5}x\d{2,5}$/.test(clean) ? clean : undefined;
+    };
+    return {
+        fingerprintHash: sanitizeId(obj.fingerprintHash).slice(0, 32) || undefined,
+        screenRes: sanitizeRes(obj.screenRes),
+        viewportRes: sanitizeRes(obj.viewportRes),
+        colorDepth: sanitizePositiveInt(obj.colorDepth, 64),
+        pixelRatio: sanitizePositiveFloat(obj.pixelRatio, 10),
+        cpuCores: sanitizePositiveInt(obj.cpuCores, 256),
+        deviceMemoryGb: sanitizePositiveFloat(obj.deviceMemoryGb, 256),
+        touchPoints: sanitizePositiveInt(obj.touchPoints, 64),
+        language: sanitizeLabel(obj.language, 24) || undefined,
+        languages: typeof obj.languages === 'string' ? sanitizeLabel(obj.languages, 120) : undefined,
+        platformHint: sanitizeLabel(obj.platformHint, 48) || undefined,
+        colorScheme: obj.colorScheme === 'dark' || obj.colorScheme === 'light' ? obj.colorScheme : undefined,
+        reducedMotion: typeof obj.reducedMotion === 'boolean' ? obj.reducedMotion : undefined,
+        cookiesEnabled: typeof obj.cookiesEnabled === 'boolean' ? obj.cookiesEnabled : undefined,
+        doNotTrack: sanitizeLabel(obj.doNotTrack, 16) || undefined,
+        connectionType: sanitizeLabel(obj.connectionType, 24) || undefined,
+        webglRenderer: sanitizeLabel(obj.webglRenderer, 140) || undefined,
+        canvasHash: sanitizeId(obj.canvasHash).slice(0, 32) || undefined,
+        webdriver: typeof obj.webdriver === 'boolean' ? obj.webdriver : undefined,
+        outerWidthZero: typeof obj.outerWidthZero === 'boolean' ? obj.outerWidthZero : undefined,
+        interactionCount: sanitizePositiveInt(obj.interactionCount, 100_000),
+    };
 }
 function parseBeaconPayload(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -315,293 +832,808 @@ function parseBeaconPayload(raw) {
         referrerHost: typeof obj.referrerHost === 'string'
             ? extractReferrerHost(obj.referrerHost.startsWith('http') ? obj.referrerHost : `https://${obj.referrerHost}`) || undefined
             : undefined,
+        fingerprint: parseClientFingerprint(obj.fingerprint),
         sections,
         clicks,
     };
 }
-function recordEngagementBeacon(req, rawBody) {
+async function recordEngagementBeacon(req, rawBody) {
     const payload = parseBeaconPayload(rawBody);
     if (!payload) {
         return false;
     }
-    const db = (0, database_1.getDb)();
-    const nowIso = new Date().toISOString();
-    const deviceClass = classifyDevice(req.get('user-agent'));
-    const countryCode = resolveCountryCode(req, payload.timezone);
-    const referrerHost = payload.referrerHost || extractReferrerHost(req.get('referer'));
-    const utmSource = payload.utmSource || '';
-    db.exec('BEGIN IMMEDIATE');
     try {
-        db.prepare(`INSERT INTO analytics_visits (
-         visit_id, session_id, path, locale, device_class, country_code,
-         referrer_host, utm_source, duration_ms, max_scroll_pct, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(visit_id) DO UPDATE SET
-         duration_ms = MAX(analytics_visits.duration_ms, excluded.duration_ms),
-         max_scroll_pct = MAX(analytics_visits.max_scroll_pct, excluded.max_scroll_pct),
-         country_code = CASE WHEN analytics_visits.country_code = '' THEN excluded.country_code ELSE analytics_visits.country_code END,
-         utm_source = CASE WHEN analytics_visits.utm_source = '' THEN excluded.utm_source ELSE analytics_visits.utm_source END,
-         referrer_host = CASE WHEN analytics_visits.referrer_host = '' THEN excluded.referrer_host ELSE analytics_visits.referrer_host END,
-         updated_at = excluded.updated_at`).run(payload.visitId, payload.sessionId, payload.path, payload.locale, deviceClass, countryCode, referrerHost, utmSource, payload.durationMs, payload.maxScrollPct, nowIso, nowIso);
-        if (payload.sections && payload.sections.length > 0) {
-            const upsertSection = db.prepare(`INSERT INTO analytics_section_reads (
-           visit_id, path, section_key, section_label, locale, dwell_ms, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(visit_id, section_key) DO UPDATE SET
-           dwell_ms = MAX(analytics_section_reads.dwell_ms, excluded.dwell_ms),
-           section_label = excluded.section_label,
-           updated_at = excluded.updated_at`);
-            for (const sec of payload.sections) {
-                upsertSection.run(payload.visitId, payload.path, sec.key, sec.label, payload.locale, sec.dwellMs, nowIso, nowIso);
+        const { analyticsVisits, analyticsSectionReads, analyticsClicks, analyticsEvents } = (0, database_1.getCollections)();
+        const nowIso = new Date().toISOString();
+        const ua = req.get('user-agent') ?? '';
+        const acceptLanguage = req.get('accept-language') ?? '';
+        const secChUa = req.get('sec-ch-ua') ?? '';
+        const parsedUa = parseUserAgent(ua);
+        const countryCode = resolveCountryCode(req, payload.timezone);
+        const referrerHost = payload.referrerHost || extractReferrerHost(req.get('referer'));
+        const utmSource = payload.utmSource || '';
+        const platform = detectPlatform(referrerHost, utmSource, ua);
+        const ipHash = hashVisitorIp(req);
+        const fp = payload.fingerprint;
+        const fingerprintHash = fp?.fingerprintHash || computeServerFingerprintHash(ipHash, ua, acceptLanguage, secChUa);
+        const botEval = evaluateBotSignals(req, parsedUa, ipHash, fp, {
+            durationMs: payload.durationMs,
+            maxScrollPct: payload.maxScrollPct,
+        });
+        const existingVisit = await analyticsVisits.findOne({ visitId: payload.visitId }, { projection: { _id: 0 } });
+        if (!existingVisit) {
+            const visitDoc = {
+                visitId: payload.visitId,
+                sessionId: payload.sessionId,
+                fingerprintHash,
+                ipHash,
+                path: payload.path,
+                locale: payload.locale,
+                platform,
+                deviceClass: parsedUa.deviceClass,
+                browser: parsedUa.browser,
+                browserVersion: parsedUa.browserVersion,
+                os: parsedUa.os,
+                osVersion: parsedUa.osVersion,
+                countryCode,
+                referrerHost,
+                utmSource,
+                screenRes: fp?.screenRes ?? '',
+                viewportRes: fp?.viewportRes ?? '',
+                colorDepth: fp?.colorDepth ?? null,
+                pixelRatio: fp?.pixelRatio ?? 1,
+                cpuCores: fp?.cpuCores ?? null,
+                deviceMemoryGb: fp?.deviceMemoryGb ?? null,
+                touchPoints: fp?.touchPoints ?? null,
+                language: fp?.language ?? '',
+                languages: fp?.languages ?? '',
+                platformHint: fp?.platformHint ?? '',
+                colorScheme: fp?.colorScheme ?? '',
+                reducedMotion: fp?.reducedMotion ?? false,
+                cookiesEnabled: fp?.cookiesEnabled ?? true,
+                doNotTrack: fp?.doNotTrack ?? '',
+                connectionType: fp?.connectionType ?? '',
+                timezone: payload.timezone ?? '',
+                webglRenderer: fp?.webglRenderer ?? '',
+                canvasHash: fp?.canvasHash ?? '',
+                webdriver: fp?.webdriver ?? false,
+                outerWidthZero: fp?.outerWidthZero ?? false,
+                interactionCount: fp?.interactionCount ?? 0,
+                isBot: botEval.isBot,
+                botScore: botEval.botScore,
+                botCategory: botEval.botCategory,
+                botSignals: botEval.botSignals,
+                userAgent: ua.slice(0, 320),
+                durationMs: payload.durationMs,
+                maxScrollPct: payload.maxScrollPct,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+            };
+            await analyticsVisits.updateOne({ visitId: payload.visitId }, { $setOnInsert: visitDoc }, { upsert: true });
+        }
+        else {
+            const mergedSignals = Array.from(new Set([...(existingVisit.botSignals || []), ...botEval.botSignals]));
+            const bestBotScore = Math.max(existingVisit.botScore || 0, botEval.botScore);
+            const isBot = existingVisit.isBot || botEval.isBot || bestBotScore >= 50;
+            const botCategory = existingVisit.botCategory === 'verified_crawler' || existingVisit.botCategory === 'ai_crawler'
+                ? existingVisit.botCategory
+                : botEval.botCategory !== 'human'
+                    ? botEval.botCategory
+                    : isBot
+                        ? 'suspected_bot'
+                        : 'human';
+            const setFields = {
+                updatedAt: nowIso,
+                isBot,
+                botScore: bestBotScore,
+                botCategory,
+                botSignals: mergedSignals,
+            };
+            if (!existingVisit.countryCode && countryCode)
+                setFields.countryCode = countryCode;
+            if (!existingVisit.utmSource && utmSource)
+                setFields.utmSource = utmSource;
+            if (!existingVisit.referrerHost && referrerHost)
+                setFields.referrerHost = referrerHost;
+            if (existingVisit.platform === 'Direct' && platform !== 'Direct')
+                setFields.platform = platform;
+            if (fp?.fingerprintHash && fp.fingerprintHash !== existingVisit.fingerprintHash) {
+                setFields.fingerprintHash = fp.fingerprintHash;
             }
+            if (!existingVisit.screenRes && fp?.screenRes)
+                setFields.screenRes = fp.screenRes;
+            if (fp?.viewportRes)
+                setFields.viewportRes = fp.viewportRes;
+            if (!existingVisit.webglRenderer && fp?.webglRenderer) {
+                setFields.webglRenderer = fp.webglRenderer;
+            }
+            if (!existingVisit.canvasHash && fp?.canvasHash)
+                setFields.canvasHash = fp.canvasHash;
+            await analyticsVisits.updateOne({ visitId: payload.visitId }, {
+                $set: setFields,
+                $max: {
+                    durationMs: payload.durationMs,
+                    maxScrollPct: payload.maxScrollPct,
+                    interactionCount: fp?.interactionCount ?? 0,
+                },
+            });
+        }
+        // Propagate client-side fingerprint & bot detection back to the matching recent pageview event
+        if (fp?.fingerprintHash || botEval.isBot) {
+            const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+            const recentEvent = await analyticsEvents.findOne({
+                eventType: 'pageview',
+                path: payload.path,
+                ipHash,
+                createdAt: { $gte: fiveMinAgo },
+            }, { sort: { createdAt: -1 } });
+            if (recentEvent) {
+                const mergedBotScore = Math.max(recentEvent.botScore || 0, botEval.botScore);
+                const mergedIsBot = recentEvent.isBot || botEval.isBot || mergedBotScore >= 50;
+                const mergedCategory = recentEvent.botCategory === 'verified_crawler' || recentEvent.botCategory === 'ai_crawler'
+                    ? recentEvent.botCategory
+                    : botEval.botCategory !== 'human'
+                        ? botEval.botCategory
+                        : mergedIsBot
+                            ? 'suspected_bot'
+                            : 'human';
+                const mergedSignals = Array.from(new Set([...(recentEvent.botSignals || []), ...botEval.botSignals]));
+                await analyticsEvents.updateOne({ _id: recentEvent._id }, {
+                    $set: {
+                        fingerprintHash,
+                        isBot: mergedIsBot,
+                        botScore: mergedBotScore,
+                        botCategory: mergedCategory,
+                        botSignals: mergedSignals,
+                        ...(countryCode && !recentEvent.countryCode ? { countryCode } : {}),
+                    },
+                });
+            }
+        }
+        if (payload.sections && payload.sections.length > 0) {
+            await Promise.all(payload.sections.map((sec) => analyticsSectionReads.updateOne({ visitId: payload.visitId, sectionKey: sec.key }, {
+                $setOnInsert: {
+                    visitId: payload.visitId,
+                    path: payload.path,
+                    sectionKey: sec.key,
+                    locale: payload.locale,
+                    createdAt: nowIso,
+                },
+                $set: {
+                    sectionLabel: sec.label,
+                    updatedAt: nowIso,
+                },
+                $max: {
+                    dwellMs: sec.dwellMs,
+                },
+            }, { upsert: true })));
         }
         if (payload.clicks && payload.clicks.length > 0) {
-            const insertClick = db.prepare(`INSERT INTO analytics_clicks (visit_id, path, locale, target_href, label, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`);
-            for (const clk of payload.clicks) {
-                insertClick.run(payload.visitId, payload.path, payload.locale, clk.href, clk.label, nowIso);
-            }
+            const clickDocs = payload.clicks.map((clk) => ({
+                visitId: payload.visitId,
+                path: payload.path,
+                locale: payload.locale,
+                targetHref: clk.href,
+                label: clk.label,
+                createdAt: nowIso,
+            }));
+            await analyticsClicks.insertMany(clickDocs);
         }
-        db.exec('COMMIT');
         return true;
     }
     catch (err) {
-        db.exec('ROLLBACK');
         console.error('[analytics] Failed to record engagement beacon:', err);
         return false;
     }
 }
-function getAnalyticsSummary(daysInput = 30) {
+function pct(part, total) {
+    return total > 0 ? Number(((part / total) * 100).toFixed(1)) : 0;
+}
+async function getAnalyticsSummary(daysInput = 30) {
     const days = Math.min(365, Math.max(1, Math.floor(daysInput)));
     const sinceIso = new Date(Date.now() - days * 86_400_000).toISOString();
-    const db = (0, database_1.getDb)();
-    // 1. Pageviews & Conversions
-    const totalsRow = db
-        .prepare(`SELECT
-         SUM(CASE WHEN event_type = 'pageview' THEN 1 ELSE 0 END) AS pageviews,
-         SUM(CASE WHEN event_type = 'conversion' THEN 1 ELSE 0 END) AS conversions,
-         SUM(CASE WHEN event_type = 'pageview' AND locale = 'en' THEN 1 ELSE 0 END) AS en_views,
-         SUM(CASE WHEN event_type = 'pageview' AND locale = 'ar' THEN 1 ELSE 0 END) AS ar_views
-       FROM analytics_events
-       WHERE created_at >= ?`)
-        .get(sinceIso);
-    const pageviews = totalsRow ? (0, database_1.readNumber)(totalsRow, 'pageviews', 0) : 0;
-    const conversions = totalsRow ? (0, database_1.readNumber)(totalsRow, 'conversions', 0) : 0;
-    const enViews = totalsRow ? (0, database_1.readNumber)(totalsRow, 'en_views', 0) : 0;
-    const arViews = totalsRow ? (0, database_1.readNumber)(totalsRow, 'ar_views', 0) : 0;
-    const conversionRate = pageviews > 0 ? Number(((conversions / pageviews) * 100).toFixed(2)) : 0;
-    const enPct = pageviews > 0 ? Number(((enViews / pageviews) * 100).toFixed(1)) : 0;
-    const arPct = pageviews > 0 ? Number(((arViews / pageviews) * 100).toFixed(1)) : 0;
-    // 2. Engagement Totals (Foreground Visit Time, Scroll Depth, Unique Sessions, Bounce Rate)
-    const visitTotalsRow = db
-        .prepare(`SELECT
-         COUNT(*) AS tracked_visits,
-         COUNT(DISTINCT session_id) AS unique_sessions,
-         AVG(CASE WHEN duration_ms > 0 THEN duration_ms ELSE NULL END) AS avg_duration_ms,
-         AVG(max_scroll_pct) AS avg_scroll_pct
-       FROM analytics_visits
-       WHERE created_at >= ?`)
-        .get(sinceIso);
-    const trackedVisits = visitTotalsRow ? (0, database_1.readNumber)(visitTotalsRow, 'tracked_visits', 0) : 0;
-    const uniqueSessions = visitTotalsRow ? (0, database_1.readNumber)(visitTotalsRow, 'unique_sessions', 0) : 0;
-    const avgDurationMs = visitTotalsRow ? (0, database_1.readNumber)(visitTotalsRow, 'avg_duration_ms', 0) : 0;
-    const avgScrollPctRaw = visitTotalsRow ? (0, database_1.readNumber)(visitTotalsRow, 'avg_scroll_pct', 0) : 0;
-    const avgVisitSec = Math.round(avgDurationMs / 1000);
-    const avgScrollPct = Math.round(avgScrollPctRaw);
+    const { analyticsEvents, analyticsVisits, analyticsSectionReads, analyticsClicks } = (0, database_1.getCollections)();
+    const [eventTotalsAgg, visitTotalsAgg, bouncedAgg, routeEngAgg, topPagesAgg, dailyAgg, sectionAgg, visitCountryAgg, eventCountryAgg, deviceAgg, platformAgg, browserAgg, osAgg, botCategoryAgg, botAgentAgg, refAgg, clickAgg, recentVisitDocs, recentEventDocs,] = await Promise.all([
+        // 1. Pageviews, Conversions, Locale, Bot Split, Event-level Unique Fingerprints
+        analyticsEvents
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: null,
+                    pageviews: { $sum: { $cond: [{ $eq: ['$eventType', 'pageview'] }, 1, 0] } },
+                    conversions: { $sum: { $cond: [{ $eq: ['$eventType', 'conversion'] }, 1, 0] } },
+                    enViews: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ['$eventType', 'pageview'] }, { $eq: ['$locale', 'en'] }] },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    arViews: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ['$eventType', 'pageview'] }, { $eq: ['$locale', 'ar'] }] },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    humanViews: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $eq: ['$eventType', 'pageview'] },
+                                        { $ne: ['$isBot', true] },
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    suspectedBots: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $eq: ['$eventType', 'pageview'] },
+                                        { $eq: ['$botCategory', 'suspected_bot'] },
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    verifiedCrawlers: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $eq: ['$eventType', 'pageview'] },
+                                        { $eq: ['$botCategory', 'verified_crawler'] },
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    aiCrawlers: {
+                        $sum: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $eq: ['$eventType', 'pageview'] },
+                                        { $eq: ['$botCategory', 'ai_crawler'] },
+                                    ],
+                                },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    eventFingerprints: {
+                        $addToSet: {
+                            $cond: [
+                                {
+                                    $and: [
+                                        { $eq: ['$eventType', 'pageview'] },
+                                        { $ne: ['$fingerprintHash', ''] },
+                                    ],
+                                },
+                                '$fingerprintHash',
+                                '$$REMOVE',
+                            ],
+                        },
+                    },
+                },
+            },
+        ])
+            .toArray(),
+        // 2. Visit-level Engagement Totals
+        analyticsVisits
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: null,
+                    trackedVisits: { $sum: 1 },
+                    sessions: { $addToSet: '$sessionId' },
+                    fingerprints: {
+                        $addToSet: {
+                            $cond: [{ $ne: ['$fingerprintHash', ''] }, '$fingerprintHash', '$$REMOVE'],
+                        },
+                    },
+                    avgDurationMs: {
+                        $avg: { $cond: [{ $gt: ['$durationMs', 0] }, '$durationMs', null] },
+                    },
+                    avgScrollPct: { $avg: '$maxScrollPct' },
+                },
+            },
+        ])
+            .toArray(),
+        // 3. Bounced Sessions
+        analyticsVisits
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: '$sessionId',
+                    visitCount: { $sum: 1 },
+                    maxDur: { $max: '$durationMs' },
+                },
+            },
+            { $match: { visitCount: 1, maxDur: { $lt: 10_000 } } },
+            { $count: 'bouncedSessions' },
+        ])
+            .toArray(),
+        // 4. Route-level Engagement Averages
+        analyticsVisits
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: '$path',
+                    avgDurationMs: {
+                        $avg: { $cond: [{ $gt: ['$durationMs', 0] }, '$durationMs', null] },
+                    },
+                    avgScrollPct: { $avg: '$maxScrollPct' },
+                },
+            },
+        ])
+            .toArray(),
+        // 5. Top Pages
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: '$path',
+                    views: { $sum: 1 },
+                    enViews: { $sum: { $cond: [{ $eq: ['$locale', 'en'] }, 1, 0] } },
+                    arViews: { $sum: { $cond: [{ $eq: ['$locale', 'ar'] }, 1, 0] } },
+                },
+            },
+            { $sort: { views: -1, _id: 1 } },
+            { $limit: 10 },
+        ])
+            .toArray(),
+        // 6. Daily Time Series
+        analyticsEvents
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: { $substrBytes: ['$createdAt', 0, 10] },
+                    pageviews: { $sum: { $cond: [{ $eq: ['$eventType', 'pageview'] }, 1, 0] } },
+                    conversions: { $sum: { $cond: [{ $eq: ['$eventType', 'conversion'] }, 1, 0] } },
+                    enViews: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ['$eventType', 'pageview'] }, { $eq: ['$locale', 'en'] }] },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    arViews: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ['$eventType', 'pageview'] }, { $eq: ['$locale', 'ar'] }] },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                    botViews: {
+                        $sum: {
+                            $cond: [
+                                { $and: [{ $eq: ['$eventType', 'pageview'] }, { $eq: ['$isBot', true] }] },
+                                1,
+                                0,
+                            ],
+                        },
+                    },
+                },
+            },
+            { $sort: { _id: 1 } },
+        ])
+            .toArray(),
+        // 7. Most Read Sections
+        analyticsSectionReads
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: { path: '$path', sectionKey: '$sectionKey' },
+                    sectionLabel: { $max: '$sectionLabel' },
+                    reads: { $sum: 1 },
+                    avgDwellMs: { $avg: '$dwellMs' },
+                },
+            },
+            { $sort: { reads: -1, avgDwellMs: -1 } },
+            { $limit: 10 },
+        ])
+            .toArray(),
+        // 8a. Visit-level Countries
+        analyticsVisits
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso }, countryCode: { $ne: '' } } },
+            { $group: { _id: '$countryCode', visits: { $sum: 1 } } },
+            { $sort: { visits: -1, _id: 1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 8b. Event-level Countries fallback
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso }, countryCode: { $ne: '' } } },
+            { $group: { _id: '$countryCode', visits: { $sum: 1 } } },
+            { $sort: { visits: -1, _id: 1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 9. Device Breakdown
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            { $group: { _id: '$deviceClass', visits: { $sum: 1 } } },
+            { $sort: { visits: -1 } },
+        ])
+            .toArray(),
+        // 10. Top Platforms
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: {
+                        $cond: [{ $and: [{ $ne: ['$platform', ''] }, { $ne: ['$platform', null] }] }, '$platform', 'Direct'],
+                    },
+                    visits: { $sum: 1 },
+                },
+            },
+            { $sort: { visits: -1, _id: 1 } },
+            { $limit: 10 },
+        ])
+            .toArray(),
+        // 11. Top Browsers
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: {
+                        $cond: [{ $and: [{ $ne: ['$browser', ''] }, { $ne: ['$browser', null] }] }, '$browser', 'Unknown'],
+                    },
+                    visits: { $sum: 1 },
+                },
+            },
+            { $sort: { visits: -1, _id: 1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 12. Top Operating Systems
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: {
+                        $cond: [{ $and: [{ $ne: ['$os', ''] }, { $ne: ['$os', null] }] }, '$os', 'Unknown'],
+                    },
+                    visits: { $sum: 1 },
+                },
+            },
+            { $sort: { visits: -1, _id: 1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 13. Bot Breakdown by Category
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: { $ifNull: ['$botCategory', 'human'] },
+                    visits: { $sum: 1 },
+                },
+            },
+            { $sort: { visits: -1 } },
+        ])
+            .toArray(),
+        // 14. Top Bot Agents
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', isBot: true, createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: {
+                        agent: { $ifNull: ['$browser', 'Unknown Bot'] },
+                        category: { $ifNull: ['$botCategory', 'suspected_bot'] },
+                    },
+                    visits: { $sum: 1 },
+                    avgScore: { $avg: '$botScore' },
+                },
+            },
+            { $sort: { visits: -1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 15. Top Referrers / UTM
+        analyticsEvents
+            .aggregate([
+            { $match: { eventType: 'pageview', createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: {
+                        $switch: {
+                            branches: [
+                                {
+                                    case: { $and: [{ $ne: ['$utmSource', ''] }, { $ne: ['$utmSource', null] }] },
+                                    then: { $concat: ['utm:', '$utmSource'] },
+                                },
+                                {
+                                    case: { $and: [{ $ne: ['$referrerHost', ''] }, { $ne: ['$referrerHost', null] }] },
+                                    then: '$referrerHost',
+                                },
+                            ],
+                            default: 'Direct',
+                        },
+                    },
+                    visits: { $sum: 1 },
+                },
+            },
+            { $sort: { visits: -1, _id: 1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 16. Top CTA Clicks
+        analyticsClicks
+            .aggregate([
+            { $match: { createdAt: { $gte: sinceIso } } },
+            {
+                $group: {
+                    _id: { path: '$path', targetHref: '$targetHref', label: '$label' },
+                    clicks: { $sum: 1 },
+                },
+            },
+            { $sort: { clicks: -1 } },
+            { $limit: 8 },
+        ])
+            .toArray(),
+        // 17a. Recent Client Fingerprints (Visits)
+        analyticsVisits
+            .find({ createdAt: { $gte: sinceIso } }, { projection: { _id: 0 } })
+            .sort({ updatedAt: -1 })
+            .limit(20)
+            .toArray(),
+        // 17b. Recent Server-Only Events (e.g. crawlers/CLI bots without JS beacons)
+        analyticsEvents
+            .find({ eventType: 'pageview', createdAt: { $gte: sinceIso } }, { projection: { _id: 0 } })
+            .sort({ createdAt: -1 })
+            .limit(25)
+            .toArray(),
+    ]);
+    const evTotals = eventTotalsAgg[0];
+    const pageviews = evTotals?.pageviews ?? 0;
+    const conversions = evTotals?.conversions ?? 0;
+    const enViews = evTotals?.enViews ?? 0;
+    const arViews = evTotals?.arViews ?? 0;
+    const humanViews = evTotals?.humanViews ?? 0;
+    const suspectedBots = evTotals?.suspectedBots ?? 0;
+    const verifiedCrawlers = evTotals?.verifiedCrawlers ?? 0;
+    const aiCrawlers = evTotals?.aiCrawlers ?? 0;
+    const totalBots = suspectedBots + verifiedCrawlers + aiCrawlers;
+    const visitTotals = visitTotalsAgg[0];
+    const trackedVisits = visitTotals?.trackedVisits ?? 0;
+    const uniqueSessions = visitTotals?.sessions?.length ?? 0;
+    const uniqueFingerprintSet = new Set([
+        ...(visitTotals?.fingerprints ?? []),
+        ...(evTotals?.eventFingerprints ?? []),
+    ]);
+    const uniqueFingerprints = uniqueFingerprintSet.size;
+    const avgVisitSec = Math.round((visitTotals?.avgDurationMs ?? 0) / 1000);
+    const avgScrollPct = Math.round(visitTotals?.avgScrollPct ?? 0);
     const pagesPerSession = uniqueSessions > 0 ? Number((trackedVisits / uniqueSessions).toFixed(1)) : 0;
-    const bounceRow = db
-        .prepare(`SELECT COUNT(*) AS bounced_sessions
-       FROM (
-         SELECT session_id
-         FROM analytics_visits
-         WHERE created_at >= ?
-         GROUP BY session_id
-         HAVING COUNT(*) = 1 AND MAX(duration_ms) < 10000
-       )`)
-        .get(sinceIso);
-    const bouncedSessions = bounceRow ? (0, database_1.readNumber)(bounceRow, 'bounced_sessions', 0) : 0;
-    const bounceRatePct = uniqueSessions > 0 ? Number(((bouncedSessions / uniqueSessions) * 100).toFixed(1)) : 0;
-    // 3. Top Pages (joined with avg foreground duration & scroll depth per route)
-    const routeEngagementRows = db
-        .prepare(`SELECT
-         path,
-         AVG(CASE WHEN duration_ms > 0 THEN duration_ms ELSE NULL END) AS avg_duration_ms,
-         AVG(max_scroll_pct) AS avg_scroll_pct
-       FROM analytics_visits
-       WHERE created_at >= ?
-       GROUP BY path`)
-        .all(sinceIso);
+    const bouncedSessions = bouncedAgg[0]?.bouncedSessions ?? 0;
+    const bounceRatePct = pct(bouncedSessions, uniqueSessions);
+    const conversionRate = pageviews > 0 ? Number(((conversions / pageviews) * 100).toFixed(2)) : 0;
+    const enPct = pct(enViews, pageviews);
+    const arPct = pct(arViews, pageviews);
+    const botRatePct = pct(totalBots, pageviews);
     const engagementByPath = new Map();
-    for (const r of routeEngagementRows) {
-        const p = (0, database_1.readString)(r, 'path', '/');
-        engagementByPath.set(p, {
-            avgSec: Math.round((0, database_1.readNumber)(r, 'avg_duration_ms', 0) / 1000),
-            avgScroll: Math.round((0, database_1.readNumber)(r, 'avg_scroll_pct', 0)),
+    for (const r of routeEngAgg) {
+        engagementByPath.set(r._id || '/', {
+            avgSec: Math.round((r.avgDurationMs ?? 0) / 1000),
+            avgScroll: Math.round(r.avgScrollPct ?? 0),
         });
     }
-    const topRows = db
-        .prepare(`SELECT
-         path,
-         COUNT(*) AS views,
-         SUM(CASE WHEN locale = 'en' THEN 1 ELSE 0 END) AS en_views,
-         SUM(CASE WHEN locale = 'ar' THEN 1 ELSE 0 END) AS ar_views
-       FROM analytics_events
-       WHERE event_type = 'pageview' AND created_at >= ?
-       GROUP BY path
-       ORDER BY views DESC, path ASC
-       LIMIT 10`)
-        .all(sinceIso);
-    const topPages = topRows.map((row) => {
-        const routePath = (0, database_1.readString)(row, 'path', '/');
-        const eng = engagementByPath.get(routePath);
+    const topPages = topPagesAgg.map((row) => {
+        const eng = engagementByPath.get(row._id || '/');
         return {
-            path: routePath,
-            views: (0, database_1.readNumber)(row, 'views', 0),
-            enViews: (0, database_1.readNumber)(row, 'en_views', 0),
-            arViews: (0, database_1.readNumber)(row, 'ar_views', 0),
+            path: row._id || '/',
+            views: row.views,
+            enViews: row.enViews,
+            arViews: row.arViews,
             avgDurationSec: eng?.avgSec ?? 0,
             avgScrollPct: eng?.avgScroll ?? 0,
         };
     });
-    // 4. Daily Time Series
-    const dailyRows = db
-        .prepare(`SELECT
-         substr(created_at, 1, 10) AS day,
-         SUM(CASE WHEN event_type = 'pageview' THEN 1 ELSE 0 END) AS pageviews,
-         SUM(CASE WHEN event_type = 'conversion' THEN 1 ELSE 0 END) AS conversions,
-         SUM(CASE WHEN event_type = 'pageview' AND locale = 'en' THEN 1 ELSE 0 END) AS en_views,
-         SUM(CASE WHEN event_type = 'pageview' AND locale = 'ar' THEN 1 ELSE 0 END) AS ar_views
-       FROM analytics_events
-       WHERE created_at >= ?
-       GROUP BY day
-       ORDER BY day ASC`)
-        .all(sinceIso);
-    const dailySeries = dailyRows.map((row) => ({
-        date: (0, database_1.readString)(row, 'day'),
-        pageviews: (0, database_1.readNumber)(row, 'pageviews', 0),
-        conversions: (0, database_1.readNumber)(row, 'conversions', 0),
-        enViews: (0, database_1.readNumber)(row, 'en_views', 0),
-        arViews: (0, database_1.readNumber)(row, 'ar_views', 0),
+    const dailySeries = dailyAgg.map((row) => ({
+        date: row._id,
+        pageviews: row.pageviews,
+        conversions: row.conversions,
+        enViews: row.enViews,
+        arViews: row.arViews,
+        botViews: row.botViews,
     }));
-    // 5. Most Read Sections
-    const sectionRows = db
-        .prepare(`SELECT
-         section_key,
-         MAX(section_label) AS section_label,
-         path,
-         COUNT(*) AS reads,
-         AVG(dwell_ms) AS avg_dwell_ms
-       FROM analytics_section_reads
-       WHERE created_at >= ?
-       GROUP BY path, section_key
-       ORDER BY reads DESC, avg_dwell_ms DESC
-       LIMIT 10`)
-        .all(sinceIso);
-    const topSections = sectionRows.map((row) => ({
-        sectionKey: (0, database_1.readString)(row, 'section_key'),
-        sectionLabel: (0, database_1.readString)(row, 'section_label'),
-        path: (0, database_1.readString)(row, 'path', '/'),
-        reads: (0, database_1.readNumber)(row, 'reads', 0),
-        avgDwellSec: Math.max(1, Math.round((0, database_1.readNumber)(row, 'avg_dwell_ms', 0) / 1000)),
+    const topSections = sectionAgg.map((row) => ({
+        sectionKey: row._id.sectionKey,
+        sectionLabel: row.sectionLabel,
+        path: row._id.path || '/',
+        reads: row.reads,
+        avgDwellSec: Math.max(1, Math.round((row.avgDwellMs ?? 0) / 1000)),
     }));
-    // 6. Top Countries (prefers visit-level timezone/header geo; falls back to event-level headers)
-    let countryRows = db
-        .prepare(`SELECT
-         country_code,
-         COUNT(*) AS visits
-       FROM analytics_visits
-       WHERE created_at >= ? AND country_code != ''
-       GROUP BY country_code
-       ORDER BY visits DESC, country_code ASC
-       LIMIT 8`)
-        .all(sinceIso);
-    if (countryRows.length === 0) {
-        countryRows = db
-            .prepare(`SELECT
-           country_code,
-           COUNT(*) AS visits
-         FROM analytics_events
-         WHERE event_type = 'pageview' AND created_at >= ? AND country_code != ''
-         GROUP BY country_code
-         ORDER BY visits DESC, country_code ASC
-         LIMIT 8`)
-            .all(sinceIso);
-    }
-    const totalCountryVisits = countryRows.reduce((acc, r) => acc + (0, database_1.readNumber)(r, 'visits', 0), 0);
-    const topCountries = countryRows.map((row) => {
-        const code = (0, database_1.readString)(row, 'country_code').toUpperCase();
-        const visits = (0, database_1.readNumber)(row, 'visits', 0);
+    const countrySource = visitCountryAgg.length > 0 ? visitCountryAgg : eventCountryAgg;
+    const totalCountryVisits = countrySource.reduce((acc, r) => acc + r.visits, 0);
+    const topCountries = countrySource.map((row) => {
+        const code = (row._id || '').toUpperCase();
         return {
             countryCode: code,
             countryName: getCountryName(code),
-            visits,
-            sharePct: totalCountryVisits > 0 ? Number(((visits / totalCountryVisits) * 100).toFixed(1)) : 0,
+            visits: row.visits,
+            sharePct: pct(row.visits, totalCountryVisits),
         };
     });
-    // 7. Device Breakdown (Desktop / Mobile / Tablet)
-    const deviceRows = db
-        .prepare(`SELECT
-         device_class,
-         COUNT(*) AS visits
-       FROM analytics_events
-       WHERE event_type = 'pageview' AND created_at >= ?
-       GROUP BY device_class
-       ORDER BY visits DESC`)
-        .all(sinceIso);
-    const totalDeviceVisits = deviceRows.reduce((acc, r) => acc + (0, database_1.readNumber)(r, 'visits', 0), 0);
-    const deviceBreakdown = deviceRows.map((row) => {
-        const rawDev = (0, database_1.readString)(row, 'device_class', 'desktop');
-        const device = rawDev === 'mobile' || rawDev === 'tablet' ? rawDev : 'desktop';
-        const visits = (0, database_1.readNumber)(row, 'visits', 0);
+    const totalDeviceVisits = deviceAgg.reduce((acc, r) => acc + r.visits, 0);
+    const deviceBreakdown = deviceAgg.map((row) => {
+        const device = row._id === 'mobile' || row._id === 'tablet' || row._id === 'bot' ? row._id : 'desktop';
         return {
             device,
-            visits,
-            sharePct: totalDeviceVisits > 0 ? Number(((visits / totalDeviceVisits) * 100).toFixed(1)) : 0,
+            visits: row.visits,
+            sharePct: pct(row.visits, totalDeviceVisits),
         };
     });
-    // 8. Top Traffic Sources (UTM source or Referrer Host or Direct)
-    const refRows = db
-        .prepare(`SELECT
-         CASE
-           WHEN utm_source != '' THEN 'utm:' || utm_source
-           WHEN referrer_host != '' THEN referrer_host
-           ELSE 'Direct'
-         END AS source,
-         COUNT(*) AS visits
-       FROM analytics_events
-       WHERE event_type = 'pageview' AND created_at >= ?
-       GROUP BY source
-       ORDER BY visits DESC, source ASC
-       LIMIT 8`)
-        .all(sinceIso);
-    const totalRefVisits = refRows.reduce((acc, r) => acc + (0, database_1.readNumber)(r, 'visits', 0), 0);
-    const topReferrers = refRows.map((row) => {
-        const visits = (0, database_1.readNumber)(row, 'visits', 0);
-        return {
-            source: (0, database_1.readString)(row, 'source', 'Direct'),
-            visits,
-            sharePct: totalRefVisits > 0 ? Number(((visits / totalRefVisits) * 100).toFixed(1)) : 0,
-        };
-    });
-    // 9. Top CTA / Link Clicks
-    const clickRows = db
-        .prepare(`SELECT
-         label,
-         target_href,
-         path,
-         COUNT(*) AS clicks
-       FROM analytics_clicks
-       WHERE created_at >= ?
-       GROUP BY path, target_href, label
-       ORDER BY clicks DESC, label ASC
-       LIMIT 8`)
-        .all(sinceIso);
-    const topClicks = clickRows.map((row) => ({
-        label: (0, database_1.readString)(row, 'label'),
-        targetHref: (0, database_1.readString)(row, 'target_href'),
-        path: (0, database_1.readString)(row, 'path', '/'),
-        clicks: (0, database_1.readNumber)(row, 'clicks', 0),
+    const totalPlatformVisits = platformAgg.reduce((acc, r) => acc + r.visits, 0);
+    const topPlatforms = platformAgg.map((row) => ({
+        platform: row._id || 'Direct',
+        visits: row.visits,
+        sharePct: pct(row.visits, totalPlatformVisits),
     }));
+    const totalBrowserVisits = browserAgg.reduce((acc, r) => acc + r.visits, 0);
+    const topBrowsers = browserAgg.map((row) => ({
+        browser: row._id || 'Unknown',
+        visits: row.visits,
+        sharePct: pct(row.visits, totalBrowserVisits),
+    }));
+    const totalOsVisits = osAgg.reduce((acc, r) => acc + r.visits, 0);
+    const topOperatingSystems = osAgg.map((row) => ({
+        os: row._id || 'Unknown',
+        visits: row.visits,
+        sharePct: pct(row.visits, totalOsVisits),
+    }));
+    const totalBotCatVisits = botCategoryAgg.reduce((acc, r) => acc + r.visits, 0);
+    const botBreakdown = botCategoryAgg.map((row) => {
+        const cat = row._id === 'verified_crawler' ||
+            row._id === 'ai_crawler' ||
+            row._id === 'suspected_bot'
+            ? row._id
+            : 'human';
+        return {
+            category: cat,
+            label: BOT_CATEGORY_LABELS[cat],
+            visits: row.visits,
+            sharePct: pct(row.visits, totalBotCatVisits),
+        };
+    });
+    const topBotAgents = botAgentAgg.map((row) => {
+        const cat = row._id.category === 'verified_crawler' ||
+            row._id.category === 'ai_crawler' ||
+            row._id.category === 'suspected_bot'
+            ? row._id.category
+            : 'suspected_bot';
+        return {
+            agent: row._id.agent || 'Unknown Bot',
+            category: cat,
+            visits: row.visits,
+            avgScore: Math.round(row.avgScore ?? 0),
+        };
+    });
+    const totalRefVisits = refAgg.reduce((acc, r) => acc + r.visits, 0);
+    const topReferrers = refAgg.map((row) => ({
+        source: row._id || 'Direct',
+        visits: row.visits,
+        sharePct: pct(row.visits, totalRefVisits),
+    }));
+    const topClicks = clickAgg.map((row) => ({
+        label: row._id.label,
+        targetHref: row._id.targetHref,
+        path: row._id.path || '/',
+        clicks: row.clicks,
+    }));
+    // Build Recent Visitor Fingerprints ledger: rich client visits + non-JS / bot server events
+    const recentFingerprints = recentVisitDocs.map((v) => ({
+        visitId: v.visitId,
+        fingerprintHash: v.fingerprintHash || '—',
+        path: v.path || '/',
+        locale: v.locale,
+        platform: v.platform || 'Direct',
+        countryCode: v.countryCode || '',
+        countryName: v.countryCode ? getCountryName(v.countryCode) : 'Unknown',
+        deviceClass: v.deviceClass || 'desktop',
+        browser: v.browser || 'Unknown',
+        browserVersion: v.browserVersion || '',
+        os: v.os || 'Unknown',
+        osVersion: v.osVersion || '',
+        screenRes: v.screenRes || '—',
+        viewportRes: v.viewportRes || '—',
+        pixelRatio: v.pixelRatio || 1,
+        cpuCores: v.cpuCores ?? null,
+        deviceMemoryGb: v.deviceMemoryGb ?? null,
+        touchPoints: v.touchPoints ?? null,
+        colorScheme: v.colorScheme || '',
+        timezone: v.timezone || '',
+        language: v.language || '',
+        connectionType: v.connectionType || '',
+        webglRenderer: v.webglRenderer || '',
+        isBot: Boolean(v.isBot),
+        botScore: v.botScore ?? 0,
+        botCategory: v.botCategory || 'human',
+        botSignals: Array.isArray(v.botSignals) ? v.botSignals : [],
+        durationSec: Math.round((v.durationMs || 0) / 1000),
+        maxScrollPct: v.maxScrollPct || 0,
+        userAgent: v.userAgent || '',
+        createdAt: v.updatedAt || v.createdAt,
+    }));
+    const seenFpPaths = new Set(recentFingerprints.map((r) => `${r.fingerprintHash}|${r.path}`));
+    for (const ev of recentEventDocs) {
+        if (recentFingerprints.length >= 25)
+            break;
+        const key = `${ev.fingerprintHash}|${ev.path}`;
+        if (seenFpPaths.has(key))
+            continue;
+        seenFpPaths.add(key);
+        recentFingerprints.push({
+            visitId: `srv-${ev.fingerprintHash.slice(0, 8)}`,
+            fingerprintHash: ev.fingerprintHash || '—',
+            path: ev.path || '/',
+            locale: ev.locale,
+            platform: ev.platform || 'Direct',
+            countryCode: ev.countryCode || '',
+            countryName: ev.countryCode ? getCountryName(ev.countryCode) : 'Unknown',
+            deviceClass: ev.deviceClass || 'desktop',
+            browser: ev.browser || 'Unknown',
+            browserVersion: ev.browserVersion || '',
+            os: ev.os || 'Unknown',
+            osVersion: ev.osVersion || '',
+            screenRes: '—',
+            viewportRes: '—',
+            pixelRatio: 1,
+            cpuCores: null,
+            deviceMemoryGb: null,
+            touchPoints: null,
+            colorScheme: '',
+            timezone: '',
+            language: ev.acceptLanguage.split(',')[0] || '',
+            connectionType: '',
+            webglRenderer: '',
+            isBot: Boolean(ev.isBot),
+            botScore: ev.botScore ?? 0,
+            botCategory: ev.botCategory || 'human',
+            botSignals: Array.isArray(ev.botSignals) ? ev.botSignals : [],
+            durationSec: 0,
+            maxScrollPct: 0,
+            userAgent: ev.userAgent || '',
+            createdAt: ev.createdAt,
+        });
+    }
+    recentFingerprints.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return {
         totals: {
             pageviews,
@@ -610,10 +1642,16 @@ function getAnalyticsSummary(daysInput = 30) {
             enViews,
             arViews,
             uniqueSessions,
+            uniqueFingerprints,
             avgVisitSec,
             avgScrollPct,
             pagesPerSession,
             bounceRatePct,
+            humanViews,
+            suspectedBots,
+            verifiedCrawlers,
+            aiCrawlers,
+            botRatePct,
         },
         localeSplit: {
             enPct,
@@ -624,6 +1662,12 @@ function getAnalyticsSummary(daysInput = 30) {
         topSections,
         topCountries,
         deviceBreakdown,
+        topPlatforms,
+        topBrowsers,
+        topOperatingSystems,
+        botBreakdown,
+        topBotAgents,
+        recentFingerprints: recentFingerprints.slice(0, 25),
         topReferrers,
         topClicks,
     };

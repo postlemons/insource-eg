@@ -8,22 +8,57 @@
       .replace(/\u2029/g, '\\u2029');
   };
   const safeAnalytics = typeof analytics !== 'undefined' && analytics ? analytics : {
-    totals: { pageviews: 0, conversions: 0, conversionRate: 0, enViews: 0, arViews: 0 },
+    totals: {
+      pageviews: 0,
+      conversions: 0,
+      conversionRate: 0,
+      enViews: 0,
+      arViews: 0,
+      uniqueSessions: 0,
+      uniqueFingerprints: 0,
+      avgVisitSec: 0,
+      avgScrollPct: 0,
+      pagesPerSession: 0,
+      bounceRatePct: 0,
+      humanViews: 0,
+      suspectedBots: 0,
+      verifiedCrawlers: 0,
+      aiCrawlers: 0,
+      botRatePct: 0
+    },
     localeSplit: { enPct: 0, arPct: 0 },
     topPages: [],
-    dailySeries: []
+    dailySeries: [],
+    topSections: [],
+    topCountries: [],
+    deviceBreakdown: [],
+    topPlatforms: [],
+    topBrowsers: [],
+    topOperatingSystems: [],
+    botBreakdown: [],
+    topBotAgents: [],
+    recentFingerprints: [],
+    topReferrers: [],
+    topClicks: []
   };
   const safeSettings = typeof settings !== 'undefined' && settings ? settings : {
     webhookUrl: '',
     webhookSecretSet: false,
+    googleSheetUrl: '',
+    googleSheetId: '',
+    googleSheetTab: '',
+    googleSheetTitle: '',
+    googleServiceAccountEmail: '',
+    googleServiceAccountConfigured: false,
+    googleServiceAccountSource: 'none',
     umamiWebsiteId: '',
     umamiScriptUrl: '',
     ga4MeasurementId: ''
   };
   const safeUser = typeof adminUser !== 'undefined' && adminUser ? adminUser : { username: 'admin' };
   const safeToken = typeof csrfToken === 'string' ? csrfToken : '';
+  const safeBasePath = typeof adminBasePath === 'string' && adminBasePath ? adminBasePath : '/analytics/manage';
   const safeSections = typeof sections !== 'undefined' && Array.isArray(sections) ? sections : [];
-  const safeMediaAssets = typeof mediaAssets !== 'undefined' && Array.isArray(mediaAssets) ? mediaAssets : [];
   const safeBuiltinImages = typeof builtinImages !== 'undefined' && Array.isArray(builtinImages) ? builtinImages : [];
   const safePosts = typeof posts !== 'undefined' && Array.isArray(posts) ? posts : [];
   const safeLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
@@ -32,17 +67,17 @@
 
   const bootstrapPayload = {
     csrfToken: safeToken,
+    adminBasePath: safeBasePath,
     user: safeUser,
     analytics: safeAnalytics,
     settings: safeSettings,
     sections: safeSections,
-    mediaAssets: safeMediaAssets,
     builtinImages: safeBuiltinImages,
     posts: safePosts,
     leads: safeLeads
   };
 %>
-<%- include('../partials/admin-head', { title: typeof title !== 'undefined' ? title : 'Admin Studio | Insource', csrfToken: safeToken }) %>
+<%- include('../partials/admin-head', { title: typeof title !== 'undefined' ? title : 'Analytics & Management Console | Insource', csrfToken: safeToken }) %>
 <body class="bg-base-100 text-base-content font-sans antialiased min-h-screen selection:bg-primary selection:text-primary-content">
   <a
     href="#main-content"
@@ -55,7 +90,7 @@
     <input id="admin-drawer-toggle" type="checkbox" class="drawer-toggle" />
 
     <div class="drawer-content flex flex-col min-w-0">
-      <!-- Clean Top Header Bar (No duplicate multi-locale preview spam) -->
+      <!-- Clean Top Header Bar -->
       <header class="sticky top-0 z-30 h-16 bg-base-100/90 backdrop-blur-md border-b border-base-content/10 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         <div class="flex items-center min-w-0 gap-3">
           <label
@@ -99,7 +134,7 @@
             </span>
           </div>
 
-          <form id="admin-logout-form" action="/admin/logout" method="POST" class="inline-flex">
+          <form id="admin-logout-form" action="<%= safeBasePath %>/logout" method="POST" class="inline-flex">
             <input type="hidden" name="_csrf" value="<%= safeToken %>" />
             <button
               type="submit"
@@ -118,7 +153,7 @@
         </section>
 
         <section id="admin-tab-content" data-admin-panel="content" role="tabpanel" aria-labelledby="tab-btn-content" class="hidden" hidden>
-          <%- include('../partials/admin-content-panel', { sections: safeSections, mediaAssets: safeMediaAssets, builtinImages: safeBuiltinImages }) %>
+          <%- include('../partials/admin-content-panel', { sections: safeSections, builtinImages: safeBuiltinImages }) %>
         </section>
 
         <section id="admin-tab-blog" data-admin-panel="blog" role="tabpanel" aria-labelledby="tab-btn-blog" class="hidden" hidden>
@@ -138,7 +173,7 @@
         <div>
           <!-- Brand Header -->
           <div class="flex items-center justify-between gap-2 px-2 h-12 mb-4">
-            <a href="/admin" class="brand text-base-content hover:opacity-80 transition-opacity shrink-0" style="font-size: 1.25rem;" dir="ltr">
+            <a href="<%= safeBasePath %>" class="brand text-base-content hover:opacity-80 transition-opacity shrink-0" style="font-size: 1.25rem;" dir="ltr">
               <img src="/logo-small.png" alt="Insource" width="128" height="155" decoding="async" class="brand-icon" />
               <span class="brand-wordmark text-base-content" translate="no">insource</span>
             </a>
@@ -183,7 +218,7 @@
                       <path d="M12 20h9" />
                       <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                     </svg>
-                    <span>Site copy &amp; media</span>
+                    <span>Site copy</span>
                   </span>
                   <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-base-content/8 text-base-content/65">EN/AR</span>
                 </button>
@@ -232,7 +267,7 @@
           </nav>
         </div>
 
-        <!-- Single Quiet Website Link (Replaces cluttered Quick Site Preview list) -->
+        <!-- Single Quiet Website Link -->
         <div class="pt-4 mt-6 border-t border-base-content/10">
           <a
             href="/"
@@ -258,36 +293,20 @@
     </aside>
   </div>
 
-  <!-- Shared Image Picker Modal -->
+  <!-- Shared Built-In Image Picker Modal (Stateless — zero server uploads) -->
   <dialog id="admin-media-picker-modal" class="modal">
     <div class="modal-box max-w-4xl bg-base-100 border border-base-content/12 rounded-2xl space-y-5 p-6">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-content/10 pb-4">
         <div>
-          <h3 class="font-display text-lg font-semibold tracking-tight">Choose an image</h3>
-          <p class="text-xs text-base-content/65 mt-0.5">Select from uploaded assets or built-in site photography, or upload a new file.</p>
+          <h3 class="font-display text-lg font-semibold tracking-tight">Choose a site image</h3>
+          <p class="text-xs text-base-content/65 mt-0.5">Select from built-in site photography below, or paste any external https:// image URL directly in the field.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <input
-            type="file"
-            id="picker-inline-upload-input"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            class="hidden"
-          />
-          <button type="button" id="picker-inline-upload-btn" class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-4">
-            Upload new
-          </button>
-          <button type="button" id="picker-close-btn" class="btn btn-ghost btn-sm rounded-full">Close</button>
-        </div>
+        <button type="button" id="picker-close-btn" class="btn btn-ghost btn-sm rounded-full">Close</button>
       </div>
 
       <div>
-        <h4 class="text-xs font-medium text-base-content/60 mb-2.5">Uploaded images</h4>
-        <div id="picker-uploaded-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-56 overflow-y-auto p-1"></div>
-      </div>
-
-      <div class="border-t border-base-content/10 pt-4">
-        <h4 class="text-xs font-medium text-base-content/60 mb-2.5">Built-in site photography</h4>
-        <div id="picker-builtin-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-64 overflow-y-auto p-1"></div>
+        <h4 class="text-xs font-medium text-base-content/60 mb-2.5">Built-in site photography (<%= safeBuiltinImages.length %>)</h4>
+        <div id="picker-builtin-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-80 overflow-y-auto p-1"></div>
       </div>
     </div>
     <form method="dialog" class="modal-backdrop">
@@ -319,6 +338,6 @@
   ></div>
 
   <script id="admin-bootstrap-data" type="application/json"><%- serializeJson(bootstrapPayload) %></script>
-  <script src="/js/admin.js?v=3" defer></script>
+  <script src="/js/admin.js?v=5" defer></script>
 </body>
 </html>

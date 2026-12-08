@@ -23,31 +23,34 @@
   const fallbackArUrl = 'https://insource-eg.com/ar' + cleanPath;
   const seoMeta = (typeof seo !== 'undefined' && seo) ? seo : {
     title: typeof title !== 'undefined' ? title : 'Insource | Customer Experience, Sales & Growth Operations',
-    description: 'Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.',
-    keywords: 'Insource, BPO Egypt, Customer Experience Outsourcing, Digital CX, Outsourced SDR, B2B Lead Generation, GCC Operations',
+    description: 'Insource builds and runs dedicated customer care, digital CX, B2B outbound sales, technical support, and CRM operations from Egypt across MENA and the U.S.',
+    keywords: 'Insource, BPO Egypt, Customer Experience Outsourcing, Digital CX, Outsourced SDR, B2B Lead Generation, MENA Operations',
+    robots: 'index, follow',
     canonical: currentLocale === 'ar' ? fallbackArUrl : fallbackEnUrl,
     enCanonical: fallbackEnUrl,
     arCanonical: fallbackArUrl,
     ogTitle: typeof title !== 'undefined' ? title : 'Insource | Customer Experience, Sales & Growth Operations',
-    ogDescription: 'Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.',
+    ogDescription: 'Dedicated customer care, digital CX, B2B outbound sales, and operational tech teams running from Egypt across MENA and the U.S.',
     ogType: 'website',
     ogLocale: currentLocale === 'ar' ? 'ar_EG' : 'en_US',
     ogLocaleAlternate: currentLocale === 'ar' ? 'en_US' : 'ar_EG',
     ogImage: 'https://insource-eg.com/opengraph-image',
     ogImageLocal: '/images/og/home-og.png',
-    ogImageAlt: 'Insource customer experience, sales, and technology operations',
+    ogImageAlt: 'Insource — Customer Experience, Sales & Growth Operations',
     ogImageType: 'image/png',
     ogImageWidth: '1200',
     ogImageHeight: '630',
     twitterCard: 'summary_large_image',
     twitterTitle: typeof title !== 'undefined' ? title : 'Insource | Customer Experience, Sales & Growth Operations',
-    twitterDescription: 'Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.',
+    twitterDescription: 'Dedicated customer care, digital CX, B2B outbound sales, and operational tech teams running from Egypt across MENA and the U.S.',
     twitterImage: 'https://insource-eg.com/twitter-image',
     twitterImageLocal: '/images/og/home-twitter.png',
-    twitterImageAlt: 'Insource customer experience, sales, and technology operations',
+    twitterImageAlt: 'Insource — Customer Experience, Sales & Growth Operations',
     heroPreloadImage: '/images/brand-hero.webp',
     jsonLd: []
   };
+  const robotsPolicy = (seoMeta && seoMeta.robots) ? String(seoMeta.robots) : 'index, follow';
+  const isNoIndexPage = robotsPolicy.toLowerCase().includes('noindex') || (typeof isErrorPage !== 'undefined' && Boolean(isErrorPage));
   const enHref = seoMeta.enCanonical || (typeof enUrl !== 'undefined' ? enUrl : fallbackEnUrl);
   const arHref = seoMeta.arCanonical || (typeof arUrl !== 'undefined' ? arUrl : fallbackArUrl);
 %>
@@ -71,12 +74,13 @@
         document.documentElement.setAttribute('data-theme', resolvedTheme);
         document.documentElement.style.colorScheme = resolvedTheme === 'winter' ? 'light' : 'dark';
 
+        var isErrorView = <%= isNoIndexPage ? 'true' : 'false' %>;
         var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var seen = false;
         try {
           seen = sessionStorage.getItem('insource-preloaded') === '1';
         } catch (err) {}
-        if (!reduced && !seen) {
+        if (!isErrorView && !reduced && !seen) {
           document.documentElement.setAttribute('data-preloader', 'active');
           window.setTimeout(function() {
             if (document.documentElement.getAttribute('data-preloader') === 'active') {
@@ -89,15 +93,15 @@
   </script>
   <title><%= seoMeta.title %></title>
   <meta name="description" content="<%= seoMeta.description %>">
-  <% if (seoMeta.keywords) { %>
+  <% if (!isNoIndexPage && seoMeta.keywords) { %>
     <meta name="keywords" content="<%= seoMeta.keywords %>">
   <% } %>
   <meta name="application-name" content="Insource">
   <meta name="author" content="Insource">
   <meta name="creator" content="Insource">
   <meta name="publisher" content="Insource">
-  <meta name="robots" content="index, follow">
-  <meta name="googlebot" content="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1">
+  <meta name="robots" content="<%= robotsPolicy %>">
+  <meta name="googlebot" content="<%= isNoIndexPage ? robotsPolicy : 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1' %>">
   <meta name="category" content="business">
   <meta name="geo.region" content="EG-C">
   <meta name="geo.placename" content="Cairo, Egypt">
@@ -107,10 +111,12 @@
   <!-- Canonical, Bilingual Hreflang & Web Manifest -->
   <link rel="author" href="https://insource-eg.com">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="canonical" href="<%= seoMeta.canonical %>">
-  <link rel="alternate" hreflang="en" href="<%= enHref %>">
-  <link rel="alternate" hreflang="ar" href="<%= arHref %>">
-  <link rel="alternate" hreflang="x-default" href="<%= enHref %>">
+  <% if (!isNoIndexPage) { %>
+    <link rel="canonical" href="<%= seoMeta.canonical %>">
+    <link rel="alternate" hreflang="en" href="<%= enHref %>">
+    <link rel="alternate" hreflang="ar" href="<%= arHref %>">
+    <link rel="alternate" hreflang="x-default" href="<%= enHref %>">
+  <% } %>
 
   <!-- Official Brand Favicons & Apple Touch Icon -->
   <link rel="icon" href="/favicon.png" sizes="64x64" type="image/png">
@@ -120,15 +126,15 @@
   <!-- Open Graph / Social Sharing Banners -->
   <meta property="og:title" content="<%= seoMeta.ogTitle %>">
   <meta property="og:description" content="<%= seoMeta.ogDescription %>">
-  <meta property="og:url" content="<%= seoMeta.canonical %>">
+  <% if (!isNoIndexPage) { %>
+    <meta property="og:url" content="<%= seoMeta.canonical %>">
+  <% } %>
   <meta property="og:site_name" content="<%= uiHead.siteName %>">
   <meta property="og:locale" content="<%= seoMeta.ogLocale || (currentLocale === 'ar' ? 'ar_EG' : 'en_US') %>">
   <meta property="og:locale:alternate" content="<%= seoMeta.ogLocaleAlternate || (currentLocale === 'ar' ? 'en_US' : 'ar_EG') %>">
   <meta property="og:type" content="<%= seoMeta.ogType || 'website' %>">
   <meta property="og:image" content="<%= seoMeta.ogImage %>">
-  <% if (seoMeta.ogImageLocal) { %>
-    <meta property="og:image:url" content="<%= seoMeta.ogImageLocal %>">
-  <% } %>
+  <meta property="og:image:secure_url" content="<%= seoMeta.ogImage %>">
   <% if (seoMeta.ogImageType) { %>
     <meta property="og:image:type" content="<%= seoMeta.ogImageType %>">
   <% } %>
@@ -172,7 +178,7 @@
     <link rel="preload" as="image" href="<%= seoMeta.heroPreloadImage %>" fetchpriority="high">
   <% } %>
 
-  <link rel="stylesheet" href="/css/style.css?v=34">
+  <link rel="stylesheet" href="/css/style.css?v=36">
 
   <!-- Schema.org JSON-LD Structured Data (Safe Script Serialization) -->
   <% if (Array.isArray(seoMeta.jsonLd)) { %>
@@ -182,7 +188,7 @@
   <% } %>
 
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
-    <script src="/js/analytics.js?v=1" defer></script>
+    <script src="/js/analytics.js?v=2" defer></script>
     <% if (analytics.umamiWebsiteId && analytics.umamiScriptUrl) { %>
       <script defer src="<%= analytics.umamiScriptUrl %>" data-website-id="<%= analytics.umamiWebsiteId %>"></script>
     <% } %>

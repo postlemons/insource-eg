@@ -1,18 +1,18 @@
 {
   "/": {
-    "title": "Insource | Customer Experience, Sales &amp; Growth Operations",
-    "description": "Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.",
+    "title": "Insource | Customer Experience, Sales & Growth Operations",
+    "description": "Insource builds and runs dedicated customer care, digital CX, B2B outbound sales, technical support, and CRM operations from Egypt across MENA and the U.S.",
     "canonical": "https://insource-eg.com",
-    "ogTitle": "Insource | Customer Experience, Sales &amp; Growth Operations",
-    "ogDescription": "Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.",
-    "ogImage": "https://insource-eg.com/opengraph-image?d62e7e1a4b799d79",
-    "ogImageAlt": "Insource customer experience, sales, and technology operations",
+    "ogTitle": "Insource | Customer Experience, Sales & Growth Operations",
+    "ogDescription": "Dedicated customer care, digital CX, B2B outbound sales, and operational tech teams running from Egypt across MENA and the U.S.",
+    "ogImage": "https://insource-eg.com/opengraph-image",
+    "ogImageAlt": "Insource — Customer Experience, Sales & Growth Operations",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Insource | Customer Experience, Sales &amp; Growth Operations",
-    "twitterDescription": "Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.",
-    "twitterImage": "https://insource-eg.com/twitter-image?71c0a251d78e82d4",
-    "twitterImageAlt": "Insource customer experience, sales, and technology operations",
+    "twitterTitle": "Insource | Customer Experience, Sales & Growth Operations",
+    "twitterDescription": "Dedicated customer care, digital CX, B2B outbound sales, and operational tech teams running from Egypt across MENA and the U.S.",
+    "twitterImage": "https://insource-eg.com/twitter-image",
+    "twitterImageAlt": "Insource — Customer Experience, Sales & Growth Operations",
     "heroImg": "/images/brand-hero.webp",
     "heroImgAlt": "Insource operations team",
     "jsonLd": [
@@ -23,9 +23,9 @@
         "name": "Insource",
         "url": "https://insource-eg.com",
         "logo": "https://insource-eg.com/logo.png",
-        "description": "Customer experience, sales, and digital operations powered by people, technology, and AI across Egypt and the GCC.",
-        "email": "Bassant.Mohamed@insource-eg.com",
-        "telephone": "+20 102 964 4933",
+        "description": "Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.",
+        "email": "Info@insource-eg.com",
+        "telephone": "+201033577311",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "4 Emad El Din Kamel, Awel Abbas",
@@ -37,7 +37,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ]
       },
       {
@@ -46,7 +47,7 @@
         "@id": "https://insource-eg.com/#website",
         "name": "Insource",
         "url": "https://insource-eg.com",
-        "description": "Customer experience, sales, and digital operations powered by people, technology, and AI across Egypt and the GCC.",
+        "description": "Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.",
         "publisher": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -58,7 +59,7 @@
         "@id": "https://insource-eg.com/#webpage",
         "url": "https://insource-eg.com/",
         "name": "Insource | Customer Experience, Sales & Growth Operations",
-        "description": "Insource builds and runs customer care, digital CX, sales, lead-generation, and technology operations across Egypt and the GCC.",
+        "description": "Insource builds and runs dedicated customer care, digital CX, B2B outbound sales, technical support, and CRM operations from Egypt across MENA and the U.S.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -69,22 +70,74 @@
       }
     ]
   },
-  "/services": {
-    "title": "Customer Experience &amp; Growth Services | Insource",
-    "description": "Explore managed customer care, digital CX, sales, technical support, back-office, and strategy services from Insource.",
-    "canonical": "https://insource-eg.com/services",
-    "ogTitle": "Customer Experience &amp; Growth Services",
-    "ogDescription": "Explore managed customer care, digital CX, sales, technical support, back-office, and strategy services from Insource.",
-    "ogImage": "https://insource-eg.com/service-customer-care.webp",
-    "ogImageAlt": "Customer Experience &amp; Growth Services",
+  "/about": {
+    "title": "About Us & Success Partners | Insource",
+    "description": "Meet Insource—an Egypt-based B2B sales, customer care, and operations partner with 8+ years of delivery and 200+ specialists serving MENA and U.S. organizations.",
+    "canonical": "https://insource-eg.com/about",
+    "ogTitle": "About Us & Success Partners | Insource",
+    "ogDescription": "Over 8 years of delivery and 200+ dedicated specialists serving MENA and U.S. organizations from Egypt.",
+    "ogImage": "https://insource-eg.com/about/opengraph-image",
+    "ogImageAlt": "About Insource — Egypt-based CX & Sales Operations Partner",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Customer Experience &amp; Growth Services",
-    "twitterDescription": "Explore managed customer care, digital CX, sales, technical support, back-office, and strategy services from Insource.",
-    "twitterImage": "https://insource-eg.com/service-customer-care.webp",
-    "twitterImageAlt": "",
-    "heroImg": "/images/service-digital-cx.webp",
-    "heroImgAlt": "Digital CX operations",
+    "twitterTitle": "About Us & Success Partners | Insource",
+    "twitterDescription": "Over 8 years of delivery and 200+ dedicated specialists serving MENA and U.S. organizations from Egypt.",
+    "twitterImage": "https://insource-eg.com/about/twitter-image",
+    "twitterImageAlt": "About Insource — Egypt-based CX & Sales Operations Partner",
+    "heroImg": "/images/editorial/about-cairo-reach.webp",
+    "heroImgAlt": "Insource operations hub in Egypt",
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "AboutPage",
+        "@id": "https://insource-eg.com/about#webpage",
+        "url": "https://insource-eg.com/about",
+        "name": "About Us & Success Partners",
+        "description": "Meet Insource—an Egypt-based B2B sales, customer care, and operations partner with 8+ years of delivery and 200+ specialists serving MENA and U.S. organizations.",
+        "isPartOf": {
+          "@id": "https://insource-eg.com/#website"
+        },
+        "about": {
+          "@id": "https://insource-eg.com/#organization"
+        },
+        "inLanguage": "en"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://insource-eg.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "About Us",
+            "item": "https://insource-eg.com/about"
+          }
+        ]
+      }
+    ]
+  },
+  "/services": {
+    "title": "Customer Experience & Growth Services | Insource",
+    "description": "Explore 9 managed operational practices from Insource: customer care, digital CX, B2B outbound sales, digital sales, technical helpdesk, back-office BPO, and strategy.",
+    "canonical": "https://insource-eg.com/services",
+    "ogTitle": "Customer Experience & Growth Services | Insource",
+    "ogDescription": "Nine focused operational practices for customer care, B2B outbound sales, technical support, and CRM technology.",
+    "ogImage": "https://insource-eg.com/services/opengraph-image",
+    "ogImageAlt": "Insource Customer Experience & Growth Services",
+    "ogType": "website",
+    "twitterCard": "summary_large_image",
+    "twitterTitle": "Customer Experience & Growth Services | Insource",
+    "twitterDescription": "Nine focused operational practices for customer care, B2B outbound sales, technical support, and CRM technology.",
+    "twitterImage": "https://insource-eg.com/services/twitter-image",
+    "twitterImageAlt": "Insource Customer Experience & Growth Services",
+    "heroImg": "/images/editorial/service-strategy.webp",
+    "heroImgAlt": "Insource customer care and growth operations team",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -92,7 +145,7 @@
         "@id": "https://insource-eg.com/services#webpage",
         "url": "https://insource-eg.com/services",
         "name": "Customer Experience & Growth Services",
-        "description": "Explore managed customer care, digital CX, sales, technical support, back-office, and strategy services from Insource.",
+        "description": "Explore 9 managed operational practices from Insource: customer care, digital CX, B2B outbound sales, digital sales, technical helpdesk, back-office BPO, and strategy.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -122,29 +175,29 @@
     ]
   },
   "/pricing": {
-    "title": "Pricing &amp; Engagement Models | Insource",
-    "description": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
+    "title": "Custom Pricing & Engagement Models | Insource",
+    "description": "Scope dedicated customer care, outbound B2B sales, and technical support plans built around your shift hours, tools, and seats—with an operations lead reply within 3 business days.",
     "canonical": "https://insource-eg.com/pricing",
-    "ogTitle": "Pricing &amp; Engagement Models",
-    "ogDescription": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
-    "ogImage": "https://insource-eg.com/brand-hero.webp",
-    "ogImageAlt": "Pricing &amp; Engagement Models",
+    "ogTitle": "Custom Pricing & Engagement Models | Insource",
+    "ogDescription": "Tailored operational plans scoped to your seats, channels, and shift coverage without multi-year lock-in.",
+    "ogImage": "https://insource-eg.com/pricing/opengraph-image",
+    "ogImageAlt": "Insource Custom Pricing & Engagement Models",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Pricing &amp; Engagement Models",
-    "twitterDescription": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
-    "twitterImage": "https://insource-eg.com/brand-hero.webp",
-    "twitterImageAlt": "",
+    "twitterTitle": "Custom Pricing & Engagement Models | Insource",
+    "twitterDescription": "Tailored operational plans scoped to your seats, channels, and shift coverage without multi-year lock-in.",
+    "twitterImage": "https://insource-eg.com/pricing/twitter-image",
+    "twitterImageAlt": "Insource Custom Pricing & Engagement Models",
     "heroImg": "/images/brand-hero.webp",
-    "heroImgAlt": "PREDICTABLE, SUBSCRIPTION-BASED PRICING at Insource",
+    "heroImgAlt": "Custom operational pricing at Insource",
     "jsonLd": [
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
         "@id": "https://insource-eg.com/pricing#webpage",
         "url": "https://insource-eg.com/pricing",
-        "name": "Pricing & Engagement Models",
-        "description": "Review flexible Insource pricing tiers for outsourced customer experience, sales, and growth operations.",
+        "name": "Custom Pricing & Engagement Models",
+        "description": "Scope dedicated customer care, outbound B2B sales, and technical support plans built around your shift hours, tools, and seats—with an operations lead reply within 3 business days.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -174,19 +227,19 @@
     ]
   },
   "/contact": {
-    "title": "Contact | Insource",
-    "description": "Talk to Insource about customer care, digital CX, technical support, back-office operations, or qualified outbound growth.",
+    "title": "Contact Us | Insource",
+    "description": "Talk to Insource about dedicated customer care, digital CX, technical support, back-office BPO, or BANT-qualified outbound sales. Our operations lead replies within 3 business days.",
     "canonical": "https://insource-eg.com/contact",
-    "ogTitle": "Contact",
-    "ogDescription": "Talk to Insource about customer care, digital CX, technical support, back-office operations, or qualified outbound growth.",
-    "ogImage": "https://insource-eg.com/partnership-cta.webp",
-    "ogImageAlt": "Contact",
+    "ogTitle": "Contact Us | Insource",
+    "ogDescription": "Share your operational brief with Insource—our operations lead reviews every inquiry directly and replies within 3 business days.",
+    "ogImage": "https://insource-eg.com/contact/opengraph-image",
+    "ogImageAlt": "Contact Insource Operations Team",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Contact",
-    "twitterDescription": "Talk to Insource about customer care, digital CX, technical support, back-office operations, or qualified outbound growth.",
-    "twitterImage": "https://insource-eg.com/partnership-cta.webp",
-    "twitterImageAlt": "",
+    "twitterTitle": "Contact Us | Insource",
+    "twitterDescription": "Share your operational brief with Insource—our operations lead reviews every inquiry directly and replies within 3 business days.",
+    "twitterImage": "https://insource-eg.com/contact/twitter-image",
+    "twitterImageAlt": "Contact Insource Operations Team",
     "heroImg": null,
     "heroImgAlt": null,
     "jsonLd": [
@@ -195,8 +248,8 @@
         "@type": "ContactPage",
         "@id": "https://insource-eg.com/contact#webpage",
         "url": "https://insource-eg.com/contact",
-        "name": "Contact",
-        "description": "Talk to Insource about customer care, digital CX, technical support, back-office operations, or qualified outbound growth.",
+        "name": "Contact Us",
+        "description": "Talk to Insource about dedicated customer care, digital CX, technical support, back-office BPO, or BANT-qualified outbound sales. Our operations lead replies within 3 business days.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -225,20 +278,72 @@
       }
     ]
   },
-  "/services/digital-cx": {
-    "title": "Digital CX | Insource",
-    "description": "Deploy seamless, multi-channel customer journeys that keep modern buyers engaged, satisfied, and loyal.",
-    "canonical": "https://insource-eg.com/services/digital-cx",
-    "ogTitle": "Digital CX",
-    "ogDescription": "Deploy seamless, multi-channel customer journeys that keep modern buyers engaged, satisfied, and loyal.",
-    "ogImage": "https://insource-eg.com/services/digital-cx/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+  "/blog": {
+    "title": "Operations Journal | Insource Blog",
+    "description": "Practical CX playbooks, BANT outbound sales guides, QA calibration frameworks, and CRM hygiene notes written by Insource delivery leads in Egypt.",
+    "canonical": "https://insource-eg.com/blog",
+    "ogTitle": "Operations Journal | Insource Blog",
+    "ogDescription": "Practical CX playbooks, BANT outbound sales guides, and QA frameworks written by Insource delivery leads.",
+    "ogImage": "https://insource-eg.com/blog/opengraph-image",
+    "ogImageAlt": "Insource Operations Journal",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Digital CX",
-    "twitterDescription": "Deploy seamless, multi-channel customer journeys that keep modern buyers engaged, satisfied, and loyal.",
-    "twitterImage": "https://insource-eg.com/services/digital-cx/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
+    "twitterTitle": "Operations Journal | Insource Blog",
+    "twitterDescription": "Practical CX playbooks, BANT outbound sales guides, and QA frameworks written by Insource delivery leads.",
+    "twitterImage": "https://insource-eg.com/blog/twitter-image",
+    "twitterImageAlt": "Insource Operations Journal",
+    "heroImg": "/images/editorial/blog-bilingual-qa.webp",
+    "heroImgAlt": "Insource Operations Journal",
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "@id": "https://insource-eg.com/blog#webpage",
+        "url": "https://insource-eg.com/blog",
+        "name": "Operations Journal",
+        "description": "Practical CX playbooks, BANT outbound sales guides, QA calibration frameworks, and CRM hygiene notes written by Insource delivery leads in Egypt.",
+        "isPartOf": {
+          "@id": "https://insource-eg.com/#website"
+        },
+        "about": {
+          "@id": "https://insource-eg.com/#organization"
+        },
+        "inLanguage": "en"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://insource-eg.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Blog",
+            "item": "https://insource-eg.com/blog"
+          }
+        ]
+      }
+    ]
+  },
+  "/services/digital-cx": {
+    "title": "Digital CX Operations | Insource",
+    "description": "Deploy unified omnichannel customer journeys across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
+    "canonical": "https://insource-eg.com/services/digital-cx",
+    "ogTitle": "Digital CX Operations | Insource",
+    "ogDescription": "Unified omnichannel customer journeys across chat, WhatsApp, email, and social engineered for speed and loyalty.",
+    "ogImage": "https://insource-eg.com/services/digital-cx/opengraph-image",
+    "ogImageAlt": "Insource Digital CX Operations",
+    "ogType": "website",
+    "twitterCard": "summary_large_image",
+    "twitterTitle": "Digital CX Operations | Insource",
+    "twitterDescription": "Unified omnichannel customer journeys across chat, WhatsApp, email, and social engineered for speed and loyalty.",
+    "twitterImage": "https://insource-eg.com/services/digital-cx/twitter-image",
+    "twitterImageAlt": "Insource Digital CX Operations",
     "heroImg": "/images/service-digital-cx.webp",
     "heroImgAlt": "Digital CX service operations",
     "jsonLd": [
@@ -248,7 +353,7 @@
         "@id": "https://insource-eg.com/services/digital-cx#webpage",
         "url": "https://insource-eg.com/services/digital-cx",
         "name": "Digital CX",
-        "description": "Deploy seamless, multi-channel customer journeys that keep modern buyers engaged, satisfied, and loyal.",
+        "description": "Deploy unified omnichannel customer journeys across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -262,9 +367,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/digital-cx#service",
         "name": "Digital CX",
-        "description": "Deploy seamless, multi-channel customer journeys that keep modern buyers engaged, satisfied, and loyal.",
+        "description": "Deploy unified omnichannel customer journeys across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
         "url": "https://insource-eg.com/services/digital-cx",
-        "image": "https://insource-eg.com/service-digital-cx.webp",
+        "image": "https://insource-eg.com/images/service-digital-cx.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -272,7 +377,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Digital customer experience"
       },
@@ -303,20 +409,20 @@
     ]
   },
   "/services/customer-care": {
-    "title": "Customer Care | Insource",
-    "description": "24/7/365 high-touch customer support trusted by healthcare, MedTech, and corporate brands across the region.",
+    "title": "Customer Care & Support | Insource",
+    "description": "High-touch voice, chat, email, and WhatsApp customer support trusted by healthcare, MedTech, retail, and enterprise organizations across MENA and the U.S.",
     "canonical": "https://insource-eg.com/services/customer-care",
-    "ogTitle": "Customer Care",
-    "ogDescription": "24/7/365 high-touch customer support trusted by healthcare, MedTech, and corporate brands across the region.",
-    "ogImage": "https://insource-eg.com/services/customer-care/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Customer Care & Support | Insource",
+    "ogDescription": "High-touch voice, chat, email, and WhatsApp customer support trusted by healthcare, MedTech, and enterprise brands.",
+    "ogImage": "https://insource-eg.com/services/customer-care/opengraph-image",
+    "ogImageAlt": "Insource Customer Care & Support",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Customer Care",
-    "twitterDescription": "24/7/365 high-touch customer support trusted by healthcare, MedTech, and corporate brands across the region.",
-    "twitterImage": "https://insource-eg.com/services/customer-care/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
-    "heroImg": "/images/service-customer-care.webp",
+    "twitterTitle": "Customer Care & Support | Insource",
+    "twitterDescription": "High-touch voice, chat, email, and WhatsApp customer support trusted by healthcare, MedTech, and enterprise brands.",
+    "twitterImage": "https://insource-eg.com/services/customer-care/twitter-image",
+    "twitterImageAlt": "Insource Customer Care & Support",
+    "heroImg": "/images/editorial/service-customer-care.webp",
     "heroImgAlt": "Customer Care service operations",
     "jsonLd": [
       {
@@ -325,7 +431,7 @@
         "@id": "https://insource-eg.com/services/customer-care#webpage",
         "url": "https://insource-eg.com/services/customer-care",
         "name": "Customer Care",
-        "description": "24/7/365 high-touch customer support trusted by healthcare, MedTech, and corporate brands across the region.",
+        "description": "High-touch voice, chat, email, and WhatsApp customer support trusted by healthcare, MedTech, retail, and enterprise organizations across MENA and the U.S.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -339,9 +445,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/customer-care#service",
         "name": "Customer Care",
-        "description": "24/7/365 high-touch customer support trusted by healthcare, MedTech, and corporate brands across the region.",
+        "description": "High-touch voice, chat, email, and WhatsApp customer support trusted by healthcare, MedTech, retail, and enterprise organizations across MENA and the U.S.",
         "url": "https://insource-eg.com/services/customer-care",
-        "image": "https://insource-eg.com/service-customer-care.webp",
+        "image": "https://insource-eg.com/images/editorial/service-customer-care.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -349,7 +455,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Managed customer support"
       },
@@ -380,21 +487,21 @@
     ]
   },
   "/services/sales-growth": {
-    "title": "Sales &amp; Growth | Insource",
-    "description": "Get BANT-qualified sales meetings with enterprise decision-makers synced directly to your calendar.",
+    "title": "Sales & Outbound Growth | Insource",
+    "description": "Dedicated B2B outbound SDR teams booking BANT-qualified meetings with enterprise decision-makers synced directly to your CRM and sales calendars.",
     "canonical": "https://insource-eg.com/services/sales-growth",
-    "ogTitle": "Sales &amp; Growth",
-    "ogDescription": "Get BANT-qualified sales meetings with enterprise decision-makers synced directly to your calendar.",
-    "ogImage": "https://insource-eg.com/services/sales-growth/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Sales & Outbound Growth | Insource",
+    "ogDescription": "Dedicated B2B SDR teams delivering BANT-qualified meetings with enterprise decision-makers synced to your CRM.",
+    "ogImage": "https://insource-eg.com/services/sales-growth/opengraph-image",
+    "ogImageAlt": "Insource Sales & Outbound Growth",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Sales &amp; Growth",
-    "twitterDescription": "Get BANT-qualified sales meetings with enterprise decision-makers synced directly to your calendar.",
-    "twitterImage": "https://insource-eg.com/services/sales-growth/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
+    "twitterTitle": "Sales & Outbound Growth | Insource",
+    "twitterDescription": "Dedicated B2B SDR teams delivering BANT-qualified meetings with enterprise decision-makers synced to your CRM.",
+    "twitterImage": "https://insource-eg.com/services/sales-growth/twitter-image",
+    "twitterImageAlt": "Insource Sales & Outbound Growth",
     "heroImg": "/images/service-sales-growth.webp",
-    "heroImgAlt": "Sales &amp; Growth service operations",
+    "heroImgAlt": "Sales & Growth service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -402,7 +509,7 @@
         "@id": "https://insource-eg.com/services/sales-growth#webpage",
         "url": "https://insource-eg.com/services/sales-growth",
         "name": "Sales & Growth",
-        "description": "Get BANT-qualified sales meetings with enterprise decision-makers synced directly to your calendar.",
+        "description": "Dedicated B2B outbound SDR teams booking BANT-qualified meetings with enterprise decision-makers synced directly to your CRM and sales calendars.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -416,9 +523,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/sales-growth#service",
         "name": "Sales & Growth",
-        "description": "Get BANT-qualified sales meetings with enterprise decision-makers synced directly to your calendar.",
+        "description": "Dedicated B2B outbound SDR teams booking BANT-qualified meetings with enterprise decision-makers synced directly to your CRM and sales calendars.",
         "url": "https://insource-eg.com/services/sales-growth",
-        "image": "https://insource-eg.com/service-sales-growth.webp",
+        "image": "https://insource-eg.com/images/service-sales-growth.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -426,7 +533,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "B2B outbound lead generation"
       },
@@ -457,21 +565,21 @@
     ]
   },
   "/services/strategy-tech": {
-    "title": "Strategy &amp; Tech | Insource",
-    "description": "We design and optimize the CRM platforms, data assets, and automated workflows that power growth.",
+    "title": "Strategy & Operational Tech | Insource",
+    "description": "We architect and optimize CRM platforms, routing automation, data assets, and support workflows so scaling operations stay clean and measurable.",
     "canonical": "https://insource-eg.com/services/strategy-tech",
-    "ogTitle": "Strategy &amp; Tech",
-    "ogDescription": "We design and optimize the CRM platforms, data assets, and automated workflows that power growth.",
-    "ogImage": "https://insource-eg.com/services/strategy-tech/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Strategy & Operational Tech | Insource",
+    "ogDescription": "CRM architecture, data hygiene, and workflow automation engineered to keep scaling teams fast and measurable.",
+    "ogImage": "https://insource-eg.com/services/strategy-tech/opengraph-image",
+    "ogImageAlt": "Insource Strategy & Operational Tech",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Strategy &amp; Tech",
-    "twitterDescription": "We design and optimize the CRM platforms, data assets, and automated workflows that power growth.",
-    "twitterImage": "https://insource-eg.com/services/strategy-tech/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
+    "twitterTitle": "Strategy & Operational Tech | Insource",
+    "twitterDescription": "CRM architecture, data hygiene, and workflow automation engineered to keep scaling teams fast and measurable.",
+    "twitterImage": "https://insource-eg.com/services/strategy-tech/twitter-image",
+    "twitterImageAlt": "Insource Strategy & Operational Tech",
     "heroImg": "/images/service-strategy-tech.webp",
-    "heroImgAlt": "Strategy &amp; Tech service operations",
+    "heroImgAlt": "Strategy & Tech service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -479,7 +587,7 @@
         "@id": "https://insource-eg.com/services/strategy-tech#webpage",
         "url": "https://insource-eg.com/services/strategy-tech",
         "name": "Strategy & Tech",
-        "description": "We design and optimize the CRM platforms, data assets, and automated workflows that power growth.",
+        "description": "We architect and optimize CRM platforms, routing automation, data assets, and support workflows so scaling operations stay clean and measurable.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -493,9 +601,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/strategy-tech#service",
         "name": "Strategy & Tech",
-        "description": "We design and optimize the CRM platforms, data assets, and automated workflows that power growth.",
+        "description": "We architect and optimize CRM platforms, routing automation, data assets, and support workflows so scaling operations stay clean and measurable.",
         "url": "https://insource-eg.com/services/strategy-tech",
-        "image": "https://insource-eg.com/service-strategy-tech.webp",
+        "image": "https://insource-eg.com/images/service-strategy-tech.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -503,7 +611,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Operational technology"
       },
@@ -534,21 +643,21 @@
     ]
   },
   "/services/technical-support": {
-    "title": "Technical Support &amp; Tiered Helpdesk | Insource",
-    "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
+    "title": "Technical Support & Tiered Helpdesk | Insource",
+    "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and structured escalation teams supporting SaaS platforms, devices, and enterprise users.",
     "canonical": "https://insource-eg.com/services/technical-support",
-    "ogTitle": "Technical Support &amp; Tiered Helpdesk",
-    "ogDescription": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
-    "ogImage": "https://insource-eg.com/services/technical-support/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Technical Support & Tiered Helpdesk | Insource",
+    "ogDescription": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and structured engineering escalations.",
+    "ogImage": "https://insource-eg.com/services/technical-support/opengraph-image",
+    "ogImageAlt": "Insource Technical Support & Tiered Helpdesk",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Technical Support &amp; Tiered Helpdesk",
-    "twitterDescription": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
-    "twitterImage": "https://insource-eg.com/services/technical-support/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
-    "heroImg": "/images/technology.webp",
-    "heroImgAlt": "Technical Support &amp; Tiered Helpdesk service operations",
+    "twitterTitle": "Technical Support & Tiered Helpdesk | Insource",
+    "twitterDescription": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and structured engineering escalations.",
+    "twitterImage": "https://insource-eg.com/services/technical-support/twitter-image",
+    "twitterImageAlt": "Insource Technical Support & Tiered Helpdesk",
+    "heroImg": "/images/editorial/service-tech-support.webp",
+    "heroImgAlt": "Technical Support & Tiered Helpdesk service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -556,7 +665,7 @@
         "@id": "https://insource-eg.com/services/technical-support#webpage",
         "url": "https://insource-eg.com/services/technical-support",
         "name": "Technical Support & Tiered Helpdesk",
-        "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
+        "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and structured escalation teams supporting SaaS platforms, devices, and enterprise users.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -570,9 +679,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/technical-support#service",
         "name": "Technical Support & Tiered Helpdesk",
-        "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and technical user support for platforms and devices.",
+        "description": "Tier 1 to Tier 3 IT helpdesk, software troubleshooting, and structured escalation teams supporting SaaS platforms, devices, and enterprise users.",
         "url": "https://insource-eg.com/services/technical-support",
-        "image": "https://insource-eg.com/technology.webp",
+        "image": "https://insource-eg.com/images/editorial/service-tech-support.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -580,7 +689,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Tier 1–3 helpdesk"
       },
@@ -611,21 +721,21 @@
     ]
   },
   "/services/digital-sales": {
-    "title": "Digital Sales &amp; Inbound Conversion | Insource",
-    "description": "Instant response, live-chat closing, and digital nurturing that maximizes ad-spend ROI.",
+    "title": "Digital Sales & Inbound Conversion | Insource",
+    "description": "Rapid lead response, live-chat closing, and structured follow-up sequences that convert paid media and inbound demand into booked revenue.",
     "canonical": "https://insource-eg.com/services/digital-sales",
-    "ogTitle": "Digital Sales &amp; Inbound Conversion",
-    "ogDescription": "Instant response, live-chat closing, and digital nurturing that maximizes ad-spend ROI.",
-    "ogImage": "https://insource-eg.com/services/digital-sales/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Digital Sales & Inbound Conversion | Insource",
+    "ogDescription": "Rapid speed-to-lead, live-chat closing, and inbound conversion teams maximizing ad-spend ROI.",
+    "ogImage": "https://insource-eg.com/services/digital-sales/opengraph-image",
+    "ogImageAlt": "Insource Digital Sales & Inbound Conversion",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Digital Sales &amp; Inbound Conversion",
-    "twitterDescription": "Instant response, live-chat closing, and digital nurturing that maximizes ad-spend ROI.",
-    "twitterImage": "https://insource-eg.com/services/digital-sales/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
-    "heroImg": "/images/retail.webp",
-    "heroImgAlt": "Digital Sales &amp; Inbound Conversion service operations",
+    "twitterTitle": "Digital Sales & Inbound Conversion | Insource",
+    "twitterDescription": "Rapid speed-to-lead, live-chat closing, and inbound conversion teams maximizing ad-spend ROI.",
+    "twitterImage": "https://insource-eg.com/services/digital-sales/twitter-image",
+    "twitterImageAlt": "Insource Digital Sales & Inbound Conversion",
+    "heroImg": "/images/editorial/service-digital-sales.webp",
+    "heroImgAlt": "Digital Sales & Inbound Conversion service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -633,7 +743,7 @@
         "@id": "https://insource-eg.com/services/digital-sales#webpage",
         "url": "https://insource-eg.com/services/digital-sales",
         "name": "Digital Sales & Inbound Conversion",
-        "description": "Instant response, live-chat closing, and digital nurturing that maximizes ad-spend ROI.",
+        "description": "Rapid lead response, live-chat closing, and structured follow-up sequences that convert paid media and inbound demand into booked revenue.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -647,9 +757,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/digital-sales#service",
         "name": "Digital Sales & Inbound Conversion",
-        "description": "Instant response, live-chat closing, and digital nurturing that maximizes ad-spend ROI.",
+        "description": "Rapid lead response, live-chat closing, and structured follow-up sequences that convert paid media and inbound demand into booked revenue.",
         "url": "https://insource-eg.com/services/digital-sales",
-        "image": "https://insource-eg.com/retail.webp",
+        "image": "https://insource-eg.com/images/editorial/service-digital-sales.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -657,7 +767,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Inbound conversion"
       },
@@ -688,21 +799,21 @@
     ]
   },
   "/services/back-office-bpo": {
-    "title": "Back Office &amp; BPO Operations | Insource",
-    "description": "High-accuracy data processing, verification, catalog management, and administrative support.",
+    "title": "Back Office & BPO Operations | Insource",
+    "description": "High-accuracy data processing, document verification, catalog management, and structured back-office BPO teams built on clear quality gates.",
     "canonical": "https://insource-eg.com/services/back-office-bpo",
-    "ogTitle": "Back Office &amp; BPO Operations",
-    "ogDescription": "High-accuracy data processing, verification, catalog management, and administrative support.",
-    "ogImage": "https://insource-eg.com/services/back-office-bpo/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Back Office & BPO Operations | Insource",
+    "ogDescription": "High-accuracy data processing, verification, catalog management, and administrative workflows.",
+    "ogImage": "https://insource-eg.com/services/back-office-bpo/opengraph-image",
+    "ogImageAlt": "Insource Back Office & BPO Operations",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Back Office &amp; BPO Operations",
-    "twitterDescription": "High-accuracy data processing, verification, catalog management, and administrative support.",
-    "twitterImage": "https://insource-eg.com/services/back-office-bpo/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
-    "heroImg": "/images/back-office.webp",
-    "heroImgAlt": "Back Office &amp; BPO Operations service operations",
+    "twitterTitle": "Back Office & BPO Operations | Insource",
+    "twitterDescription": "High-accuracy data processing, verification, catalog management, and administrative workflows.",
+    "twitterImage": "https://insource-eg.com/services/back-office-bpo/twitter-image",
+    "twitterImageAlt": "Insource Back Office & BPO Operations",
+    "heroImg": "/images/editorial/service-backoffice.webp",
+    "heroImgAlt": "Back Office & BPO Operations service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -710,7 +821,7 @@
         "@id": "https://insource-eg.com/services/back-office-bpo#webpage",
         "url": "https://insource-eg.com/services/back-office-bpo",
         "name": "Back Office & BPO Operations",
-        "description": "High-accuracy data processing, verification, catalog management, and administrative support.",
+        "description": "High-accuracy data processing, document verification, catalog management, and structured back-office BPO teams built on clear quality gates.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -724,9 +835,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/back-office-bpo#service",
         "name": "Back Office & BPO Operations",
-        "description": "High-accuracy data processing, verification, catalog management, and administrative support.",
+        "description": "High-accuracy data processing, document verification, catalog management, and structured back-office BPO teams built on clear quality gates.",
         "url": "https://insource-eg.com/services/back-office-bpo",
-        "image": "https://insource-eg.com/back-office.webp",
+        "image": "https://insource-eg.com/images/editorial/service-backoffice.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -734,7 +845,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Back-office operations"
       },
@@ -765,21 +877,21 @@
     ]
   },
   "/services/social-media-brand-care": {
-    "title": "Social Media Management &amp; Brand Care | Insource",
-    "description": "Round-the-clock moderation, direct-message support, engagement, and crisis management.",
+    "title": "Social Media Management & Brand Care | Insource",
+    "description": "Always-on community moderation, direct-message customer care, brand voice consistency, and rapid escalation across every active social channel.",
     "canonical": "https://insource-eg.com/services/social-media-brand-care",
-    "ogTitle": "Social Media Management &amp; Brand Care",
-    "ogDescription": "Round-the-clock moderation, direct-message support, engagement, and crisis management.",
-    "ogImage": "https://insource-eg.com/services/social-media-brand-care/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Social Media Management & Brand Care | Insource",
+    "ogDescription": "Always-on social moderation, direct-message customer care, and crisis escalation.",
+    "ogImage": "https://insource-eg.com/services/social-media-brand-care/opengraph-image",
+    "ogImageAlt": "Insource Social Media Management & Brand Care",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Social Media Management &amp; Brand Care",
-    "twitterDescription": "Round-the-clock moderation, direct-message support, engagement, and crisis management.",
-    "twitterImage": "https://insource-eg.com/services/social-media-brand-care/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
-    "heroImg": "/images/service-digital-cx.webp",
-    "heroImgAlt": "Social Media Management &amp; Brand Care service operations",
+    "twitterTitle": "Social Media Management & Brand Care | Insource",
+    "twitterDescription": "Always-on social moderation, direct-message customer care, and crisis escalation.",
+    "twitterImage": "https://insource-eg.com/services/social-media-brand-care/twitter-image",
+    "twitterImageAlt": "Insource Social Media Management & Brand Care",
+    "heroImg": "/images/editorial/service-social-care.webp",
+    "heroImgAlt": "Social Media Management & Brand Care service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -787,7 +899,7 @@
         "@id": "https://insource-eg.com/services/social-media-brand-care#webpage",
         "url": "https://insource-eg.com/services/social-media-brand-care",
         "name": "Social Media Management & Brand Care",
-        "description": "Round-the-clock moderation, direct-message support, engagement, and crisis management.",
+        "description": "Always-on community moderation, direct-message customer care, brand voice consistency, and rapid escalation across every active social channel.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -801,9 +913,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/social-media-brand-care#service",
         "name": "Social Media Management & Brand Care",
-        "description": "Round-the-clock moderation, direct-message support, engagement, and crisis management.",
+        "description": "Always-on community moderation, direct-message customer care, brand voice consistency, and rapid escalation across every active social channel.",
         "url": "https://insource-eg.com/services/social-media-brand-care",
-        "image": "https://insource-eg.com/service-digital-cx.webp",
+        "image": "https://insource-eg.com/images/editorial/service-social-care.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -811,7 +923,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Always-on brand care"
       },
@@ -842,21 +955,21 @@
     ]
   },
   "/services/business-strategy-analytics": {
-    "title": "Business Strategy &amp; Analytics | Insource",
-    "description": "Custom BI, performance audits, journey analytics, and strategy for scaling enterprises.",
+    "title": "Business Strategy & Analytics | Insource",
+    "description": "Executive BI dashboards, funnel performance audits, journey analytics, and operational reporting built for scaling MENA and U.S. enterprises.",
     "canonical": "https://insource-eg.com/services/business-strategy-analytics",
-    "ogTitle": "Business Strategy &amp; Analytics",
-    "ogDescription": "Custom BI, performance audits, journey analytics, and strategy for scaling enterprises.",
-    "ogImage": "https://insource-eg.com/services/business-strategy-analytics/opengraph-image?4aa62997d757b9bc",
-    "ogImageAlt": "Insource service",
+    "ogTitle": "Business Strategy & Analytics | Insource",
+    "ogDescription": "Custom BI dashboards, funnel performance audits, and journey analytics for scaling enterprises.",
+    "ogImage": "https://insource-eg.com/services/business-strategy-analytics/opengraph-image",
+    "ogImageAlt": "Insource Business Strategy & Analytics",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Business Strategy &amp; Analytics",
-    "twitterDescription": "Custom BI, performance audits, journey analytics, and strategy for scaling enterprises.",
-    "twitterImage": "https://insource-eg.com/services/business-strategy-analytics/twitter-image?ea99118d49109aa1",
-    "twitterImageAlt": "Insource service",
-    "heroImg": "/images/service-strategy-tech.webp",
-    "heroImgAlt": "Business Strategy &amp; Analytics service operations",
+    "twitterTitle": "Business Strategy & Analytics | Insource",
+    "twitterDescription": "Custom BI dashboards, funnel performance audits, and journey analytics for scaling enterprises.",
+    "twitterImage": "https://insource-eg.com/services/business-strategy-analytics/twitter-image",
+    "twitterImageAlt": "Insource Business Strategy & Analytics",
+    "heroImg": "/images/editorial/about-analytics.webp",
+    "heroImgAlt": "Business Strategy & Analytics service operations",
     "jsonLd": [
       {
         "@context": "https://schema.org",
@@ -864,7 +977,7 @@
         "@id": "https://insource-eg.com/services/business-strategy-analytics#webpage",
         "url": "https://insource-eg.com/services/business-strategy-analytics",
         "name": "Business Strategy & Analytics",
-        "description": "Custom BI, performance audits, journey analytics, and strategy for scaling enterprises.",
+        "description": "Executive BI dashboards, funnel performance audits, journey analytics, and operational reporting built for scaling MENA and U.S. enterprises.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -878,9 +991,9 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/business-strategy-analytics#service",
         "name": "Business Strategy & Analytics",
-        "description": "Custom BI, performance audits, journey analytics, and strategy for scaling enterprises.",
+        "description": "Executive BI dashboards, funnel performance audits, journey analytics, and operational reporting built for scaling MENA and U.S. enterprises.",
         "url": "https://insource-eg.com/services/business-strategy-analytics",
-        "image": "https://insource-eg.com/service-strategy-tech.webp",
+        "image": "https://insource-eg.com/images/editorial/about-analytics.webp",
         "provider": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -888,7 +1001,8 @@
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC"
+          "GCC",
+          "United States"
         ],
         "serviceType": "Business intelligence"
       },

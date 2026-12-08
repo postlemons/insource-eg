@@ -1,15 +1,21 @@
 /*
- * Insource First-Party Privacy-First Engagement Analytics
+ * Insource First-Party Visitor Intelligence & Engagement Analytics
  * Tracks active foreground visit time (VisibilityStateEntry), section reading dwell,
- * scroll depth, CTA clicks, timezone-based region, and UTM/referrer sources via fetchLater().
- * Zero cookies, zero PII, zero third-party scripts. Never loaded on /admin.
+ * scroll depth, CTA clicks, timezone region, UTM/referrer platforms, browser/hardware
+ * fingerprint signals, and bot-detection heuristics via fetchLater().
+ * Never loaded on /analytics/manage or /api routes.
  */
 (function () {
   'use strict';
 
   var ENDPOINT = '/api/analytics/collect';
   var pathname = window.location.pathname || '/';
-  if (pathname.indexOf('/admin') === 0 || pathname.indexOf('/api') === 0) {
+  if (
+    pathname === '/analytics/manage' ||
+    pathname.indexOf('/analytics/manage/') === 0 ||
+    pathname.indexOf('/admin') === 0 ||
+    pathname.indexOf('/api') === 0
+  ) {
     return;
   }
 
@@ -72,7 +78,23 @@
     };
   }
 
-  // Modern Web Guidance: Calculate true foreground time via VisibilityStateEntry
+  // Dual 32-bit FNV-1a hash -> compact 16-char hex digest (synchronous, zero crypto-async delay)
+  function hashStrHex(input) {
+    var str = String(input || '');
+    var h1 = 0x811c9dc5;
+    var h2 = 0x01000193;
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= ch + (i & 255);
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    var p1 = (h1 >>> 0).toString(16).padStart(8, '0');
+    var p2 = (h2 >>> 0).toString(16).padStart(8, '0');
+    return p1 + p2;
+  }
+
   function getTotalForegroundTime() {
     try {
       if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
@@ -150,6 +172,136 @@
     } catch (e) {
       return '';
     }
+  }
+
+  function getWebglRenderer() {
+    try {
+      var canvas = document.createElement('canvas');
+      var gl =
+        canvas.getContext('webgl') ||
+        canvas.getContext('experimental-webgl');
+      if (!gl) return '';
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      var renderer = ext
+        ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+        : gl.getParameter(gl.RENDERER);
+      return String(renderer || '').trim().slice(0, 140);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function getCanvasHash() {
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 32;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+      ctx.textBaseline = 'top';
+      ctx.font = '14px Arial, sans-serif';
+      ctx.fillStyle = '#233927';
+      ctx.fillRect(0, 0, 160, 32);
+      ctx.fillStyle = '#95eb4b';
+      ctx.fillText('insource-fp-v1', 6, 8);
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.arc(138, 16, 8, 0, Math.PI * 2);
+      ctx.stroke();
+      return hashStrHex(canvas.toDataURL());
+    } catch (e) {
+      return '';
+    }
+  }
+
+  var interactionCount = 0;
+
+  function collectStaticFingerprint(timezone) {
+    var nav = window.navigator || {};
+    var scr = window.screen || {};
+    var screenRes =
+      scr.width && scr.height ? String(scr.width) + 'x' + String(scr.height) : '';
+    var colorDepth = typeof scr.colorDepth === 'number' ? scr.colorDepth : undefined;
+    var pixelRatio =
+      typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 0
+        ? Number(window.devicePixelRatio.toFixed(2))
+        : 1;
+    var cpuCores =
+      typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : undefined;
+    var deviceMemoryGb =
+      typeof nav.deviceMemory === 'number' ? nav.deviceMemory : undefined;
+    var touchPoints =
+      typeof nav.maxTouchPoints === 'number' ? nav.maxTouchPoints : undefined;
+    var language = typeof nav.language === 'string' ? nav.language.slice(0, 24) : '';
+    var languages = Array.isArray(nav.languages)
+      ? nav.languages.slice(0, 6).join(',').slice(0, 120)
+      : '';
+    var platformHint =
+      (nav.userAgentData && typeof nav.userAgentData.platform === 'string'
+        ? nav.userAgentData.platform
+        : typeof nav.platform === 'string'
+          ? nav.platform
+          : ''
+      ).slice(0, 48);
+
+    var colorScheme = '';
+    var reducedMotion = false;
+    try {
+      if (typeof window.matchMedia === 'function') {
+        colorScheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+    } catch (e) {}
+
+    var cookiesEnabled = typeof nav.cookieEnabled === 'boolean' ? nav.cookieEnabled : true;
+    var doNotTrack = String(nav.doNotTrack || window.doNotTrack || '').slice(0, 16);
+    var connectionType =
+      nav.connection && typeof nav.connection.effectiveType === 'string'
+        ? nav.connection.effectiveType.slice(0, 24)
+        : '';
+
+    var webglRenderer = getWebglRenderer();
+    var canvasHash = getCanvasHash();
+    var webdriver = Boolean(nav.webdriver);
+    var outerWidthZero = window.outerWidth === 0 || window.outerHeight === 0;
+
+    var rawComposite = [
+      screenRes,
+      colorDepth,
+      pixelRatio,
+      cpuCores,
+      deviceMemoryGb,
+      touchPoints,
+      timezone,
+      languages || language,
+      platformHint,
+      webglRenderer,
+      canvasHash,
+    ].join('|');
+
+    var fingerprintHash = hashStrHex(rawComposite);
+
+    return {
+      fingerprintHash: fingerprintHash,
+      screenRes: screenRes || undefined,
+      colorDepth: colorDepth,
+      pixelRatio: pixelRatio,
+      cpuCores: cpuCores,
+      deviceMemoryGb: deviceMemoryGb,
+      touchPoints: touchPoints,
+      language: language || undefined,
+      languages: languages,
+      platformHint: platformHint || undefined,
+      colorScheme: colorScheme || undefined,
+      reducedMotion: reducedMotion,
+      cookiesEnabled: cookiesEnabled,
+      doNotTrack: doNotTrack || undefined,
+      connectionType: connectionType || undefined,
+      webglRenderer: webglRenderer || undefined,
+      canvasHash: canvasHash || undefined,
+      webdriver: webdriver,
+      outerWidthZero: outerWidthZero,
+    };
   }
 
   var KNOWN_SECTION_LABELS = {
@@ -231,9 +383,10 @@
   var timezone = getTimezone();
   var utmSource = getUtmSource();
   var referrerHost = getExternalReferrerHost();
+  var staticFingerprint = collectStaticFingerprint(timezone);
 
   var maxScrollPct = 0;
-  var sectionMap = new Map(); // key -> { key, label, dwellMs, visibleSince }
+  var sectionMap = new Map();
   var pendingClicks = [];
   var fetchLaterController = null;
   var initialLiveSent = false;
@@ -273,6 +426,13 @@
       }
     });
 
+    var vpW = window.innerWidth || 0;
+    var vpH = window.innerHeight || 0;
+    var fpSnapshot = Object.assign({}, staticFingerprint, {
+      viewportRes: vpW > 0 && vpH > 0 ? String(vpW) + 'x' + String(vpH) : undefined,
+      interactionCount: interactionCount,
+    });
+
     var payload = {
       visitId: visitId,
       sessionId: sessionId,
@@ -283,6 +443,7 @@
       timezone: timezone,
       utmSource: utmSource,
       referrerHost: referrerHost,
+      fingerprint: fpSnapshot,
       sections: sections,
     };
 
@@ -385,6 +546,18 @@
     });
   }
 
+  function initInteractionTracking() {
+    function bump() {
+      if (interactionCount < 99999) {
+        interactionCount += 1;
+      }
+    }
+    window.addEventListener('pointerdown', bump, { passive: true });
+    window.addEventListener('keydown', bump, { passive: true });
+    window.addEventListener('touchstart', bump, { passive: true });
+    window.addEventListener('wheel', bump, { passive: true });
+  }
+
   function initClickTracking() {
     document.addEventListener(
       'click',
@@ -422,6 +595,7 @@
   function boot() {
     updateScrollDepth();
     initSectionObserver();
+    initInteractionTracking();
     initClickTracking();
 
     var scrollTick = false;
@@ -442,9 +616,9 @@
     window.setTimeout(function () {
       updateScrollDepth();
       scheduleFetchLater();
-    }, 1500);
+    }, 1000);
 
-    // Send one clean live snapshot after 4s of real engagement so active visits appear in Admin
+    // Send an immediate fingerprint + engagement snapshot after 2.5s of active foreground viewing
     window.setTimeout(function () {
       if (!initialLiveSent && document.visibilityState === 'visible') {
         initialLiveSent = true;
@@ -452,7 +626,7 @@
         sendImmediateSnapshot(true);
         scheduleFetchLater();
       }
-    }, 4000);
+    }, 2500);
 
     window.setInterval(function () {
       if (document.visibilityState === 'visible') {

@@ -1,1 +1,1 @@
-{"version":3,"file":"i18n-ar.d.ts","sourceRoot":"","sources":["../../src/data/i18n-ar.ts"],"names":[],"mappings":"AAAA;;;GAGG;AAyBH,OAAO,KAAK,EAAE,iBAAiB,EAAE,YAAY,EAAE,MAAM,eAAe,CAAC;AAErE,eAAO,MAAM,KAAK,EAAE,YAmBnB,CAAC;AAEF,eAAO,MAAM,MAAM,EAAE,MAAM,CAAC,MAAM,EAAE,iBAAiB,CAAe,CAAC"}
+{"version":3,"file":"i18n-ar.d.ts","sourceRoot":"","sources":["../../src/data/i18n-ar.ts"],"names":[],"mappings":"AAAA;;;GAGG;AA0BH,OAAO,KAAK,EAAE,iBAAiB,EAAE,YAAY,EAAE,MAAM,eAAe,CAAC;AAErE,eAAO,MAAM,KAAK,EAAE,YAoBnB,CAAC;AAEF,eAAO,MAAM,MAAM,EAAE,MAAM,CAAC,MAAM,EAAE,iBAAiB,CAAe,CAAC"}

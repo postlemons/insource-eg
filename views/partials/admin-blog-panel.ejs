@@ -198,7 +198,7 @@
             />
             <div class="flex-1 min-w-0">
               <label for="blog-featured-input" class="block text-xs font-medium text-base-content/75 mb-1">
-                Cover image
+                Cover image (<code class="font-mono text-[11px]">/images/...</code> or <code class="font-mono text-[11px]">https://...</code>)
               </label>
               <input
                 id="blog-featured-input"
@@ -206,6 +206,7 @@
                 type="text"
                 dir="ltr"
                 value="/images/brand-hero.webp"
+                placeholder="/images/editorial/... or https://..."
                 class="input input-sm w-full rounded-xl font-mono text-xs bg-base-200/45 border-base-content/15"
               />
             </div>
@@ -214,15 +215,6 @@
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="blog-featured-pick-btn" class="btn btn-outline btn-sm rounded-full border-base-content/15 font-medium">
               Library
-            </button>
-            <input
-              type="file"
-              id="blog-featured-upload-input"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              class="hidden"
-            />
-            <button type="button" id="blog-featured-upload-btn" class="btn btn-outline btn-sm rounded-full border-base-content/15 font-medium">
-              Upload
             </button>
           </div>
         </div>

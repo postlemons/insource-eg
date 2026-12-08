@@ -288,15 +288,15 @@ export declare const extractedPages: Record<string, {
     title: string;
 }>;
 export declare function cleanImageUrl(rawSrc: string | undefined): string;
-export declare function getUiDictionary(locale?: Locale): UiDictionary;
-export declare function getNavigationLinks(locale?: Locale): NavLink[];
-export declare function getFooterLinks(locale?: Locale): NavLink[];
-export declare function getFooterData(locale?: Locale): FooterData;
-export declare function getServicesHubData(locale?: Locale): ServicesHubData;
-export declare function getPricingData(locale?: Locale): PricingPageData;
-export declare function getHomePageData(locale?: Locale): HomePageData;
-export declare function getDetailPageData(routeKey: string, locale?: Locale): DetailPageData | null;
-export declare function getContactPageData(locale?: Locale): ContactPageData;
+export declare function getUiDictionary(locale?: Locale): Promise<UiDictionary>;
+export declare function getNavigationLinks(locale?: Locale, preloadedUi?: UiDictionary): Promise<NavLink[]>;
+export declare function getFooterLinks(locale?: Locale, preloadedUi?: UiDictionary): Promise<NavLink[]>;
+export declare function getFooterData(locale?: Locale, preloadedUi?: UiDictionary): Promise<FooterData>;
+export declare function getServicesHubData(locale?: Locale, preloadedUi?: UiDictionary): Promise<ServicesHubData>;
+export declare function getPricingData(locale?: Locale, preloadedUi?: UiDictionary): Promise<PricingPageData>;
+export declare function getHomePageData(locale?: Locale, preloadedUi?: UiDictionary): Promise<HomePageData>;
+export declare function getDetailPageData(routeKey: string, locale?: Locale, preloadedUi?: UiDictionary): Promise<DetailPageData | null>;
+export declare function getContactPageData(locale?: Locale, preloadedUi?: UiDictionary): Promise<ContactPageData>;
 export interface RawScrapedSeoEntry {
     title: string;
     description: string;
@@ -319,6 +319,7 @@ export interface SeoPageMetadata {
     title: string;
     description: string;
     keywords: string;
+    robots: string;
     canonical: string;
     enCanonical: string;
     arCanonical: string;
@@ -345,10 +346,11 @@ export interface SeoPageMetadata {
 export interface SeoOverrideInput {
     title?: string | undefined;
     description?: string | undefined;
+    robots?: string | undefined;
     ogType?: string | undefined;
     ogImage?: string | undefined;
     ogImageAlt?: string | undefined;
     extraJsonLd?: Array<Record<string, unknown>> | undefined;
 }
-export declare function getSeoMetadata(routeKey: string, locale?: Locale, override?: SeoOverrideInput): SeoPageMetadata;
+export declare function getSeoMetadata(routeKey: string, locale?: Locale, override?: SeoOverrideInput, preloadedUi?: UiDictionary): Promise<SeoPageMetadata>;
 //# sourceMappingURL=dataParser.d.ts.map

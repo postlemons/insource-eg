@@ -1,10 +1,16 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AppError = exports.WEBHOOK_SYNC_STATUSES = exports.LEAD_STATUSES = exports.BLOG_POST_STATUSES = exports.ALLOWED_MEDIA_MIMES = exports.CMS_SECTION_KEYS = exports.SITE_SETTING_KEYS = exports.LOCALES = void 0;
+exports.AppError = exports.WEBHOOK_SYNC_STATUSES = exports.LEAD_STATUSES = exports.BLOG_POST_STATUSES = exports.CMS_SECTION_KEYS = exports.SITE_SETTING_KEYS = exports.LOCALES = void 0;
 exports.LOCALES = ['en', 'ar'];
 exports.SITE_SETTING_KEYS = [
     'webhook_url',
     'webhook_secret',
+    'google_sheet_url',
+    'google_sheet_id',
+    'google_sheet_tab',
+    'google_sheet_title',
+    'google_sa_email',
+    'google_sa_private_key_enc',
     'umami_website_id',
     'umami_script_url',
     'ga4_measurement_id',
@@ -22,12 +28,6 @@ exports.CMS_SECTION_KEYS = [
     'contact.info',
     'footer.global',
     'media.slots',
-];
-exports.ALLOWED_MEDIA_MIMES = [
-    'image/png',
-    'image/jpeg',
-    'image/webp',
-    'image/gif',
 ];
 exports.BLOG_POST_STATUSES = ['draft', 'published'];
 exports.LEAD_STATUSES = ['New', 'Replied', 'Archived'];

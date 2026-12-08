@@ -21,6 +21,7 @@ import {
   SITE_AR_SEO,
   SITE_DETAIL_UI,
   SITE_ERROR_404,
+  SITE_ERROR_503,
   SITE_FOOTER,
   SITE_HEAD,
   SITE_MEGA_MENU,
@@ -46,6 +47,7 @@ export const AR_UI: UiDictionary = {
   blog: BLOG_UI.ar,
   detail: SITE_DETAIL_UI.ar,
   error404: SITE_ERROR_404.ar,
+  error503: SITE_ERROR_503.ar,
   footer: SITE_FOOTER.ar,
 };
 

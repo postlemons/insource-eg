@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SESSION_TTL_MS = exports.ADMIN_COOKIE_NAME = void 0;
+exports.SESSION_TTL_MS = exports.ADMIN_COOKIE_NAME = exports.ADMIN_LOGIN_PATH = exports.ADMIN_BASE_PATH = void 0;
 exports.getExpectedAdminUsername = getExpectedAdminUsername;
 exports.verifyAdminCredentials = verifyAdminCredentials;
 exports.getSessionSecret = getSessionSecret;
@@ -23,10 +23,10 @@ exports.adminSecurityHeaders = adminSecurityHeaders;
 exports.requireAdminHtml = requireAdminHtml;
 exports.requireAdminApi = requireAdminApi;
 const node_crypto_1 = __importDefault(require("node:crypto"));
-const node_fs_1 = __importDefault(require("node:fs"));
-const node_path_1 = __importDefault(require("node:path"));
 const database_1 = require("../db/database");
 const cookies_1 = require("./cookies");
+exports.ADMIN_BASE_PATH = '/analytics/manage';
+exports.ADMIN_LOGIN_PATH = `${exports.ADMIN_BASE_PATH}/login`;
 exports.ADMIN_COOKIE_NAME = 'insource_admin_session';
 exports.SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const DEV_DEFAULT_PASSWORD = 'insource-admin-2026';
@@ -35,8 +35,6 @@ const MAX_FAILED_ATTEMPTS = 25;
 const MAX_TRACKED_LOGIN_IPS = 1000;
 const failedAttemptsByIp = new Map();
 let cachedPasswordCredential = null;
-let cachedSecretPath = null;
-let cachedSecretValue = null;
 let warnedDefaultPassword = false;
 function sha256Hex(value) {
     return node_crypto_1.default.createHash('sha256').update(value, 'utf8').digest('hex');
@@ -108,58 +106,30 @@ function verifyAdminCredentials(username, password) {
     return userMatch && passMatch;
 }
 function getSessionSecret() {
-    const envSecret = process.env.SESSION_SECRET?.trim();
-    if (envSecret && envSecret.length >= 16) {
-        return envSecret;
-    }
-    const dataDir = (0, database_1.getDataDir)();
-    const secretPath = node_path_1.default.join(dataDir, '.session-secret');
-    if (cachedSecretPath === secretPath && cachedSecretValue) {
-        return cachedSecretValue;
-    }
-    node_fs_1.default.mkdirSync(dataDir, { recursive: true });
-    if (node_fs_1.default.existsSync(secretPath)) {
-        const existing = node_fs_1.default.readFileSync(secretPath, 'utf8').trim();
-        if (existing.length >= 32) {
-            cachedSecretPath = secretPath;
-            cachedSecretValue = existing;
-            return existing;
-        }
-    }
-    const generated = node_crypto_1.default.randomBytes(32).toString('hex');
-    try {
-        node_fs_1.default.writeFileSync(secretPath, generated, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
-        cachedSecretPath = secretPath;
-        cachedSecretValue = generated;
-        return generated;
-    }
-    catch (err) {
-        const code = err.code;
-        if (code === 'EEXIST') {
-            const raced = node_fs_1.default.readFileSync(secretPath, 'utf8').trim();
-            if (raced.length > 0) {
-                cachedSecretPath = secretPath;
-                cachedSecretValue = raced;
-                return raced;
-            }
-        }
-        throw err;
-    }
+    return (0, database_1.getPersistedSessionSecret)();
 }
 function signSessionToken(rawToken) {
     return node_crypto_1.default.createHmac('sha256', getSessionSecret()).update(rawToken, 'utf8').digest('hex');
 }
-function createAdminSession(username) {
-    const db = (0, database_1.getDb)();
+async function createAdminSession(username) {
+    const { adminSessions } = (0, database_1.getCollections)();
     const now = Date.now();
     const nowIso = new Date(now).toISOString();
-    const expiresAt = new Date(now + exports.SESSION_TTL_MS).toISOString();
-    db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?').run(nowIso);
+    const expiresAtDate = new Date(now + exports.SESSION_TTL_MS);
+    const expiresAt = expiresAtDate.toISOString();
+    await adminSessions.deleteMany({ expiresAt: { $lte: nowIso } });
     const rawToken = node_crypto_1.default.randomBytes(32).toString('hex');
     const tokenHash = sha256Hex(rawToken);
     const csrfToken = node_crypto_1.default.randomBytes(32).toString('hex');
-    db.prepare(`INSERT INTO admin_sessions (token_hash, username, csrf_token, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?)`).run(tokenHash, username, csrfToken, nowIso, expiresAt);
+    const doc = {
+        tokenHash,
+        username,
+        csrfToken,
+        createdAt: nowIso,
+        expiresAt,
+        expiresAtDate,
+    };
+    await adminSessions.insertOne(doc);
     const sig = signSessionToken(rawToken);
     return {
         tokenHash,
@@ -194,16 +164,16 @@ function clearSessionCookie(req, res) {
         secure: isSecureRequest(req),
     });
 }
-function mapSessionRow(row) {
+function mapSessionDoc(doc) {
     return {
-        tokenHash: (0, database_1.readString)(row, 'token_hash'),
-        username: (0, database_1.readString)(row, 'username'),
-        csrfToken: (0, database_1.readString)(row, 'csrf_token'),
-        createdAt: (0, database_1.readString)(row, 'created_at'),
-        expiresAt: (0, database_1.readString)(row, 'expires_at'),
+        tokenHash: doc.tokenHash,
+        username: doc.username,
+        csrfToken: doc.csrfToken,
+        createdAt: doc.createdAt,
+        expiresAt: doc.expiresAt,
     };
 }
-function resolveSessionFromRequest(req) {
+async function resolveSessionFromRequest(req) {
     const cookies = req.cookies ?? (0, cookies_1.parseCookies)(req.headers.cookie);
     const rawCookie = cookies[exports.ADMIN_COOKIE_NAME];
     if (!rawCookie) {
@@ -222,24 +192,25 @@ function resolveSessionFromRequest(req) {
     if (!timingSafeEqualUtf8(providedSig, expectedSig)) {
         return null;
     }
-    const db = (0, database_1.getDb)();
+    const { adminSessions } = (0, database_1.getCollections)();
     const tokenHash = sha256Hex(rawToken);
-    const row = db
-        .prepare('SELECT token_hash, username, csrf_token, created_at, expires_at FROM admin_sessions WHERE token_hash = ?')
-        .get(tokenHash);
-    if (!row) {
+    const doc = await adminSessions.findOne({ tokenHash }, { projection: { _id: 0 } });
+    if (!doc) {
         return null;
     }
-    const session = mapSessionRow(row);
+    const session = mapSessionDoc(doc);
     if (!session.tokenHash || session.expiresAt <= new Date().toISOString()) {
-        db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(tokenHash);
+        await adminSessions.deleteOne({ tokenHash });
         return null;
     }
     return session;
 }
-function deleteSessionByTokenHash(tokenHash) {
-    const db = (0, database_1.getDb)();
-    db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(tokenHash);
+async function deleteSessionByTokenHash(tokenHash) {
+    if (typeof tokenHash !== 'string' || !tokenHash) {
+        return;
+    }
+    const { adminSessions } = (0, database_1.getCollections)();
+    await adminSessions.deleteOne({ tokenHash });
 }
 function extractCsrfCandidate(req) {
     const headerToken = req.get('x-csrf-token');
@@ -349,28 +320,38 @@ function adminSecurityHeaders(_req, res, next) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
 }
-function requireAdminHtml(req, res, next) {
-    const session = resolveSessionFromRequest(req);
-    if (!session) {
-        res.redirect(302, '/admin/login');
-        return;
+async function requireAdminHtml(req, res, next) {
+    try {
+        const session = await resolveSessionFromRequest(req);
+        if (!session) {
+            res.redirect(302, exports.ADMIN_LOGIN_PATH);
+            return;
+        }
+        req.adminUser = { username: session.username };
+        req.adminSession = session;
+        res.locals.adminUser = req.adminUser;
+        res.locals.csrfToken = session.csrfToken;
+        next();
     }
-    req.adminUser = { username: session.username };
-    req.adminSession = session;
-    res.locals.adminUser = req.adminUser;
-    res.locals.csrfToken = session.csrfToken;
-    next();
+    catch (err) {
+        next(err);
+    }
 }
-function requireAdminApi(req, res, next) {
-    const session = resolveSessionFromRequest(req);
-    if (!session) {
-        res.status(401).json({ ok: false, error: 'Unauthorized', code: 'UNAUTHORIZED' });
-        return;
+async function requireAdminApi(req, res, next) {
+    try {
+        const session = await resolveSessionFromRequest(req);
+        if (!session) {
+            res.status(401).json({ ok: false, error: 'Unauthorized', code: 'UNAUTHORIZED' });
+            return;
+        }
+        req.adminUser = { username: session.username };
+        req.adminSession = session;
+        res.locals.adminUser = req.adminUser;
+        res.locals.csrfToken = session.csrfToken;
+        next();
     }
-    req.adminUser = { username: session.username };
-    req.adminSession = session;
-    res.locals.adminUser = req.adminUser;
-    res.locals.csrfToken = session.csrfToken;
-    next();
+    catch (err) {
+        next(err);
+    }
 }
 //# sourceMappingURL=auth.js.map

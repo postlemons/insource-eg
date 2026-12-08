@@ -7,10 +7,16 @@
       enViews: 0,
       arViews: 0,
       uniqueSessions: 0,
+      uniqueFingerprints: 0,
       avgVisitSec: 0,
       avgScrollPct: 0,
       pagesPerSession: 0,
-      bounceRatePct: 0
+      bounceRatePct: 0,
+      humanViews: 0,
+      suspectedBots: 0,
+      verifiedCrawlers: 0,
+      aiCrawlers: 0,
+      botRatePct: 0
     },
     localeSplit: { enPct: 0, arPct: 0 },
     topPages: [],
@@ -18,6 +24,12 @@
     topSections: [],
     topCountries: [],
     deviceBreakdown: [],
+    topPlatforms: [],
+    topBrowsers: [],
+    topOperatingSystems: [],
+    botBreakdown: [],
+    topBotAgents: [],
+    recentFingerprints: [],
     topReferrers: [],
     topClicks: []
   };
@@ -33,6 +45,12 @@
   const topSections = Array.isArray(a.topSections) ? a.topSections : [];
   const topCountries = Array.isArray(a.topCountries) ? a.topCountries : [];
   const devices = Array.isArray(a.deviceBreakdown) ? a.deviceBreakdown : [];
+  const platforms = Array.isArray(a.topPlatforms) ? a.topPlatforms : [];
+  const browsers = Array.isArray(a.topBrowsers) ? a.topBrowsers : [];
+  const operatingSystems = Array.isArray(a.topOperatingSystems) ? a.topOperatingSystems : [];
+  const botBreakdown = Array.isArray(a.botBreakdown) ? a.botBreakdown : [];
+  const topBotAgents = Array.isArray(a.topBotAgents) ? a.topBotAgents : [];
+  const recentFingerprints = Array.isArray(a.recentFingerprints) ? a.recentFingerprints : [];
   const referrers = Array.isArray(a.topReferrers) ? a.topReferrers : [];
   const topClicks = Array.isArray(a.topClicks) ? a.topClicks : [];
 
@@ -40,6 +58,7 @@
   const maxTopViews = topPages.reduce(function (m, r) { return Math.max(m, Number(r.views || 0)); }, 1);
   const maxSectionReads = topSections.reduce(function (m, r) { return Math.max(m, Number(r.reads || 0)); }, 1);
   const maxCountryVisits = topCountries.reduce(function (m, r) { return Math.max(m, Number(r.visits || 0)); }, 1);
+  const crawlersTotal = Number(a.totals.verifiedCrawlers || 0) + Number(a.totals.aiCrawlers || 0);
 
   function fmtDur(secInput) {
     const sec = Math.max(0, Math.round(Number(secInput || 0)));
@@ -52,7 +71,22 @@
   function fmtDeviceLabel(dev) {
     if (dev === 'mobile') return 'Mobile';
     if (dev === 'tablet') return 'Tablet';
+    if (dev === 'bot') return 'Bot / Crawler';
     return 'Desktop';
+  }
+
+  function botBadgeClass(cat) {
+    if (cat === 'suspected_bot') return 'badge-error badge-soft';
+    if (cat === 'ai_crawler') return 'badge-warning badge-soft';
+    if (cat === 'verified_crawler') return 'badge-info badge-soft';
+    return 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0';
+  }
+
+  function botShortLabel(cat) {
+    if (cat === 'suspected_bot') return 'Suspected bot';
+    if (cat === 'ai_crawler') return 'AI crawler';
+    if (cat === 'verified_crawler') return 'Verified bot';
+    return 'Human';
   }
 %>
 <div class="space-y-8">
@@ -60,10 +94,10 @@
   <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div class="min-w-0">
       <h2 class="font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.03em] text-base-content">
-        Traffic &amp; engagement
+        Traffic &amp; visitor intelligence
       </h2>
       <p class="text-sm text-base-content/60 mt-1">
-        Privacy-first visitor metrics, active reading duration, most-read sections, and audience breakdown.
+        MongoDB-backed visitor telemetry: platforms, browser &amp; OS agents, bot detection, full device fingerprints, and reading engagement.
       </p>
     </div>
 
@@ -88,7 +122,7 @@
     </div>
   </div>
 
-  <!-- 2-Row Editorial KPI Ledger (Traffic + Engagement) -->
+  <!-- 3-Row Editorial KPI Ledger (Traffic + Engagement + Fingerprints & Bots) -->
   <div class="border-y border-base-content/10 divide-y divide-base-content/10">
     <!-- Row 1: Traffic & Conversion Totals -->
     <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
@@ -167,6 +201,45 @@
         <p class="mt-1 text-xs text-base-content/50">Single-page exits under 10s</p>
       </div>
     </div>
+
+    <!-- Row 3: Visitor Fingerprints & Bot Detection -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
+      <div class="py-4 pe-4 lg:pe-6">
+        <p class="text-xs font-medium text-base-content/60">Unique fingerprints</p>
+        <p id="analytics-unique-fingerprints" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+          <%= Number(a.totals.uniqueFingerprints || 0).toLocaleString('en-US') %>
+        </p>
+        <p class="mt-1 text-xs text-base-content/50">Distinct browser &amp; GPU hashes</p>
+      </div>
+
+      <div class="py-4 ps-4 lg:px-6">
+        <p class="text-xs font-medium text-base-content/60">Likely human views</p>
+        <p id="analytics-human-views" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
+          <%= Number(a.totals.humanViews || 0).toLocaleString('en-US') %>
+        </p>
+        <p class="mt-1 text-xs text-base-content/50">Passed bot heuristics</p>
+      </div>
+
+      <div class="py-4 pe-4 lg:px-6">
+        <p class="text-xs font-medium text-base-content/60">Suspected bots</p>
+        <p id="analytics-suspected-bots" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-error">
+          <%= Number(a.totals.suspectedBots || 0).toLocaleString('en-US') %>
+        </p>
+        <p id="analytics-bot-rate-desc" class="mt-1 text-xs text-base-content/50 tabular-nums">
+          <%= Number(a.totals.botRatePct || 0) %>% total automated share
+        </p>
+      </div>
+
+      <div class="py-4 ps-4 lg:ps-6">
+        <p class="text-xs font-medium text-base-content/60">Verified &amp; AI crawlers</p>
+        <p id="analytics-crawlers-count" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+          <%= crawlersTotal.toLocaleString('en-US') %>
+        </p>
+        <p id="analytics-crawlers-desc" class="mt-1 text-xs text-base-content/50 tabular-nums">
+          <%= Number(a.totals.verifiedCrawlers || 0) %> search · <%= Number(a.totals.aiCrawlers || 0) %> AI bots
+        </p>
+      </div>
+    </div>
   </div>
 
   <!-- Daily Activity Timeline + Language Ratio -->
@@ -201,6 +274,7 @@
              const total = Number(pt.pageviews || 0);
              const enV = Number(pt.enViews || 0);
              const arV = Number(pt.arViews || 0);
+             const botV = Number(pt.botViews || 0);
              const totalH = Math.max(8, Math.round((total / maxDailyViews) * 100));
              const enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
              const arShare = Math.max(0, 100 - enShare);
@@ -208,7 +282,7 @@
         %>
           <div
             class="flex-1 min-w-[14px] h-full flex flex-col justify-end items-center gap-1.5 group"
-            title="<%= pt.date %> — <%= total %> views (EN <%= enV %>, AR <%= arV %>)<%= pt.conversions ? ', ' + pt.conversions + ' leads' : '' %>"
+            title="<%= pt.date %> — <%= total %> views (EN <%= enV %>, AR <%= arV %>, Bots <%= botV %>)<%= pt.conversions ? ', ' + pt.conversions + ' leads' : '' %>"
           >
             <div class="w-full max-w-[34px] flex-1 flex items-end">
               <div
@@ -240,6 +314,148 @@
         class="h-full bg-base-content/30 transition-[width] duration-300"
         style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.arPct || 0))) %>%"
       ></div>
+    </div>
+  </div>
+
+  <!-- Platforms, Browsers & Operating Systems Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <!-- Top Platforms -->
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top platforms</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Acquisition platforms from referrers, UTM, and in-app browsers.</p>
+      </div>
+      <div id="analytics-top-platforms" class="space-y-3">
+        <% if (platforms.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No platform visits recorded yet.</p>
+        <% } else { %>
+          <% platforms.forEach(function (pl) { %>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs gap-2">
+                <span class="font-medium text-base-content truncate"><%= pl.platform %></span>
+                <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(pl.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= pl.sharePct %>%</strong></span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= Math.max(4, Number(pl.sharePct || 0)) %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Top Browsers -->
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Browser agents</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Parsed user-agent engines across human and automated visits.</p>
+      </div>
+      <div id="analytics-top-browsers" class="space-y-3">
+        <% if (browsers.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No browser agents recorded yet.</p>
+        <% } else { %>
+          <% browsers.forEach(function (br) { %>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs gap-2">
+                <span class="font-medium text-base-content truncate"><%= br.browser %></span>
+                <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(br.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= br.sharePct %>%</strong></span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= Math.max(4, Number(br.sharePct || 0)) %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Top Operating Systems -->
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Operating systems</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, and server/bot OS distribution.</p>
+      </div>
+      <div id="analytics-top-os" class="space-y-3">
+        <% if (operatingSystems.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No OS signals recorded yet.</p>
+        <% } else { %>
+          <% operatingSystems.forEach(function (osRow) { %>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs gap-2">
+                <span class="font-medium text-base-content truncate"><%= osRow.os %></span>
+                <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(osRow.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= osRow.sharePct %>%</strong></span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]/75" style="width: <%= Math.max(4, Number(osRow.sharePct || 0)) %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bot Detection & Crawler Intelligence -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Bot &amp; human classification</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Scored from UA signatures, webdriver, WebGL, burst velocity, and headers.</p>
+      </div>
+      <div id="analytics-bot-breakdown" class="space-y-3">
+        <% if (botBreakdown.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No traffic classification recorded yet.</p>
+        <% } else { %>
+          <% botBreakdown.forEach(function (b) { %>
+            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="badge badge-xs font-medium <%= botBadgeClass(b.category) %>"><%= b.label %></span>
+                <span class="tabular-nums text-base-content/75"><%= Number(b.visits || 0).toLocaleString('en-US') %> (<%= b.sharePct %>%)</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full <%= b.category === 'human' ? 'bg-[#95eb4b]' : (b.category === 'suspected_bot' ? 'bg-error' : 'bg-warning') %>" style="width: <%= Math.max(4, Number(b.sharePct || 0)) %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+      <div class="mb-4">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Detected bot &amp; crawler agents</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Top automated user agents, scrapers, headless browsers, and crawlers.</p>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
+        <table class="table table-sm">
+          <thead>
+            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+              <th>Agent</th>
+              <th>Classification</th>
+              <th class="text-end">Visits</th>
+              <th class="text-end">Avg. risk</th>
+            </tr>
+          </thead>
+          <tbody id="analytics-bot-agents">
+            <% if (topBotAgents.length === 0) { %>
+              <tr>
+                <td colspan="4" class="text-center py-8 text-xs text-base-content/55">
+                  No suspected bots or crawlers detected in this window.
+                </td>
+              </tr>
+            <% } else { %>
+              <% topBotAgents.forEach(function (ag) { %>
+                <tr class="hover:bg-base-200/40 text-xs">
+                  <td class="font-medium text-base-content"><%= ag.agent %></td>
+                  <td><span class="badge badge-xs font-medium <%= botBadgeClass(ag.category) %>"><%= botShortLabel(ag.category) %></span></td>
+                  <td class="text-end tabular-nums font-semibold"><%= Number(ag.visits || 0).toLocaleString('en-US') %></td>
+                  <td class="text-end tabular-nums font-mono text-base-content/70"><%= ag.avgScore %>/100</td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -285,7 +501,7 @@
     <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
       <div class="mb-4">
         <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top countries</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Visitor regions detected via CDN geo headers or browser timezone (zero IP storage).</p>
+        <p class="text-xs text-base-content/60 mt-0.5">Visitor regions detected via CDN geo headers or browser timezone (salted IP hashes only).</p>
       </div>
 
       <div id="analytics-top-countries" class="space-y-3">
@@ -324,7 +540,7 @@
     <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
       <div class="mb-4">
         <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Devices</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, and tablet share.</p>
+        <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, tablet, and crawler share.</p>
       </div>
       <div id="analytics-devices" class="space-y-3">
         <% if (devices.length === 0) { %>
@@ -349,7 +565,7 @@
     <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
       <div class="mb-4">
         <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Traffic sources</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Referrers, UTM campaigns, and direct visits.</p>
+        <p class="text-xs text-base-content/60 mt-0.5">Raw referrers, UTM campaigns, and direct visits.</p>
       </div>
       <div id="analytics-referrers" class="space-y-2.5">
         <% if (referrers.length === 0) { %>
@@ -388,6 +604,82 @@
           <% }); %>
         <% } %>
       </div>
+    </div>
+  </div>
+
+  <!-- Recent Visitor Fingerprints Ledger -->
+  <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div>
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Recent visitor fingerprints</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Latest 25 sessions with hardware, display, GPU renderer, OS, browser agent, and bot verdict.</p>
+      </div>
+      <span class="text-xs font-mono text-base-content/55 tabular-nums">MongoDB live stream</span>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
+      <table class="table table-xs sm:table-sm">
+        <thead>
+          <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+            <th>Fingerprint</th>
+            <th>Route &amp; Platform</th>
+            <th>Browser &amp; OS</th>
+            <th>Hardware &amp; Display</th>
+            <th>Geo &amp; Dwell</th>
+            <th class="text-end">Verdict</th>
+          </tr>
+        </thead>
+        <tbody id="analytics-fingerprints-tbody">
+          <% if (recentFingerprints.length === 0) { %>
+            <tr>
+              <td colspan="6" class="text-center py-8 text-xs text-base-content/55">
+                No visitor fingerprints captured yet. Browse any public page to stream live fingerprint records.
+              </td>
+            </tr>
+          <% } else { %>
+            <% recentFingerprints.forEach(function (fp) { %>
+              <tr class="hover:bg-base-200/40 align-top text-xs">
+                <td class="whitespace-nowrap">
+                  <div class="font-mono font-semibold text-base-content"><%= String(fp.fingerprintHash || '—').slice(0, 12) %></div>
+                  <div class="text-[10px] text-base-content/50 uppercase mt-0.5"><%= fp.locale %> · <%= fmtDeviceLabel(fp.deviceClass) %></div>
+                </td>
+                <td class="min-w-[140px]">
+                  <div class="font-mono text-base-content break-all"><%= fp.path %></div>
+                  <div class="text-[11px] text-base-content/60 mt-0.5"><%= fp.platform %></div>
+                </td>
+                <td class="min-w-[150px]">
+                  <div class="font-medium text-base-content"><%= fp.browser %><%= fp.browserVersion ? (' ' + fp.browserVersion) : '' %></div>
+                  <div class="text-[11px] text-base-content/60"><%= fp.os %><%= fp.osVersion ? (' ' + fp.osVersion) : '' %></div>
+                </td>
+                <td class="min-w-[180px]">
+                  <div class="font-mono text-[11px] text-base-content/80">
+                    <%= fp.screenRes !== '—' ? fp.screenRes : 'No JS' %><%= fp.pixelRatio && fp.pixelRatio !== 1 ? (' @' + fp.pixelRatio + 'x') : '' %><%= fp.cpuCores ? (' · ' + fp.cpuCores + 'c') : '' %><%= fp.deviceMemoryGb ? (' · ' + fp.deviceMemoryGb + 'GB') : '' %>
+                  </div>
+                  <% if (fp.webglRenderer) { %>
+                    <div class="text-[10px] text-base-content/50 truncate max-w-[230px]" title="<%= fp.webglRenderer %>"><%= fp.webglRenderer %></div>
+                  <% } %>
+                </td>
+                <td class="whitespace-nowrap">
+                  <div class="text-base-content/85"><%= fp.countryCode || '—' %><%= fp.timezone ? (' · ' + fp.timezone) : '' %></div>
+                  <div class="text-[11px] text-base-content/55 tabular-nums">
+                    <%= fp.durationSec > 0 ? (fmtDur(fp.durationSec) + ' · ' + fp.maxScrollPct + '% scroll') : 'Server hit' %>
+                  </div>
+                </td>
+                <td class="text-end whitespace-nowrap">
+                  <span class="badge badge-xs font-medium <%= botBadgeClass(fp.botCategory) %>">
+                    <%= botShortLabel(fp.botCategory) %><%= fp.botScore > 0 ? (' · ' + fp.botScore) : '' %>
+                  </span>
+                  <% if (Array.isArray(fp.botSignals) && fp.botSignals.length > 0) { %>
+                    <div class="text-[10px] font-mono text-base-content/50 mt-0.5 max-w-[160px] ms-auto truncate" title="<%= fp.botSignals.join(', ') %>">
+                      <%= fp.botSignals.slice(0, 2).join(', ') %>
+                    </div>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
     </div>
   </div>
 

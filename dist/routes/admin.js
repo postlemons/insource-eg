@@ -12,8 +12,8 @@ const analyticsService_1 = require("../services/analyticsService");
 const blogService_1 = require("../services/blogService");
 const cmsService_1 = require("../services/cmsService");
 const leadService_1 = require("../services/leadService");
-const mediaService_1 = require("../services/mediaService");
 const settingsService_1 = require("../services/settingsService");
+const builtinImages_1 = require("../utils/builtinImages");
 function viewExists(relativeTemplate) {
     const viewsRoot = node_path_1.default.resolve(process.cwd(), 'views');
     return node_fs_1.default.existsSync(node_path_1.default.join(viewsRoot, relativeTemplate));
@@ -27,13 +27,13 @@ function renderMinimalAdminLoginHtml(errorMessage) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insource Admin Login</title>
+  <title>Insource Analytics &amp; Operations Login</title>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#0b110e;color:#f8fafc;display:grid;place-items:center;min-height:100vh;margin:0;">
   <main style="width:100%;max-width:400px;padding:2rem;border:1px solid rgba(255,255,255,0.15);border-radius:16px;background:#111914;">
-    <h1>Insource Admin</h1>
+    <h1>Insource Operations</h1>
     ${errBanner}
-    <form id="admin-login-form" action="/admin/login" method="POST">
+    <form id="admin-login-form" action="${auth_1.ADMIN_LOGIN_PATH}" method="POST">
       <label style="display:block;margin-bottom:0.75rem;">
         Username
         <input type="text" name="username" required autocomplete="username" style="display:block;width:100%;padding:0.5rem;margin-top:0.25rem;" />
@@ -57,18 +57,18 @@ function renderMinimalAdminShellHtml(username, csrfToken) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="${(0, blogService_1.escapeHtml)(csrfToken)}">
-  <title>Insource Admin Console</title>
+  <title>Insource Analytics &amp; Management Console</title>
 </head>
 <body style="font-family:system-ui,sans-serif;background:#0b110e;color:#f8fafc;margin:0;padding:2rem;">
   <header id="admin-nav" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
-    <h1>Insource Admin Console — ${(0, blogService_1.escapeHtml)(username)}</h1>
-    <form action="/admin/logout" method="POST">
+    <h1>Insource Analytics &amp; Management — ${(0, blogService_1.escapeHtml)(username)}</h1>
+    <form action="${auth_1.ADMIN_BASE_PATH}/logout" method="POST">
       <button type="submit">Logout</button>
     </form>
   </header>
   <main>
     <section id="admin-tab-analytics">Analytics</section>
-    <section id="admin-tab-content">Content &amp; Media</section>
+    <section id="admin-tab-content">Content</section>
     <section id="admin-tab-blog">Blog Manager</section>
     <section id="admin-tab-inbox">Contact Inbox &amp; Webhook</section>
   </main>
@@ -78,22 +78,23 @@ function renderMinimalAdminShellHtml(username, csrfToken) {
 }
 exports.adminRouter = express_1.default.Router();
 exports.adminRouter.use(auth_1.adminSecurityHeaders);
-exports.adminRouter.get('/login', (req, res) => {
-    const existing = (0, auth_1.resolveSessionFromRequest)(req);
+exports.adminRouter.get('/login', async (req, res) => {
+    const existing = await (0, auth_1.resolveSessionFromRequest)(req);
     if (existing) {
-        res.redirect(302, '/admin');
+        res.redirect(302, auth_1.ADMIN_BASE_PATH);
         return;
     }
     if (viewExists('pages/admin-login.ejs')) {
         res.render('pages/admin-login', {
-            title: 'Admin Login | Insource',
+            title: 'Analytics & Management Login | Insource',
             errorMessage: null,
+            adminBasePath: auth_1.ADMIN_BASE_PATH,
         });
         return;
     }
     res.status(200).send(renderMinimalAdminLoginHtml(null));
 });
-exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, (req, res) => {
+exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, async (req, res) => {
     const body = (req.body ?? {});
     const username = typeof body.username === 'string' ? body.username.trim() : '';
     const password = typeof body.password === 'string' ? body.password : '';
@@ -109,8 +110,9 @@ exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, (req, res) =
         }
         if (viewExists('pages/admin-login.ejs')) {
             res.status(401).render('pages/admin-login', {
-                title: 'Admin Login | Insource',
+                title: 'Analytics & Management Login | Insource',
                 errorMessage: errMsg,
+                adminBasePath: auth_1.ADMIN_BASE_PATH,
             });
             return;
         }
@@ -118,7 +120,7 @@ exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, (req, res) =
         return;
     }
     (0, auth_1.clearFailedLogins)(clientIp);
-    const session = (0, auth_1.createAdminSession)(username);
+    const session = await (0, auth_1.createAdminSession)(username);
     (0, auth_1.setSessionCookie)(req, res, session.cookieValue);
     if (wantsJson) {
         res.status(200).json({
@@ -128,12 +130,12 @@ exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, (req, res) =
         });
         return;
     }
-    res.redirect(302, '/admin');
+    res.redirect(302, auth_1.ADMIN_BASE_PATH);
 });
-exports.adminRouter.post('/logout', (req, res) => {
-    const session = (0, auth_1.resolveSessionFromRequest)(req);
+exports.adminRouter.post('/logout', async (req, res) => {
+    const session = await (0, auth_1.resolveSessionFromRequest)(req);
     if (session) {
-        (0, auth_1.deleteSessionByTokenHash)(session.tokenHash);
+        await (0, auth_1.deleteSessionByTokenHash)(session.tokenHash);
     }
     (0, auth_1.clearSessionCookie)(req, res);
     const wantsJson = Boolean((req.headers.accept && req.headers.accept.includes('application/json')) ||
@@ -142,23 +144,30 @@ exports.adminRouter.post('/logout', (req, res) => {
         res.status(200).json({ ok: true });
         return;
     }
-    res.redirect(302, '/admin/login');
+    res.redirect(302, auth_1.ADMIN_LOGIN_PATH);
 });
-exports.adminRouter.get('/', auth_1.requireAdminHtml, (req, res) => {
+exports.adminRouter.get('/', auth_1.requireAdminHtml, async (req, res) => {
     const username = req.adminUser?.username ?? 'admin';
     const csrfToken = req.adminSession?.csrfToken ?? '';
     if (viewExists('pages/admin.ejs')) {
+        const [sections, posts, leads, analytics, settings] = await Promise.all([
+            (0, cmsService_1.getEditableSections)(),
+            (0, blogService_1.listAllPosts)(),
+            (0, leadService_1.listLeads)(),
+            (0, analyticsService_1.getAnalyticsSummary)(30),
+            (0, settingsService_1.getSiteSettingsPublic)(),
+        ]);
         res.render('pages/admin', {
-            title: 'Admin Dashboard | Insource',
+            title: 'Analytics & Management Console | Insource',
             adminUser: { username },
             csrfToken,
-            sections: (0, cmsService_1.getEditableSections)(),
-            mediaAssets: (0, mediaService_1.listMediaAssets)(),
-            builtinImages: (0, mediaService_1.listBuiltinImages)(),
-            posts: (0, blogService_1.listAllPosts)(),
-            leads: (0, leadService_1.listLeads)(),
-            analytics: (0, analyticsService_1.getAnalyticsSummary)(30),
-            settings: (0, settingsService_1.getSiteSettingsPublic)(),
+            adminBasePath: auth_1.ADMIN_BASE_PATH,
+            sections,
+            builtinImages: (0, builtinImages_1.listBuiltinImages)(),
+            posts,
+            leads,
+            analytics,
+            settings,
         });
         return;
     }

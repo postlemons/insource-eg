@@ -3,10 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+require("./utils/loadEnv");
 const express_1 = __importDefault(require("express"));
-const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
+const i18n_ar_1 = require("./data/i18n-ar");
+const i18n_en_1 = require("./data/i18n-en");
 const database_1 = require("./db/database");
+const auth_1 = require("./middleware/auth");
 const cookies_1 = require("./middleware/cookies");
 const locale_1 = require("./middleware/locale");
 const admin_1 = require("./routes/admin");
@@ -21,14 +24,11 @@ const PORT = Number.isFinite(parsedPort) && parsedPort >= 0 ? parsedPort : 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = node_path_1.default.resolve(process.cwd(), 'public');
 const OG_DIR = node_path_1.default.resolve(PUBLIC_DIR, 'images/og');
-node_fs_1.default.mkdirSync((0, database_1.getDataDir)(), { recursive: true });
-node_fs_1.default.mkdirSync((0, database_1.getUploadsDir)(), { recursive: true });
-(0, database_1.initDatabase)();
 const app = (0, express_1.default)();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', node_path_1.default.resolve(process.cwd(), 'views'));
-app.set("trust proxy", 1);
 // Baseline security headers
 app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -36,8 +36,9 @@ app.use((_req, res, next) => {
     next();
 });
 // 1. Health check (before static & locale middleware)
-app.get('/health', (_req, res) => {
-    if (!(0, database_1.verifyDbHealthy)()) {
+app.get('/health', async (_req, res) => {
+    const healthy = await (0, database_1.verifyDbHealthy)(2000);
+    if (!healthy) {
         res.status(503).json({ ok: false });
         return;
     }
@@ -46,84 +47,202 @@ app.get('/health', (_req, res) => {
 // 2. Dynamic SEO routes BEFORE express.static(PUBLIC_DIR)
 app.get('/sitemap.xml', public_1.sitemapHandler);
 app.get('/robots.txt', public_1.robotsHandler);
-// 3. Uploaded media directory BEFORE PUBLIC_DIR
-app.use('/uploads', express_1.default.static((0, database_1.getUploadsDir)(), {
-    maxAge: '7d',
-    index: false,
-    setHeaders: (res) => {
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-    },
-}));
-// 4. Static public assets
+// 3. Static public assets (read-only)
 app.use(express_1.default.static(PUBLIC_DIR));
-// 5. OpenGraph & Twitter 1200x630 banners
+// 4. OpenGraph & Twitter 1200x630 banners
 (0, public_1.registerOgBannerRoutes)(app, OG_DIR);
-// 6. Zero-dep cookie parser & body parsers (8mb JSON limit for base64 media uploads)
+// 5. Zero-dep cookie parser & hardened body parsers (1mb cap — no base64 uploads)
 app.use(cookies_1.cookieParserMiddleware);
-app.use(express_1.default.json({ limit: '8mb' }));
-app.use(express_1.default.urlencoded({ extended: true, limit: '2mb' }));
-// 7. Global bilingual locale & template locals middleware
+app.use(express_1.default.json({ limit: '1mb' }));
+app.use(express_1.default.urlencoded({ extended: true, limit: '1mb' }));
+// 6. Global bilingual locale & template locals middleware
 app.use(locale_1.localeAndLocalsMiddleware);
-// 8. Language switcher & first-party engagement telemetry beacon
+// 7. Language switcher & first-party engagement/fingerprint telemetry beacon
 app.get('/lang/:locale', public_1.langSwitchHandler);
 const beaconRateMap = new Map();
-app.post('/api/analytics/collect', express_1.default.text({ type: 'text/plain', limit: '32kb' }), (req, res) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const now = Date.now();
-    const bucket = beaconRateMap.get(ip);
-    if (bucket && bucket.resetAt > now) {
-        if (bucket.count >= 120) {
-            res.status(204).end();
-            return;
+app.post('/api/analytics/collect', express_1.default.text({ type: 'text/plain', limit: '32kb' }), async (req, res) => {
+    try {
+        const ip = req.ip || req.socket.remoteAddress || 'unknown';
+        const now = Date.now();
+        const bucket = beaconRateMap.get(ip);
+        if (bucket && bucket.resetAt > now) {
+            if (bucket.count >= 120) {
+                res.status(204).end();
+                return;
+            }
+            bucket.count += 1;
         }
-        bucket.count += 1;
-    }
-    else {
-        if (beaconRateMap.size > 1000)
-            beaconRateMap.clear();
-        beaconRateMap.set(ip, { count: 1, resetAt: now + 60_000 });
-    }
-    let payload = req.body;
-    if (typeof payload === 'string') {
-        try {
-            payload = JSON.parse(payload);
+        else {
+            if (beaconRateMap.size > 1000)
+                beaconRateMap.clear();
+            beaconRateMap.set(ip, { count: 1, resetAt: now + 60_000 });
         }
-        catch {
-            res.status(204).end();
-            return;
+        let payload = req.body;
+        if (typeof payload === 'string') {
+            try {
+                payload = JSON.parse(payload);
+            }
+            catch {
+                res.status(204).end();
+                return;
+            }
         }
+        await (0, analyticsService_1.recordEngagementBeacon)(req, payload);
     }
-    (0, analyticsService_1.recordEngagementBeacon)(req, payload);
-    res.status(204).end();
+    catch {
+        // Silently absorb async telemetry errors so /api/analytics/collect never crashes the process
+    }
+    if (!res.headersSent) {
+        res.status(204).end();
+    }
 });
-// 9. Admin HTML & protected API routers
-app.use('/admin', admin_1.adminRouter);
+// 8. Analytics & Management HTML console (/analytics/manage) & protected API router
+app.use(auth_1.ADMIN_BASE_PATH, admin_1.adminRouter);
 app.use('/api/admin', apiAdmin_1.apiAdminRouter);
+// Short-TTL cached DB health probe for public 503 guard
+let cachedDbHealthy = true;
+let cachedDbCheckedAt = 0;
+async function isDbHealthyCached() {
+    const now = Date.now();
+    if (now - cachedDbCheckedAt < 2000) {
+        return cachedDbHealthy;
+    }
+    cachedDbCheckedAt = now;
+    cachedDbHealthy = await (0, database_1.verifyDbHealthy)(1500);
+    return cachedDbHealthy;
+}
+// 9. Maintenance / DB-Health 503 guard & explicit error view renderer
+async function renderErrorView(req, res, statusCode, retryAfterSeconds = 120) {
+    const locale = res.locals.locale === 'ar' || req.path === '/ar' || req.path.startsWith('/ar/') ? 'ar' : 'en';
+    let ui = locale === 'ar' ? i18n_ar_1.AR_UI : i18n_en_1.EN_UI;
+    try {
+        ui = res.locals.ui ?? (await (0, dataParser_1.getUiDictionary)(locale));
+    }
+    catch {
+        ui = locale === 'ar' ? i18n_ar_1.AR_UI : i18n_en_1.EN_UI;
+    }
+    res.removeHeader('Link');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (statusCode === 503) {
+        res.setHeader('Retry-After', String(retryAfterSeconds));
+        res.setHeader('Cache-Control', 'no-store');
+        const pageTitle = ui.error503?.pageTitle ||
+            (locale === 'ar'
+                ? 'الخدمة غير متاحة مؤقتاً (503) | إنسورس'
+                : 'Service Temporarily Unavailable (503) | Insource');
+        const description = ui.error503?.description ||
+            (locale === 'ar'
+                ? 'الخدمة متوقفة مؤقتاً للصيانة. يُرجى إعادة المحاولة بعد لحظات.'
+                : 'Service temporarily unavailable. Please try again shortly.');
+        res.status(503).render('pages/503', {
+            title: pageTitle,
+            locale,
+            dir: locale === 'ar' ? 'rtl' : 'ltr',
+            localePrefix: locale === 'ar' ? '/ar' : '',
+            currentPath: '/503',
+            isErrorPage: true,
+            retryAfterSeconds,
+            ui,
+            seo: {
+                ...(res.locals.seo || {}),
+                title: pageTitle,
+                description,
+                ogTitle: pageTitle,
+                ogDescription: description,
+                robots: 'noindex, nofollow',
+                jsonLd: [],
+            },
+        });
+        return;
+    }
+    const pageTitle = ui.error404?.pageTitle ||
+        (locale === 'ar' ? 'الصفحة غير موجودة (404) | إنسورس' : 'Page Not Found (404) | Insource');
+    const description = ui.error404?.description ||
+        (locale === 'ar' ? 'الصفحة المطلوبة غير موجودة.' : 'The requested page could not be found.');
+    res.status(404).render('pages/404', {
+        title: pageTitle,
+        locale,
+        dir: locale === 'ar' ? 'rtl' : 'ltr',
+        localePrefix: locale === 'ar' ? '/ar' : '',
+        currentPath: typeof res.locals.currentPath === 'string' ? res.locals.currentPath : req.path,
+        requestedPath: req.originalUrl.split('?')[0] || req.path,
+        isErrorPage: true,
+        ui,
+        seo: {
+            ...(res.locals.seo || {}),
+            title: pageTitle,
+            description,
+            ogTitle: pageTitle,
+            ogDescription: description,
+            robots: 'noindex, nofollow',
+            jsonLd: [],
+        },
+    });
+}
+// Explicit 503 error-document routes (usable by Nginx/Caddy error_page 503 and live verification)
+app.get(['/503', '/ar/503'], async (req, res) => {
+    await renderErrorView(req, res, 503, 120);
+});
+// Maintenance mode / database-unavailable 503 guard for public routes
+app.use(async (req, res, next) => {
+    const maintenanceEnabled = process.env.MAINTENANCE_MODE === '1' || process.env.MAINTENANCE_MODE === 'true';
+    const isBypassPath = req.path === '/health' ||
+        req.path === auth_1.ADMIN_BASE_PATH ||
+        req.path.startsWith(`${auth_1.ADMIN_BASE_PATH}/`) ||
+        req.path.startsWith('/api/admin');
+    if (!isBypassPath && (maintenanceEnabled || !(await isDbHealthyCached()))) {
+        const isApi = req.path.startsWith('/api/') ||
+            Boolean(req.headers.accept &&
+                req.headers.accept.includes('application/json') &&
+                !req.headers.accept.includes('text/html'));
+        if (isApi) {
+            res.setHeader('Retry-After', '120');
+            res.setHeader('Cache-Control', 'no-store');
+            res.status(503).json({
+                ok: false,
+                error: 'Service temporarily unavailable. Please try again shortly.',
+                code: 'SERVICE_UNAVAILABLE',
+            });
+            return;
+        }
+        await renderErrorView(req, res, 503, 120);
+        return;
+    }
+    next();
+});
 // 10. Bilingual Blog & Public routes
 app.use('/', (0, blog_1.createBlogRouter)('en'));
 app.use('/ar', (0, blog_1.createBlogRouter)('ar'));
 app.use('/', (0, public_1.createPublicRouter)('en'));
 app.use('/ar', (0, public_1.createPublicRouter)('ar'));
 // 11. 404 Handler
-app.use((req, res) => {
+app.use(async (req, res) => {
     if (req.path.startsWith('/api/')) {
         res.status(404).json({ ok: false, error: 'Not Found', code: 'NOT_FOUND' });
         return;
     }
-    const locale = res.locals.locale === 'ar' ? 'ar' : 'en';
-    const ui = (0, dataParser_1.getUiDictionary)(locale);
-    res.status(404).render('pages/404', {
-        title: ui.error404.pageTitle,
-        currentPath: typeof res.locals.currentPath === 'string' ? res.locals.currentPath : req.path,
-    });
+    await renderErrorView(req, res, 404);
 });
 // 12. 4-arg Express 5 Error Handler
-app.use((err, req, res, _next) => {
+app.use(async (err, req, res, _next) => {
     const isApi = req.path.startsWith('/api/') ||
-        Boolean(req.headers.accept && req.headers.accept.includes('application/json'));
+        Boolean(req.headers.accept &&
+            req.headers.accept.includes('application/json') &&
+            !req.headers.accept.includes('text/html'));
     if (err instanceof cms_1.AppError) {
         if (isApi) {
+            if (err.statusCode === 503) {
+                res.setHeader('Retry-After', '60');
+            }
             res.status(err.statusCode).json({ ok: false, error: err.message, code: err.code });
+            return;
+        }
+        if (err.statusCode === 503) {
+            await renderErrorView(req, res, 503, 60);
+            return;
+        }
+        if (err.statusCode === 404) {
+            await renderErrorView(req, res, 404);
             return;
         }
         res.status(err.statusCode).send(err.message);
@@ -146,25 +265,83 @@ app.use((err, req, res, _next) => {
         res.status(400).send('Malformed request body.');
         return;
     }
+    const isServiceUnavailable = errObj?.status === 503 ||
+        errObj?.statusCode === 503 ||
+        errObj?.name === 'MongoNetworkError' ||
+        errObj?.name === 'MongoServerSelectionError' ||
+        errObj?.name === 'MongoTopologyClosedError' ||
+        errObj?.name === 'MongoPoolClearedError';
     console.error('[server] Unhandled error:', err);
+    if (isServiceUnavailable) {
+        if (isApi) {
+            res.setHeader('Retry-After', '60');
+            res.status(503).json({
+                ok: false,
+                error: 'Service temporarily unavailable. Please try again shortly.',
+                code: 'SERVICE_UNAVAILABLE',
+            });
+            return;
+        }
+        await renderErrorView(req, res, 503, 60);
+        return;
+    }
     if (isApi) {
         res.status(500).json({ ok: false, error: 'Internal Server Error', code: 'INTERNAL_ERROR' });
         return;
     }
-    res.status(500).send('Internal Server Error');
+    await renderErrorView(req, res, 503, 60);
 });
-const server = app.listen(PORT, HOST, () => {
-    const addr = server.address();
-    const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
-    console.log(`Server running at http://localhost:${actualPort}`);
-});
-function gracefulShutdown(signal) {
-    console.log(`[server] Received ${signal}, shutting down...`);
-    server.close(() => {
-        (0, database_1.closeDb)();
+let httpServer = null;
+let shuttingDown = false;
+async function gracefulShutdown(signal) {
+    if (shuttingDown)
+        return;
+    shuttingDown = true;
+    console.log(`[server] Received ${signal}, shutting down gracefully...`);
+    const forceTimer = setTimeout(() => {
+        console.error('[server] Forced exit after shutdown timeout.');
+        process.exit(1);
+    }, 5000);
+    forceTimer.unref();
+    try {
+        if (httpServer) {
+            await new Promise((resolve) => {
+                httpServer?.close(() => resolve());
+            });
+        }
+        await (0, database_1.closeDb)();
+        clearTimeout(forceTimer);
         process.exit(0);
+    }
+    catch (err) {
+        console.error('[server] Error during shutdown:', err);
+        process.exit(1);
+    }
+}
+async function bootstrap() {
+    if (!process.env.MONGODB_URI?.trim()) {
+        console.error('[server] FATAL: MONGODB_URI environment variable is not set. Configure MONGODB_URI (and optionally MONGODB_DB_NAME) before starting the server.');
+        process.exit(1);
+    }
+    try {
+        await (0, database_1.initDatabase)();
+        console.log(`[db] Connected to MongoDB database "${(0, database_1.getMongoDbName)()}".`);
+    }
+    catch (err) {
+        console.error('[server] FATAL: Unable to connect to MongoDB. Verify MONGODB_URI, network/IP allowlist, and credentials:', err instanceof Error ? err.message : err);
+        process.exit(1);
+    }
+    httpServer = app.listen(PORT, HOST, () => {
+        const addr = httpServer?.address();
+        const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
+        console.log(`Server running at http://localhost:${actualPort}`);
+    });
+    process.once('SIGTERM', () => {
+        void gracefulShutdown('SIGTERM');
+    });
+    process.once('SIGINT', () => {
+        void gracefulShutdown('SIGINT');
     });
 }
-process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
-process.once('SIGINT', () => gracefulShutdown('SIGINT'));
+void bootstrap();
 //# sourceMappingURL=server.js.map

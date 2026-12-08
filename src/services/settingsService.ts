@@ -1,12 +1,18 @@
-import { getDb, readString } from '../db/database';
+import { getCollections } from '../db/database';
 import { AppError, SITE_SETTING_KEYS } from '../types/cms';
 import type {
   AnalyticsConfig,
-  DatabaseRow,
   SiteSettings,
   SiteSettingsPublicDto,
   UpdateSiteSettingsInput,
 } from '../types/cms';
+import {
+  clearGoogleSheetsCaches,
+  encryptServiceAccountKey,
+  parseGoogleSheetUrl,
+  resolveGoogleCredentials,
+  validateAndExtractServiceAccountJson,
+} from './googleSheetsService';
 
 const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
 const UMAMI_ID_REGEX = /^[A-Za-z0-9_-]{4,128}$/;
@@ -72,47 +78,72 @@ export function validateUmamiScriptUrl(raw: string): string {
   return parsed.toString();
 }
 
-export function getSiteSettings(): SiteSettings {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT key, value FROM site_settings WHERE key IN (${SITE_SETTING_KEYS.map(() => '?').join(', ')})`
-    )
-    .all(...SITE_SETTING_KEYS) as DatabaseRow[];
+export async function getSiteSettings(): Promise<SiteSettings> {
+  const { siteSettings } = getCollections();
+  const docs = await siteSettings
+    .find({ key: { $in: [...SITE_SETTING_KEYS] } }, { projection: { _id: 0, key: 1, value: 1 } })
+    .toArray();
 
   const map = new Map<string, string>();
-  for (const row of rows) {
-    const k = readString(row, 'key');
-    const v = readString(row, 'value');
-    if (k) {
-      map.set(k, v);
+  for (const doc of docs) {
+    if (typeof doc.key === 'string') {
+      map.set(doc.key, typeof doc.value === 'string' ? doc.value : '');
     }
   }
 
   return {
     webhookUrl: map.get('webhook_url') ?? '',
     webhookSecret: map.get('webhook_secret') ?? '',
+    googleSheetUrl: map.get('google_sheet_url') ?? '',
+    googleSheetId: map.get('google_sheet_id') ?? '',
+    googleSheetTab: map.get('google_sheet_tab') ?? '',
+    googleSheetTitle: map.get('google_sheet_title') ?? '',
+    googleSaEmail: map.get('google_sa_email') ?? '',
+    googleSaPrivateKeyEnc: map.get('google_sa_private_key_enc') ?? '',
     umamiWebsiteId: map.get('umami_website_id') ?? '',
     umamiScriptUrl: map.get('umami_script_url') ?? '',
     ga4MeasurementId: map.get('ga4_measurement_id') ?? '',
   };
 }
 
-export function getSiteSettingsPublic(): SiteSettingsPublicDto {
-  const s = getSiteSettings();
+export async function getSiteSettingsPublic(): Promise<SiteSettingsPublicDto> {
+  const s = await getSiteSettings();
+  const resolvedCreds = resolveGoogleCredentials(s);
   return {
     webhookUrl: s.webhookUrl,
     webhookSecretSet: s.webhookSecret.length > 0,
+    googleSheetUrl: s.googleSheetUrl,
+    googleSheetId: s.googleSheetId,
+    googleSheetTab: s.googleSheetTab,
+    googleSheetTitle: s.googleSheetTitle,
+    googleServiceAccountEmail: resolvedCreds?.clientEmail ?? '',
+    googleServiceAccountConfigured: Boolean(resolvedCreds),
+    googleServiceAccountSource: resolvedCreds?.source ?? 'none',
     umamiWebsiteId: s.umamiWebsiteId,
     umamiScriptUrl: s.umamiScriptUrl,
     ga4MeasurementId: s.ga4MeasurementId,
   };
 }
 
-export function updateSiteSettings(input: UpdateSiteSettingsInput): SiteSettingsPublicDto {
-  const db = getDb();
+export async function cacheGoogleSheetMetadata(title: string): Promise<void> {
+  const cleanTitle = title.trim().slice(0, 160);
+  if (!cleanTitle) return;
+  const { siteSettings } = getCollections();
+  const nowIso = new Date().toISOString();
+  await siteSettings.updateOne(
+    { key: 'google_sheet_title' },
+    { $set: { key: 'google_sheet_title', value: cleanTitle, updatedAt: nowIso } },
+    { upsert: true }
+  );
+}
+
+export async function updateSiteSettings(
+  input: UpdateSiteSettingsInput
+): Promise<SiteSettingsPublicDto> {
+  const { siteSettings } = getCollections();
   const nowIso = new Date().toISOString();
   const updates: Array<[string, string]> = [];
+  let shouldClearGoogleCache = false;
 
   if (input.webhookUrl !== undefined) {
     updates.push(['webhook_url', validateWebhookUrl(input.webhookUrl)]);
@@ -124,6 +155,37 @@ export function updateSiteSettings(input: UpdateSiteSettingsInput): SiteSettings
       throw new AppError(400, 'Webhook secret exceeds 256 characters.', 'INVALID_WEBHOOK_SECRET');
     }
     updates.push(['webhook_secret', trimmed]);
+  }
+
+  if (input.googleSheetUrl !== undefined) {
+    const parsed = parseGoogleSheetUrl(input.googleSheetUrl);
+    updates.push(['google_sheet_url', parsed.canonicalUrl]);
+    updates.push(['google_sheet_id', parsed.spreadsheetId]);
+    if (!parsed.spreadsheetId) {
+      updates.push(['google_sheet_title', '']);
+    }
+    shouldClearGoogleCache = true;
+  }
+
+  if (input.googleSheetTab !== undefined) {
+    const cleanTab = input.googleSheetTab.trim().slice(0, 100);
+    if (/[\r\n]/.test(cleanTab)) {
+      throw new AppError(400, 'Sheet tab name cannot contain line breaks.', 'INVALID_SHEET_TAB');
+    }
+    updates.push(['google_sheet_tab', cleanTab]);
+    shouldClearGoogleCache = true;
+  }
+
+  if (input.clearGoogleServiceAccount === true) {
+    updates.push(['google_sa_email', '']);
+    updates.push(['google_sa_private_key_enc', '']);
+    shouldClearGoogleCache = true;
+  } else if (input.googleServiceAccountJson !== undefined && input.googleServiceAccountJson.trim().length > 0) {
+    const extracted = validateAndExtractServiceAccountJson(input.googleServiceAccountJson);
+    const encryptedKey = encryptServiceAccountKey(extracted.privateKey);
+    updates.push(['google_sa_email', extracted.clientEmail]);
+    updates.push(['google_sa_private_key_enc', encryptedKey]);
+    shouldClearGoogleCache = true;
   }
 
   if (input.umamiWebsiteId !== undefined) {
@@ -155,30 +217,26 @@ export function updateSiteSettings(input: UpdateSiteSettingsInput): SiteSettings
   }
 
   if (updates.length > 0) {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const stmt = db.prepare(
-        'INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)'
-      );
-      for (const [key, value] of updates) {
-        stmt.run(key, value, nowIso);
-      }
-      db.exec('COMMIT');
-    } catch (err) {
-      try {
-        db.exec('ROLLBACK');
-      } catch {
-        // Ignore rollback failure
-      }
-      throw err;
-    }
+    await Promise.all(
+      updates.map(([key, value]) =>
+        siteSettings.updateOne(
+          { key },
+          { $set: { key, value, updatedAt: nowIso } },
+          { upsert: true }
+        )
+      )
+    );
+  }
+
+  if (shouldClearGoogleCache) {
+    clearGoogleSheetsCaches();
   }
 
   return getSiteSettingsPublic();
 }
 
-export function getAnalyticsConfig(): AnalyticsConfig {
-  const s = getSiteSettings();
+export async function getAnalyticsConfig(): Promise<AnalyticsConfig> {
+  const s = await getSiteSettings();
   const umamiId = UMAMI_ID_REGEX.test(s.umamiWebsiteId.trim()) ? s.umamiWebsiteId.trim() : '';
   const ga4Id = GA4_ID_REGEX.test(s.ga4MeasurementId.trim())
     ? s.ga4MeasurementId.trim().toUpperCase()

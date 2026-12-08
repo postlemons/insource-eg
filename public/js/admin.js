@@ -4,18 +4,18 @@
   var ALLOWED_TABS = ['analytics', 'content', 'blog', 'inbox'];
   var TAB_TITLES = {
     analytics: 'Overview & Analytics',
-    content: 'Site copy & media',
+    content: 'Site copy',
     blog: 'Journal',
     inbox: 'Lead inbox'
   };
 
   var state = {
     csrfToken: '',
+    adminBasePath: '/analytics/manage',
     user: null,
     activeTab: 'analytics',
     tabHandlers: {},
     cmsSectionsByKey: new Map(),
-    mediaAssets: [],
     builtinImages: [],
     posts: [],
     postsById: new Map(),
@@ -25,11 +25,18 @@
     leadsById: new Map(),
     savedWebhookUrl: '',
     webhookSecretSet: false,
+    savedGoogleSheetUrl: '',
+    savedGoogleSheetId: '',
+    savedGoogleSheetTab: '',
+    savedGoogleSheetTitle: '',
+    googleSaEmail: '',
+    googleSaConfigured: false,
+    googleSaSource: 'none',
+    googleSaEditorOpen: false,
     activeLeadId: null,
     inboxSearchTimer: null,
     pickerCallback: null,
-    confirmCallback: null,
-    uploadInFlight: false
+    confirmCallback: null
   };
 
   function readBootstrapData() {
@@ -140,7 +147,7 @@
 
     if (res.status === 401) {
       showToast('Your session has expired. Redirecting to sign in…', 'warning');
-      window.location.assign('/admin/login');
+      window.location.assign(state.adminBasePath + '/login');
       throw new Error('Unauthorized');
     }
 
@@ -200,8 +207,6 @@
 
     var pickerModal = document.getElementById('admin-media-picker-modal');
     var pickerCloseBtn = document.getElementById('picker-close-btn');
-    var pickerUploadBtn = document.getElementById('picker-inline-upload-btn');
-    var pickerUploadInput = document.getElementById('picker-inline-upload-input');
 
     if (pickerCloseBtn && pickerModal) {
       pickerCloseBtn.addEventListener('click', function () {
@@ -209,32 +214,9 @@
         pickerModal.close();
       });
     }
-
-    if (pickerUploadBtn && pickerUploadInput) {
-      pickerUploadBtn.addEventListener('click', function () {
-        pickerUploadInput.click();
-      });
-      pickerUploadInput.addEventListener('change', function () {
-        var file = pickerUploadInput.files && pickerUploadInput.files[0];
-        if (!file) return;
-        uploadMediaFile(file, '', '')
-          .then(function (asset) {
-            if (asset && asset.url && typeof state.pickerCallback === 'function') {
-              var cb = state.pickerCallback;
-              state.pickerCallback = null;
-              if (pickerModal) pickerModal.close();
-              cb(asset.url);
-            }
-          })
-          .finally(function () {
-            pickerUploadInput.value = '';
-          });
-      });
-    }
   }
 
   function renderPickerGrids() {
-    var upGrid = document.getElementById('picker-uploaded-grid');
     var biGrid = document.getElementById('picker-builtin-grid');
     var pickerModal = document.getElementById('admin-media-picker-modal');
 
@@ -267,20 +249,6 @@
       });
 
       return btn;
-    }
-
-    if (upGrid) {
-      upGrid.textContent = '';
-      if (state.mediaAssets.length === 0) {
-        var emptyP = document.createElement('p');
-        emptyP.className = 'col-span-full text-xs text-base-content/60 py-3';
-        emptyP.textContent = 'No custom uploads yet. Click "+ Upload New Image" above.';
-        upGrid.appendChild(emptyP);
-      } else {
-        state.mediaAssets.forEach(function (a) {
-          upGrid.appendChild(makeThumbCard(a.url, a.originalName || a.filename));
-        });
-      }
     }
 
     if (biGrid) {
@@ -402,6 +370,50 @@
     return mins > 0 ? (mins + 'm ' + (rem < 10 ? '0' : '') + rem + 's') : (rem + 's');
   }
 
+  function botBadgeClass(cat) {
+    if (cat === 'suspected_bot') return 'badge-error badge-soft';
+    if (cat === 'ai_crawler') return 'badge-warning badge-soft';
+    if (cat === 'verified_crawler') return 'badge-info badge-soft';
+    return 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0';
+  }
+
+  function botShortLabel(cat) {
+    if (cat === 'suspected_bot') return 'Suspected bot';
+    if (cat === 'ai_crawler') return 'AI crawler';
+    if (cat === 'verified_crawler') return 'Verified bot';
+    return 'Human';
+  }
+
+  function formatDeviceLabel(dev) {
+    if (dev === 'mobile') return 'Mobile';
+    if (dev === 'tablet') return 'Tablet';
+    if (dev === 'bot') return 'Bot / Crawler';
+    return 'Desktop';
+  }
+
+  function renderShareBars(container, items, nameKey, emptyMsg, barClass) {
+    if (!container) return;
+    if (!Array.isArray(items) || items.length === 0) {
+      container.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">' + escapeHtml(emptyMsg) + '</p>';
+      return;
+    }
+    container.innerHTML = items.map(function (item) {
+      var label = item[nameKey] || 'Unknown';
+      var pctVal = Math.max(4, Number(item.sharePct || 0));
+      return (
+        '<div class="space-y-1.5">' +
+          '<div class="flex items-center justify-between text-xs gap-2">' +
+            '<span class="font-medium text-base-content truncate">' + escapeHtml(label) + '</span>' +
+            '<span class="tabular-nums text-base-content/70 shrink-0">' + escapeHtml(formatNumber(item.visits)) + ' · <strong class="text-base-content">' + escapeHtml(String(item.sharePct)) + '%</strong></span>' +
+          '</div>' +
+          '<div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
+            '<div class="h-full rounded-full ' + barClass + '" style="width:' + pctVal + '%"></div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
   function renderAnalytics(data) {
     if (!data || !data.totals || !data.localeSplit) return;
 
@@ -417,16 +429,31 @@
     var sessionsEl = document.getElementById('analytics-unique-sessions');
     var ppsDescEl = document.getElementById('analytics-pages-per-session-desc');
     var bounceEl = document.getElementById('analytics-bounce-rate');
+    var uniqueFpEl = document.getElementById('analytics-unique-fingerprints');
+    var humanViewsEl = document.getElementById('analytics-human-views');
+    var suspectedBotsEl = document.getElementById('analytics-suspected-bots');
+    var botRateDescEl = document.getElementById('analytics-bot-rate-desc');
+    var crawlersCountEl = document.getElementById('analytics-crawlers-count');
+    var crawlersDescEl = document.getElementById('analytics-crawlers-desc');
     var splitSummaryEl = document.getElementById('analytics-split-summary');
     var splitBarEn = document.getElementById('analytics-split-bar-en');
     var splitBarAr = document.getElementById('analytics-split-bar-ar');
     var dailyChartEl = document.getElementById('analytics-daily-chart');
+    var platformsEl = document.getElementById('analytics-top-platforms');
+    var browsersEl = document.getElementById('analytics-top-browsers');
+    var osEl = document.getElementById('analytics-top-os');
+    var botBreakdownEl = document.getElementById('analytics-bot-breakdown');
+    var botAgentsEl = document.getElementById('analytics-bot-agents');
     var sectionsEl = document.getElementById('analytics-top-sections');
     var countriesEl = document.getElementById('analytics-top-countries');
     var devicesEl = document.getElementById('analytics-devices');
     var referrersEl = document.getElementById('analytics-referrers');
     var clicksEl = document.getElementById('analytics-top-clicks');
+    var fingerprintsTbody = document.getElementById('analytics-fingerprints-tbody');
     var tbody = document.getElementById('analytics-top-pages');
+
+    var verifiedCrawlers = Number(data.totals.verifiedCrawlers || 0);
+    var aiCrawlers = Number(data.totals.aiCrawlers || 0);
 
     if (totalViewsEl) totalViewsEl.textContent = formatNumber(data.totals.pageviews);
     if (enPctEl) enPctEl.textContent = String(data.localeSplit.enPct) + '%';
@@ -440,6 +467,12 @@
     if (sessionsEl) sessionsEl.textContent = formatNumber(data.totals.uniqueSessions);
     if (ppsDescEl) ppsDescEl.textContent = String(Number(data.totals.pagesPerSession || 0)) + ' pages / session';
     if (bounceEl) bounceEl.textContent = String(Number(data.totals.bounceRatePct || 0)) + '%';
+    if (uniqueFpEl) uniqueFpEl.textContent = formatNumber(data.totals.uniqueFingerprints);
+    if (humanViewsEl) humanViewsEl.textContent = formatNumber(data.totals.humanViews);
+    if (suspectedBotsEl) suspectedBotsEl.textContent = formatNumber(data.totals.suspectedBots);
+    if (botRateDescEl) botRateDescEl.textContent = String(Number(data.totals.botRatePct || 0)) + '% total automated share';
+    if (crawlersCountEl) crawlersCountEl.textContent = formatNumber(verifiedCrawlers + aiCrawlers);
+    if (crawlersDescEl) crawlersDescEl.textContent = formatNumber(verifiedCrawlers) + ' search · ' + formatNumber(aiCrawlers) + ' AI bots';
 
     if (splitSummaryEl) {
       splitSummaryEl.textContent = 'EN ' + data.localeSplit.enPct + '% · AR ' + data.localeSplit.arPct + '%';
@@ -465,13 +498,14 @@
           var total = Number(pt.pageviews || 0);
           var enV = Number(pt.enViews || 0);
           var arV = Number(pt.arViews || 0);
+          var botV = Number(pt.botViews || 0);
           var totalH = Math.max(8, Math.round((total / maxDaily) * 100));
           var enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
           var arShare = Math.max(0, 100 - enShare);
 
           var col = document.createElement('div');
           col.className = 'flex-1 min-w-[14px] h-full flex flex-col justify-end items-center gap-1.5 group';
-          col.title = String(pt.date || '') + ' — ' + total + ' views (EN ' + enV + ', AR ' + arV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
+          col.title = String(pt.date || '') + ' — ' + total + ' views (EN ' + enV + ', AR ' + arV + ', Bots ' + botV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
 
           var barTrack = document.createElement('div');
           barTrack.className = 'w-full max-w-[34px] flex-1 flex items-end';
@@ -503,6 +537,50 @@
 
           dailyChartEl.appendChild(col);
         });
+      }
+    }
+
+    renderShareBars(platformsEl, data.topPlatforms, 'platform', 'No platform visits recorded yet.', 'bg-[#95eb4b]');
+    renderShareBars(browsersEl, data.topBrowsers, 'browser', 'No browser agents recorded yet.', 'bg-[#95eb4b]/85');
+    renderShareBars(osEl, data.topOperatingSystems, 'os', 'No OS signals recorded yet.', 'bg-[#95eb4b]/75');
+
+    if (botBreakdownEl) {
+      var bots = Array.isArray(data.botBreakdown) ? data.botBreakdown : [];
+      if (bots.length === 0) {
+        botBreakdownEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No traffic classification recorded yet.</p>';
+      } else {
+        botBreakdownEl.innerHTML = bots.map(function (b) {
+          var barCol = b.category === 'human' ? 'bg-[#95eb4b]' : (b.category === 'suspected_bot' ? 'bg-error' : 'bg-warning');
+          return (
+            '<div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">' +
+              '<div class="flex items-center justify-between gap-2 text-xs">' +
+                '<span class="badge badge-xs font-medium ' + botBadgeClass(b.category) + '">' + escapeHtml(b.label) + '</span>' +
+                '<span class="tabular-nums text-base-content/75">' + escapeHtml(formatNumber(b.visits)) + ' (' + escapeHtml(String(b.sharePct)) + '%)</span>' +
+              '</div>' +
+              '<div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
+                '<div class="h-full rounded-full ' + barCol + '" style="width:' + Math.max(4, Number(b.sharePct || 0)) + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    if (botAgentsEl) {
+      var agents = Array.isArray(data.topBotAgents) ? data.topBotAgents : [];
+      if (agents.length === 0) {
+        botAgentsEl.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-xs text-base-content/55">No suspected bots or crawlers detected in this window.</td></tr>';
+      } else {
+        botAgentsEl.innerHTML = agents.map(function (ag) {
+          return (
+            '<tr class="hover:bg-base-200/40 text-xs">' +
+              '<td class="font-medium text-base-content">' + escapeHtml(ag.agent) + '</td>' +
+              '<td><span class="badge badge-xs font-medium ' + botBadgeClass(ag.category) + '">' + escapeHtml(botShortLabel(ag.category)) + '</span></td>' +
+              '<td class="text-end tabular-nums font-semibold">' + escapeHtml(formatNumber(ag.visits)) + '</td>' +
+              '<td class="text-end tabular-nums font-mono text-base-content/70">' + escapeHtml(String(ag.avgScore)) + '/100</td>' +
+            '</tr>'
+          );
+        }).join('');
       }
     }
 
@@ -572,11 +650,11 @@
         devicesEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No device data yet.</p>';
       } else {
         devicesEl.innerHTML = devs.map(function (d) {
-          var lbl = d.device === 'mobile' ? 'Mobile' : (d.device === 'tablet' ? 'Tablet' : 'Desktop');
+          var lbl = formatDeviceLabel(d.device);
           return (
             '<div class="space-y-1.5">' +
               '<div class="flex items-center justify-between text-xs">' +
-                '<span class="font-medium text-base-content">' + lbl + '</span>' +
+                '<span class="font-medium text-base-content">' + escapeHtml(lbl) + '</span>' +
                 '<span class="tabular-nums text-base-content/70">' + escapeHtml(formatNumber(d.visits)) + ' · <strong class="text-base-content">' + escapeHtml(String(d.sharePct)) + '%</strong></span>' +
               '</div>' +
               '<div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
@@ -620,6 +698,60 @@
                 escapeHtml(formatNumber(clk.clicks)) +
               '</span>' +
             '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    if (fingerprintsTbody) {
+      var fps = Array.isArray(data.recentFingerprints) ? data.recentFingerprints : [];
+      if (fps.length === 0) {
+        fingerprintsTbody.innerHTML =
+          '<tr><td colspan="6" class="text-center py-8 text-xs text-base-content/55">No visitor fingerprints captured yet. Browse any public page to stream live fingerprint records.</td></tr>';
+      } else {
+        fingerprintsTbody.innerHTML = fps.map(function (fp) {
+          var hwLine =
+            (fp.screenRes && fp.screenRes !== '—' ? escapeHtml(fp.screenRes) : 'No JS') +
+            (fp.pixelRatio && fp.pixelRatio !== 1 ? (' @' + escapeHtml(String(fp.pixelRatio)) + 'x') : '') +
+            (fp.cpuCores ? (' · ' + escapeHtml(String(fp.cpuCores)) + 'c') : '') +
+            (fp.deviceMemoryGb ? (' · ' + escapeHtml(String(fp.deviceMemoryGb)) + 'GB') : '');
+          var gpuLine = fp.webglRenderer
+            ? '<div class="text-[10px] text-base-content/50 truncate max-w-[230px]" title="' + escapeHtml(fp.webglRenderer) + '">' + escapeHtml(fp.webglRenderer) + '</div>'
+            : '';
+          var sigLine = Array.isArray(fp.botSignals) && fp.botSignals.length > 0
+            ? '<div class="text-[10px] font-mono text-base-content/50 mt-0.5 max-w-[160px] ms-auto truncate" title="' + escapeHtml(fp.botSignals.join(', ')) + '">' + escapeHtml(fp.botSignals.slice(0, 2).join(', ')) + '</div>'
+            : '';
+          return (
+            '<tr class="hover:bg-base-200/40 align-top text-xs">' +
+              '<td class="whitespace-nowrap">' +
+                '<div class="font-mono font-semibold text-base-content">' + escapeHtml(String(fp.fingerprintHash || '—').slice(0, 12)) + '</div>' +
+                '<div class="text-[10px] text-base-content/50 uppercase mt-0.5">' + escapeHtml(fp.locale || 'en') + ' · ' + escapeHtml(formatDeviceLabel(fp.deviceClass)) + '</div>' +
+              '</td>' +
+              '<td class="min-w-[140px]">' +
+                '<div class="font-mono text-base-content break-all">' + escapeHtml(fp.path || '/') + '</div>' +
+                '<div class="text-[11px] text-base-content/60 mt-0.5">' + escapeHtml(fp.platform || 'Direct') + '</div>' +
+              '</td>' +
+              '<td class="min-w-[150px]">' +
+                '<div class="font-medium text-base-content">' + escapeHtml(fp.browser || 'Unknown') + (fp.browserVersion ? (' ' + escapeHtml(fp.browserVersion)) : '') + '</div>' +
+                '<div class="text-[11px] text-base-content/60">' + escapeHtml(fp.os || 'Unknown') + (fp.osVersion ? (' ' + escapeHtml(fp.osVersion)) : '') + '</div>' +
+              '</td>' +
+              '<td class="min-w-[180px]">' +
+                '<div class="font-mono text-[11px] text-base-content/80">' + hwLine + '</div>' +
+                gpuLine +
+              '</td>' +
+              '<td class="whitespace-nowrap">' +
+                '<div class="text-base-content/85">' + escapeHtml(fp.countryCode || '—') + (fp.timezone ? (' · ' + escapeHtml(fp.timezone)) : '') + '</div>' +
+                '<div class="text-[11px] text-base-content/55 tabular-nums">' +
+                  (Number(fp.durationSec || 0) > 0 ? (escapeHtml(formatDurationSec(fp.durationSec)) + ' · ' + escapeHtml(String(fp.maxScrollPct || 0)) + '% scroll') : 'Server hit') +
+                '</div>' +
+              '</td>' +
+              '<td class="text-end whitespace-nowrap">' +
+                '<span class="badge badge-xs font-medium ' + botBadgeClass(fp.botCategory) + '">' +
+                  escapeHtml(botShortLabel(fp.botCategory)) + (Number(fp.botScore || 0) > 0 ? (' · ' + escapeHtml(String(fp.botScore))) : '') +
+                '</span>' +
+                sigLine +
+              '</td>' +
+            '</tr>'
           );
         }).join('');
       }
@@ -829,95 +961,12 @@
     });
   }
 
-  function renderMediaGallery() {
-    var gallery = document.getElementById('admin-media-gallery');
-    var countEl = document.getElementById('admin-media-uploaded-count');
-    if (countEl) countEl.textContent = String(state.mediaAssets.length);
-    if (!gallery) return;
-
-    gallery.textContent = '';
-    if (state.mediaAssets.length === 0) {
-      var emptyDiv = document.createElement('div');
-      emptyDiv.id = 'admin-media-empty';
-      emptyDiv.className = 'col-span-full text-center py-5 text-xs text-base-content/65 rounded-xl border border-dashed border-base-content/15';
-      emptyDiv.textContent = 'No custom images uploaded yet. Choose a file above to upload your first image.';
-      gallery.appendChild(emptyDiv);
-      return;
-    }
-
-    state.mediaAssets.forEach(function (asset) {
-      var card = document.createElement('div');
-      card.className = 'rounded-xl bg-base-100 border border-base-content/12 p-2 flex flex-col justify-between gap-2';
-      card.setAttribute('data-media-card-id', asset.id);
-
-      var imgWrap = document.createElement('div');
-      imgWrap.className = 'aspect-[16/10] rounded-lg overflow-hidden bg-base-300';
-      var img = document.createElement('img');
-      img.src = asset.url;
-      img.alt = asset.altEn || asset.originalName || 'Uploaded media';
-      img.className = 'w-full h-full object-cover';
-      img.loading = 'lazy';
-      imgWrap.appendChild(img);
-
-      var info = document.createElement('div');
-      info.className = 'min-w-0';
-      var nameP = document.createElement('p');
-      nameP.className = 'text-[11px] font-semibold truncate';
-      nameP.title = asset.originalName || asset.filename;
-      nameP.textContent = asset.originalName || asset.filename;
-      var sizeP = document.createElement('p');
-      sizeP.className = 'text-[10px] font-mono text-base-content/60 truncate';
-      sizeP.textContent = Math.max(1, Math.round((asset.sizeBytes || 0) / 1024)) + ' KB';
-      info.appendChild(nameP);
-      info.appendChild(sizeP);
-
-      var actions = document.createElement('div');
-      actions.className = 'flex items-center justify-between gap-1';
-
-      var copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'btn btn-ghost btn-xs text-[11px]';
-      copyBtn.setAttribute('data-media-copy-url', asset.url);
-      copyBtn.textContent = 'Copy';
-
-      var delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'btn btn-ghost btn-xs text-error text-[11px]';
-      delBtn.setAttribute('data-media-delete-id', asset.id);
-      delBtn.textContent = 'Delete';
-
-      actions.appendChild(copyBtn);
-      actions.appendChild(delBtn);
-
-      card.appendChild(imgWrap);
-      card.appendChild(info);
-      card.appendChild(actions);
-      gallery.appendChild(card);
-    });
-  }
-
-  async function uploadMediaFile(file, altEn, altAr) {
-    if (!file) return null;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Image must be 5 MB or smaller.', 'error');
-      throw new Error('File too large');
-    }
-    var fd = new FormData();
-    fd.append('file', file);
-    if (altEn) fd.append('altEn', altEn);
-    if (altAr) fd.append('altAr', altAr);
-
-    var res = await apiFetch('/api/admin/media', {
-      method: 'POST',
-      body: fd
-    });
-    if (res && res.asset) {
-      state.mediaAssets.unshift(res.asset);
-      renderMediaGallery();
-      showToast('Image uploaded: ' + (res.asset.originalName || res.asset.filename), 'success');
-      return res.asset;
-    }
-    return null;
+  function isPreviewableImageUrl(val) {
+    return (
+      val.indexOf('/images/') === 0 ||
+      val.indexOf('https://') === 0 ||
+      val.indexOf('http://') === 0
+    );
   }
 
   function collectSectionPayload(sectionEl) {
@@ -1002,94 +1051,9 @@
     if (!tabRoot) return;
 
     var saveAllBtn = document.getElementById('admin-save-content-btn');
-    var fileInput = document.getElementById('admin-media-file-input');
-    var uploadBtn = document.getElementById('admin-media-upload-btn');
-    var altEnInput = document.getElementById('admin-media-alt-en');
-    var altArInput = document.getElementById('admin-media-alt-ar');
     var filterInput = document.getElementById('cms-section-filter');
     var expandAllBtn = document.getElementById('cms-expand-all-btn');
     var collapseAllBtn = document.getElementById('cms-collapse-all-btn');
-    var gallery = document.getElementById('admin-media-gallery');
-
-    async function handleFileInputUpload() {
-      if (state.uploadInFlight) return;
-      var file = fileInput && fileInput.files && fileInput.files[0];
-      if (!file) return;
-      state.uploadInFlight = true;
-      if (uploadBtn) uploadBtn.disabled = true;
-      try {
-        await uploadMediaFile(
-          file,
-          altEnInput ? altEnInput.value.trim() : '',
-          altArInput ? altArInput.value.trim() : ''
-        );
-        if (fileInput) fileInput.value = '';
-        if (altEnInput) altEnInput.value = '';
-        if (altArInput) altArInput.value = '';
-      } catch (err) {
-        if (err && err.message !== 'File too large') {
-          showToast(err.message || 'Upload failed.', 'error');
-        }
-      } finally {
-        state.uploadInFlight = false;
-        if (uploadBtn) uploadBtn.disabled = false;
-      }
-    }
-
-    if (fileInput) {
-      fileInput.addEventListener('change', function () {
-        handleFileInputUpload();
-      });
-    }
-
-    if (uploadBtn) {
-      uploadBtn.addEventListener('click', function () {
-        if (fileInput && fileInput.files && fileInput.files[0]) {
-          handleFileInputUpload();
-        } else if (fileInput) {
-          fileInput.click();
-        }
-      });
-    }
-
-    if (gallery) {
-      gallery.addEventListener('click', function (event) {
-        var copyBtn = event.target.closest('[data-media-copy-url]');
-        if (copyBtn) {
-          var url = copyBtn.getAttribute('data-media-copy-url') || '';
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(function () {
-              showToast('Copied image path: ' + url, 'info');
-            }).catch(function () {});
-          } else {
-            showToast('Image path: ' + url, 'info');
-          }
-          return;
-        }
-
-        var delBtn = event.target.closest('[data-media-delete-id]');
-        if (delBtn) {
-          var id = delBtn.getAttribute('data-media-delete-id');
-          if (!id) return;
-          openConfirmModal({
-            title: 'Delete Uploaded Image',
-            message: 'Remove this uploaded image from the library?',
-            confirmLabel: 'Delete Image',
-            onConfirm: function () {
-              apiFetch('/api/admin/media/' + encodeURIComponent(id), { method: 'DELETE' })
-                .then(function () {
-                  state.mediaAssets = state.mediaAssets.filter(function (a) { return a.id !== id; });
-                  renderMediaGallery();
-                  showToast('Image deleted.', 'success');
-                })
-                .catch(function (err) {
-                  showToast(err.message || 'Could not delete image.', 'error');
-                });
-            }
-          });
-        }
-      });
-    }
 
     if (filterInput) {
       filterInput.addEventListener('input', function () {
@@ -1168,7 +1132,7 @@
       var preview = sectionEl.querySelector('[data-cms-preview="' + secKey + ':' + fieldKey + ':' + loc + '"]');
       if (preview) {
         var val = input.value.trim();
-        if (val.indexOf('/images/') === 0 || val.indexOf('/uploads/') === 0) {
+        if (isPreviewableImageUrl(val)) {
           preview.src = val;
         }
       }
@@ -1452,8 +1416,6 @@
     var featPreview = document.getElementById('blog-featured-preview');
     var featInput = document.getElementById('blog-featured-input');
     var featPickBtn = document.getElementById('blog-featured-pick-btn');
-    var featUploadBtn = document.getElementById('blog-featured-upload-btn');
-    var featUploadInput = document.getElementById('blog-featured-upload-input');
     var wordCountEnEl = document.getElementById('blog-wordcount-en');
     var wordCountArEl = document.getElementById('blog-wordcount-ar');
 
@@ -1559,7 +1521,7 @@
     if (featInput && featPreview) {
       featInput.addEventListener('input', function () {
         var v = featInput.value.trim();
-        if (v.indexOf('/images/') === 0 || v.indexOf('/uploads/') === 0) {
+        if (isPreviewableImageUrl(v)) {
           featPreview.src = v;
         }
       });
@@ -1571,29 +1533,6 @@
           if (featInput) featInput.value = url;
           if (featPreview) featPreview.src = url;
         });
-      });
-    }
-
-    if (featUploadBtn && featUploadInput) {
-      featUploadBtn.addEventListener('click', function () {
-        featUploadInput.click();
-      });
-      featUploadInput.addEventListener('change', function () {
-        var f = featUploadInput.files && featUploadInput.files[0];
-        if (!f) return;
-        uploadMediaFile(f, '', '')
-          .then(function (asset) {
-            if (asset && asset.url) {
-              if (featInput) featInput.value = asset.url;
-              if (featPreview) featPreview.src = asset.url;
-            }
-          })
-          .catch(function (err) {
-            showToast(err.message || 'Cover upload failed.', 'error');
-          })
-          .finally(function () {
-            featUploadInput.value = '';
-          });
       });
     }
 
@@ -1870,6 +1809,28 @@
     var root = document.getElementById('admin-tab-inbox');
     if (!root) return;
 
+    var gsheetForm = document.getElementById('google-sheets-form');
+    var gsheetUrlInput = document.getElementById('google-sheet-url-input');
+    var gsheetTabInput = document.getElementById('google-sheet-tab-input');
+    var gsheetSaJsonInput = document.getElementById('gsheet-sa-json-input');
+    var gsheetSaFileBtn = document.getElementById('gsheet-sa-file-btn');
+    var gsheetSaFileInput = document.getElementById('gsheet-sa-file-input');
+    var gsheetSaConfiguredBox = document.getElementById('gsheet-sa-configured-box');
+    var gsheetSaEditorBox = document.getElementById('gsheet-sa-editor-box');
+    var gsheetSaEmailDisplay = document.getElementById('gsheet-sa-email-display');
+    var gsheetSaSourceBadge = document.getElementById('gsheet-sa-source-badge');
+    var gsheetCopyEmailBtn = document.getElementById('gsheet-copy-email-btn');
+    var gsheetToggleKeyBtn = document.getElementById('gsheet-toggle-key-editor-btn');
+    var gsheetRemoveKeyBtn = document.getElementById('gsheet-remove-key-btn');
+    var gsheetStatusBadge = document.getElementById('gsheet-status-badge');
+    var gsheetOpenLink = document.getElementById('gsheet-open-link');
+    var gsheetTitleLabel = document.getElementById('gsheet-title-label');
+    var gsheetSaveBtn = document.getElementById('save-google-sheet-btn');
+    var gsheetTestBtn = document.getElementById('test-google-sheet-btn');
+    var syncAllLeadsBtn = document.getElementById('sync-all-leads-btn');
+    var gsheetUnsavedHint = document.getElementById('gsheet-unsaved-hint');
+    var gsheetFeedbackEl = document.getElementById('gsheet-feedback');
+
     var webhookForm = document.getElementById('webhook-settings-form');
     var webhookUrlInput = document.getElementById('webhook-url-input');
     var webhookSecretInput = document.getElementById('webhook-secret-input');
@@ -1911,6 +1872,96 @@
       if (!exportCsvBtn) return;
       var qs = buildFilterQuery();
       exportCsvBtn.setAttribute('href', qs ? ('/api/admin/leads/export.csv?' + qs) : '/api/admin/leads/export.csv');
+    }
+
+    function applyGoogleSheetState(settingsObj) {
+      if (settingsObj) {
+        state.savedGoogleSheetUrl = settingsObj.googleSheetUrl || '';
+        state.savedGoogleSheetId = settingsObj.googleSheetId || '';
+        state.savedGoogleSheetTab = settingsObj.googleSheetTab || '';
+        state.savedGoogleSheetTitle = settingsObj.googleSheetTitle || '';
+        state.googleSaEmail = settingsObj.googleServiceAccountEmail || '';
+        state.googleSaConfigured = Boolean(settingsObj.googleServiceAccountConfigured);
+        state.googleSaSource = settingsObj.googleServiceAccountSource || 'none';
+      }
+
+      if (gsheetUrlInput && document.activeElement !== gsheetUrlInput) {
+        gsheetUrlInput.value = state.savedGoogleSheetUrl;
+      }
+      if (gsheetTabInput && document.activeElement !== gsheetTabInput) {
+        gsheetTabInput.value = state.savedGoogleSheetTab;
+      }
+
+      var ready = Boolean(state.savedGoogleSheetId && state.googleSaConfigured);
+      var partial = Boolean(state.savedGoogleSheetId || state.googleSaConfigured);
+
+      if (gsheetStatusBadge) {
+        if (ready) {
+          gsheetStatusBadge.textContent = 'Google Sheet Connected';
+          gsheetStatusBadge.className = 'badge badge-sm font-medium shrink-0 bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]';
+        } else if (state.googleSaConfigured) {
+          gsheetStatusBadge.textContent = 'Paste Sheet Link';
+          gsheetStatusBadge.className = 'badge badge-sm font-medium shrink-0 badge-warning badge-soft';
+        } else if (state.savedGoogleSheetId) {
+          gsheetStatusBadge.textContent = 'Needs Service Account';
+          gsheetStatusBadge.className = 'badge badge-sm font-medium shrink-0 badge-warning badge-soft';
+        } else {
+          gsheetStatusBadge.textContent = 'Not Connected';
+          gsheetStatusBadge.className = 'badge badge-sm font-medium shrink-0 badge-ghost border border-base-content/15 text-base-content/65';
+        }
+      }
+
+      if (gsheetOpenLink) {
+        if (state.savedGoogleSheetUrl) {
+          gsheetOpenLink.setAttribute('href', state.savedGoogleSheetUrl);
+          gsheetOpenLink.classList.remove('hidden');
+        } else {
+          gsheetOpenLink.classList.add('hidden');
+        }
+      }
+      if (gsheetTitleLabel) {
+        gsheetTitleLabel.textContent = state.savedGoogleSheetTitle || 'Open Sheet';
+      }
+
+      if (gsheetSaSourceBadge) {
+        if (state.googleSaSource === 'env') {
+          gsheetSaSourceBadge.textContent = 'Configured via Env';
+          gsheetSaSourceBadge.className = 'badge badge-xs bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]';
+        } else if (state.googleSaSource === 'db') {
+          gsheetSaSourceBadge.textContent = 'Saved in MongoDB';
+          gsheetSaSourceBadge.className = 'badge badge-xs bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]';
+        } else {
+          gsheetSaSourceBadge.textContent = 'Not Set';
+          gsheetSaSourceBadge.className = 'badge badge-xs badge-ghost text-base-content/55';
+        }
+      }
+
+      if (gsheetSaEmailDisplay) {
+        gsheetSaEmailDisplay.textContent = state.googleSaEmail || '';
+      }
+      if (gsheetSaConfiguredBox) {
+        gsheetSaConfiguredBox.classList.toggle('hidden', !state.googleSaConfigured);
+      }
+      if (gsheetToggleKeyBtn) {
+        gsheetToggleKeyBtn.classList.toggle('hidden', state.googleSaSource === 'env');
+        gsheetToggleKeyBtn.textContent = state.googleSaEditorOpen ? 'Cancel' : 'Replace key';
+      }
+      if (gsheetRemoveKeyBtn) {
+        gsheetRemoveKeyBtn.classList.toggle('hidden', state.googleSaSource !== 'db');
+      }
+      if (gsheetSaEditorBox) {
+        var showEditor = !state.googleSaConfigured || state.googleSaEditorOpen;
+        gsheetSaEditorBox.classList.toggle('hidden', !showEditor);
+      }
+      updateGsheetUnsavedHint();
+    }
+
+    function updateGsheetUnsavedHint() {
+      if (!gsheetUnsavedHint) return;
+      var urlDirty = gsheetUrlInput ? gsheetUrlInput.value.trim() !== state.savedGoogleSheetUrl : false;
+      var tabDirty = gsheetTabInput ? gsheetTabInput.value.trim() !== state.savedGoogleSheetTab : false;
+      var keyDirty = gsheetSaJsonInput ? gsheetSaJsonInput.value.trim().length > 0 : false;
+      gsheetUnsavedHint.classList.toggle('hidden', !(urlDirty || tabDirty || keyDirty));
     }
 
     function updateWebhookBadges() {
@@ -1988,12 +2039,210 @@
       }
     }
 
+    // Direct Google Sheets handlers
+    if (gsheetCopyEmailBtn) {
+      gsheetCopyEmailBtn.addEventListener('click', function () {
+        if (!state.googleSaEmail) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(state.googleSaEmail)
+            .then(function () {
+              showToast('Copied email — share your Google Sheet with it as Editor.', 'success');
+            })
+            .catch(function () {
+              showToast('Service Account email: ' + state.googleSaEmail, 'info');
+            });
+        } else {
+          showToast('Service Account email: ' + state.googleSaEmail, 'info');
+        }
+      });
+    }
+
+    if (gsheetToggleKeyBtn) {
+      gsheetToggleKeyBtn.addEventListener('click', function () {
+        state.googleSaEditorOpen = !state.googleSaEditorOpen;
+        applyGoogleSheetState(null);
+      });
+    }
+
+    if (gsheetRemoveKeyBtn) {
+      gsheetRemoveKeyBtn.addEventListener('click', function () {
+        openConfirmModal({
+          title: 'Remove Google Service Account Key',
+          message: 'Remove the stored Service Account credentials from MongoDB? Direct Google Sheets syncing will pause until a new key is added.',
+          confirmLabel: 'Remove Key',
+          onConfirm: function () {
+            apiFetch('/api/admin/settings', {
+              method: 'PUT',
+              body: { clearGoogleServiceAccount: true }
+            })
+              .then(function (data) {
+                state.googleSaEditorOpen = false;
+                if (gsheetSaJsonInput) gsheetSaJsonInput.value = '';
+                if (data && data.settings) applyGoogleSheetState(data.settings);
+                showToast('Google Service Account key removed.', 'info');
+              })
+              .catch(function (err) {
+                showToast(err.message || 'Could not remove key.', 'error');
+              });
+          }
+        });
+      });
+    }
+
+    if (gsheetSaFileBtn && gsheetSaFileInput && gsheetSaJsonInput) {
+      gsheetSaFileBtn.addEventListener('click', function () {
+        gsheetSaFileInput.click();
+      });
+      gsheetSaFileInput.addEventListener('change', function () {
+        var file = gsheetSaFileInput.files && gsheetSaFileInput.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var text = typeof reader.result === 'string' ? reader.result.trim() : '';
+          try {
+            var parsed = JSON.parse(text);
+            if (!parsed || !parsed.client_email || !parsed.private_key) {
+              throw new Error('JSON file must include client_email and private_key.');
+            }
+            gsheetSaJsonInput.value = text;
+            updateGsheetUnsavedHint();
+            showToast('Loaded key for ' + parsed.client_email + ' — click "Save & connect sheet".', 'success');
+          } catch (err) {
+            showToast((err && err.message) || 'Invalid Google Service Account JSON file.', 'error');
+          } finally {
+            gsheetSaFileInput.value = '';
+          }
+        };
+        reader.onerror = function () {
+          showToast('Unable to read the selected JSON file.', 'error');
+          gsheetSaFileInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    if (gsheetUrlInput) gsheetUrlInput.addEventListener('input', updateGsheetUnsavedHint);
+    if (gsheetTabInput) gsheetTabInput.addEventListener('input', updateGsheetUnsavedHint);
+    if (gsheetSaJsonInput) gsheetSaJsonInput.addEventListener('input', updateGsheetUnsavedHint);
+
+    if (gsheetForm) {
+      gsheetForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!gsheetSaveBtn) return;
+
+        var payload = {
+          googleSheetUrl: gsheetUrlInput ? gsheetUrlInput.value.trim() : '',
+          googleSheetTab: gsheetTabInput ? gsheetTabInput.value.trim() : ''
+        };
+        var rawSaJson = gsheetSaJsonInput ? gsheetSaJsonInput.value.trim() : '';
+        if (rawSaJson.length > 0) {
+          payload.googleServiceAccountJson = rawSaJson;
+        }
+
+        var origLabel = gsheetSaveBtn.textContent;
+        gsheetSaveBtn.disabled = true;
+        gsheetSaveBtn.textContent = 'Saving…';
+
+        apiFetch('/api/admin/settings', { method: 'PUT', body: payload })
+          .then(function (data) {
+            state.googleSaEditorOpen = false;
+            if (gsheetSaJsonInput) gsheetSaJsonInput.value = '';
+            if (data && data.settings) {
+              applyGoogleSheetState(data.settings);
+            }
+            showToast(
+              state.savedGoogleSheetId
+                ? 'Google Sheet settings saved. Click "Test & set up columns" to verify Editor access.'
+                : 'Google Sheet disconnected.',
+              'success'
+            );
+          })
+          .catch(function (err) {
+            showToast(err.message || 'Could not save Google Sheet settings.', 'error');
+          })
+          .finally(function () {
+            gsheetSaveBtn.disabled = false;
+            gsheetSaveBtn.textContent = origLabel;
+          });
+      });
+    }
+
+    if (gsheetTestBtn && gsheetFeedbackEl) {
+      gsheetTestBtn.addEventListener('click', function () {
+        var origLabel = gsheetTestBtn.textContent;
+        gsheetTestBtn.disabled = true;
+        gsheetTestBtn.textContent = 'Testing…';
+        gsheetFeedbackEl.className = 'alert alert-soft text-sm';
+        gsheetFeedbackEl.setAttribute('role', 'status');
+        gsheetFeedbackEl.textContent = 'Connecting to Google Sheets API & checking headers…';
+
+        apiFetch('/api/admin/settings/test-google-sheet', { method: 'POST', body: {} })
+          .then(function (data) {
+            if (data && data.settings) {
+              applyGoogleSheetState(data.settings);
+            }
+            var r = data && data.result;
+            if (r && r.ok) {
+              gsheetFeedbackEl.className = 'alert alert-soft alert-success text-sm';
+              var hdrNote = r.headersInitialized
+                ? 'Column headers created & formatted automatically'
+                : 'Existing header row verified';
+              gsheetFeedbackEl.textContent =
+                'Connected to "' + (r.spreadsheetTitle || 'Google Sheet') + '" · Tab: ' + (r.tabName || 'Sheet1') + ' · ' + hdrNote + ' (' + r.latencyMs + 'ms)';
+              showToast('Google Sheet connected and ready!', 'success');
+            } else {
+              gsheetFeedbackEl.className = 'alert alert-soft alert-error text-sm';
+              gsheetFeedbackEl.setAttribute('role', 'alert');
+              gsheetFeedbackEl.textContent = (r && r.error) || 'Could not access Google Sheet.';
+            }
+          })
+          .catch(function (err) {
+            gsheetFeedbackEl.className = 'alert alert-soft alert-error text-sm';
+            gsheetFeedbackEl.setAttribute('role', 'alert');
+            gsheetFeedbackEl.textContent = err.message || 'Google Sheet test failed.';
+          })
+          .finally(function () {
+            gsheetTestBtn.disabled = false;
+            gsheetTestBtn.textContent = origLabel;
+          });
+      });
+    }
+
+    if (syncAllLeadsBtn) {
+      syncAllLeadsBtn.addEventListener('click', function () {
+        var origLabel = syncAllLeadsBtn.textContent;
+        syncAllLeadsBtn.disabled = true;
+        syncAllLeadsBtn.textContent = 'Syncing…';
+
+        apiFetch('/api/admin/leads/sync-all', { method: 'POST', body: {} })
+          .then(function (data) {
+            var r = data && data.result;
+            return loadLeads().then(function () {
+              if (!r || r.total === 0) {
+                showToast('All leads are already synced!', 'info');
+              } else if (r.failed === 0) {
+                showToast('Synced ' + r.synced + ' lead' + (r.synced === 1 ? '' : 's') + ' cleanly!', 'success');
+              } else {
+                showToast('Synced ' + r.synced + ' of ' + r.total + ' leads (' + r.failed + ' failed). Check Sync column for details.', 'warning');
+              }
+            });
+          })
+          .catch(function (err) {
+            showToast(err.message || 'Bulk lead sync failed.', 'error');
+          })
+          .finally(function () {
+            syncAllLeadsBtn.disabled = false;
+            syncAllLeadsBtn.textContent = origLabel;
+          });
+      });
+    }
+
     if (webhookForm) {
       webhookForm.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!webhookUrlInput || !saveSettingsBtn) return;
 
-        // Send ONLY webhook fields so Umami/GA4 settings remain untouched
+        // Send ONLY webhook fields so Google Sheets & Umami/GA4 settings remain untouched
         var payload = { webhookUrl: webhookUrlInput.value.trim() };
         var secretVal = webhookSecretInput ? webhookSecretInput.value.trim() : '';
         if (secretVal.length > 0) {
@@ -2138,9 +2387,9 @@
               if (data && data.lead) {
                 patchLeadRow(data.lead);
                 if (data.lead.webhookStatus === 'synced') {
-                  showToast('Lead ' + data.lead.referenceId + ' synced to external webhook.', 'success');
+                  showToast('Lead ' + data.lead.referenceId + ' synced cleanly.', 'success');
                 } else {
-                  showToast(data.lead.webhookLastError || 'Webhook sync failed.', 'error');
+                  showToast(data.lead.webhookLastError || 'Lead sync failed.', 'error');
                 }
               }
             })
@@ -2180,7 +2429,7 @@
 
           var syncDetails = document.getElementById('lead-brief-sync-details');
           syncDetails.innerHTML =
-            '<div><strong>Webhook Sync:</strong> ' + escapeHtml(sync.label) +
+            '<div><strong>External Sync:</strong> ' + escapeHtml(sync.label) +
             ' · Attempts: ' + escapeHtml(lead.webhookAttempts) +
             (lead.webhookLastStatusCode !== null ? (' · Last HTTP: ' + escapeHtml(lead.webhookLastStatusCode)) : '') +
             '</div>' +
@@ -2231,6 +2480,7 @@
 
     syncExportHref();
     updateWebhookBadges();
+    applyGoogleSheetState(null);
 
     state.tabHandlers.inbox = function () {
       loadLeads();
@@ -2243,6 +2493,7 @@
               webhookUrlInput.value = state.savedWebhookUrl;
             }
             updateWebhookBadges();
+            applyGoogleSheetState(d.settings);
           }
         })
         .catch(function () {});
@@ -2261,8 +2512,10 @@
     syncCsrfToken((bootstrap && bootstrap.csrfToken) || (metaCsrf ? metaCsrf.getAttribute('content') : ''));
 
     if (bootstrap) {
+      if (typeof bootstrap.adminBasePath === 'string' && bootstrap.adminBasePath) {
+        state.adminBasePath = bootstrap.adminBasePath;
+      }
       if (Array.isArray(bootstrap.sections)) setSectionsSnapshot(bootstrap.sections);
-      if (Array.isArray(bootstrap.mediaAssets)) state.mediaAssets = bootstrap.mediaAssets;
       if (Array.isArray(bootstrap.builtinImages)) state.builtinImages = bootstrap.builtinImages;
       if (Array.isArray(bootstrap.posts)) syncPostsState(bootstrap.posts);
       if (Array.isArray(bootstrap.leads)) {
@@ -2272,6 +2525,13 @@
       if (bootstrap.settings) {
         state.savedWebhookUrl = bootstrap.settings.webhookUrl || '';
         state.webhookSecretSet = Boolean(bootstrap.settings.webhookSecretSet);
+        state.savedGoogleSheetUrl = bootstrap.settings.googleSheetUrl || '';
+        state.savedGoogleSheetId = bootstrap.settings.googleSheetId || '';
+        state.savedGoogleSheetTab = bootstrap.settings.googleSheetTab || '';
+        state.savedGoogleSheetTitle = bootstrap.settings.googleSheetTitle || '';
+        state.googleSaEmail = bootstrap.settings.googleServiceAccountEmail || '';
+        state.googleSaConfigured = Boolean(bootstrap.settings.googleServiceAccountConfigured);
+        state.googleSaSource = bootstrap.settings.googleServiceAccountSource || 'none';
         populateTrackingForm(bootstrap.settings);
       }
       if (bootstrap.analytics) {

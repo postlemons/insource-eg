@@ -1643,6 +1643,71 @@ html.js-ready .sla-connector-path[data-sla-ready="true"].is-drawn {
     }
 }
 
+/* Creative 404 Dispatch Desk micro-animations (compositor-only, opt-in for motion) */
+@keyframes nf-radar-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes nf-eq-pulse {
+    0%, 100% {
+        transform: scaleY(0.3);
+    }
+    50% {
+        transform: scaleY(1);
+    }
+}
+
+@keyframes nf-bubble-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.nf-radar-ring {
+    transform-origin: center;
+}
+
+.nf-eq-bar {
+    transform-origin: bottom;
+    transform: scaleY(0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .nf-radar-ring {
+        animation: nf-radar-spin 12s linear infinite;
+    }
+
+    .nf-eq-playing .nf-eq-bar:nth-child(1) {
+        animation: nf-eq-pulse 0.75s ease-in-out infinite;
+    }
+
+    .nf-eq-playing .nf-eq-bar:nth-child(2) {
+        animation: nf-eq-pulse 0.95s ease-in-out 0.15s infinite;
+    }
+
+    .nf-eq-playing .nf-eq-bar:nth-child(3) {
+        animation: nf-eq-pulse 0.68s ease-in-out 0.3s infinite;
+    }
+
+    .nf-eq-playing .nf-eq-bar:nth-child(4) {
+        animation: nf-eq-pulse 0.85s ease-in-out 0.1s infinite;
+    }
+
+    .nf-msg-enter {
+        animation: nf-bubble-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
 @source "../../views";
 @source "../../public/js";
 @source "../";

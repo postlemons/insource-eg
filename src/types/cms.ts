@@ -1,12 +1,8 @@
-import type { SQLOutputValue } from 'node:sqlite';
-
 export type Locale = 'en' | 'ar';
 export type TextDir = 'ltr' | 'rtl';
 export type ThemeName = 'insource-dark' | 'winter';
 
 export const LOCALES: readonly Locale[] = ['en', 'ar'] as const;
-
-export type DatabaseRow = Record<string, SQLOutputValue>;
 
 export interface AdminSessionUser {
   readonly username: string;
@@ -33,16 +29,29 @@ declare global {
 export const SITE_SETTING_KEYS = [
   'webhook_url',
   'webhook_secret',
+  'google_sheet_url',
+  'google_sheet_id',
+  'google_sheet_tab',
+  'google_sheet_title',
+  'google_sa_email',
+  'google_sa_private_key_enc',
   'umami_website_id',
   'umami_script_url',
   'ga4_measurement_id',
 ] as const;
 
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
+export type GoogleServiceAccountSource = 'env' | 'db' | 'none';
 
 export interface SiteSettings {
   webhookUrl: string;
   webhookSecret: string;
+  googleSheetUrl: string;
+  googleSheetId: string;
+  googleSheetTab: string;
+  googleSheetTitle: string;
+  googleSaEmail: string;
+  googleSaPrivateKeyEnc: string;
   umamiWebsiteId: string;
   umamiScriptUrl: string;
   ga4MeasurementId: string;
@@ -51,6 +60,13 @@ export interface SiteSettings {
 export interface SiteSettingsPublicDto {
   webhookUrl: string;
   webhookSecretSet: boolean;
+  googleSheetUrl: string;
+  googleSheetId: string;
+  googleSheetTab: string;
+  googleSheetTitle: string;
+  googleServiceAccountEmail: string;
+  googleServiceAccountConfigured: boolean;
+  googleServiceAccountSource: GoogleServiceAccountSource;
   umamiWebsiteId: string;
   umamiScriptUrl: string;
   ga4MeasurementId: string;
@@ -59,6 +75,10 @@ export interface SiteSettingsPublicDto {
 export interface UpdateSiteSettingsInput {
   webhookUrl?: string | undefined;
   webhookSecret?: string | undefined;
+  googleSheetUrl?: string | undefined;
+  googleSheetTab?: string | undefined;
+  googleServiceAccountJson?: string | undefined;
+  clearGoogleServiceAccount?: boolean | undefined;
   umamiWebsiteId?: string | undefined;
   umamiScriptUrl?: string | undefined;
   ga4MeasurementId?: string | undefined;
@@ -114,39 +134,10 @@ export interface CmsSectionDto {
   updatedAt: string | null;
 }
 
-export const ALLOWED_MEDIA_MIMES = [
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-] as const;
-
-export type MediaMimeType = (typeof ALLOWED_MEDIA_MIMES)[number];
-
-export interface MediaAsset {
-  id: string;
-  filename: string;
-  originalName: string;
-  mimeType: MediaMimeType;
-  sizeBytes: number;
-  url: string;
-  altEn: string;
-  altAr: string;
-  createdAt: string;
-}
-
 export interface BuiltinImageItem {
   filename: string;
   url: string;
   sizeBytes: number;
-}
-
-export interface JsonMediaUploadInput {
-  filename: string;
-  mimeType?: string | undefined;
-  dataBase64: string;
-  altEn?: string | undefined;
-  altAr?: string | undefined;
 }
 
 export const BLOG_POST_STATUSES = ['draft', 'published'] as const;
@@ -294,8 +285,25 @@ export interface WebhookTestResult {
   error: string | null;
 }
 
+export interface GoogleSheetTestResult {
+  ok: boolean;
+  statusCode: number | null;
+  latencyMs: number;
+  spreadsheetTitle: string | null;
+  tabName: string | null;
+  headersInitialized: boolean;
+  error: string | null;
+}
+
+export interface BulkLeadSyncResult {
+  total: number;
+  synced: number;
+  failed: number;
+}
+
 export type AnalyticsEventType = 'pageview' | 'conversion';
-export type DeviceClass = 'mobile' | 'tablet' | 'desktop';
+export type DeviceClass = 'mobile' | 'tablet' | 'desktop' | 'bot';
+export type BotCategory = 'human' | 'verified_crawler' | 'ai_crawler' | 'suspected_bot';
 
 export interface AnalyticsTopPage {
   path: string;
@@ -312,6 +320,7 @@ export interface AnalyticsDailyPoint {
   conversions: number;
   enViews: number;
   arViews: number;
+  botViews: number;
 }
 
 export interface AnalyticsSectionMetric {
@@ -341,6 +350,72 @@ export interface AnalyticsReferrerMetric {
   sharePct: number;
 }
 
+export interface AnalyticsPlatformMetric {
+  platform: string;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsBrowserMetric {
+  browser: string;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsOsMetric {
+  os: string;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsBotBreakdownMetric {
+  category: BotCategory;
+  label: string;
+  visits: number;
+  sharePct: number;
+}
+
+export interface AnalyticsBotAgentMetric {
+  agent: string;
+  category: BotCategory;
+  visits: number;
+  avgScore: number;
+}
+
+export interface AnalyticsFingerprintRecord {
+  visitId: string;
+  fingerprintHash: string;
+  path: string;
+  locale: Locale;
+  platform: string;
+  countryCode: string;
+  countryName: string;
+  deviceClass: DeviceClass;
+  browser: string;
+  browserVersion: string;
+  os: string;
+  osVersion: string;
+  screenRes: string;
+  viewportRes: string;
+  pixelRatio: number;
+  cpuCores: number | null;
+  deviceMemoryGb: number | null;
+  touchPoints: number | null;
+  colorScheme: string;
+  timezone: string;
+  language: string;
+  connectionType: string;
+  webglRenderer: string;
+  isBot: boolean;
+  botScore: number;
+  botCategory: BotCategory;
+  botSignals: string[];
+  durationSec: number;
+  maxScrollPct: number;
+  userAgent: string;
+  createdAt: string;
+}
+
 export interface AnalyticsClickMetric {
   label: string;
   targetHref: string;
@@ -359,6 +434,30 @@ export interface AnalyticsBeaconClickInput {
   href: string;
 }
 
+export interface AnalyticsClientFingerprintInput {
+  fingerprintHash?: string | undefined;
+  screenRes?: string | undefined;
+  viewportRes?: string | undefined;
+  colorDepth?: number | undefined;
+  pixelRatio?: number | undefined;
+  cpuCores?: number | undefined;
+  deviceMemoryGb?: number | undefined;
+  touchPoints?: number | undefined;
+  language?: string | undefined;
+  languages?: string | undefined;
+  platformHint?: string | undefined;
+  colorScheme?: string | undefined;
+  reducedMotion?: boolean | undefined;
+  cookiesEnabled?: boolean | undefined;
+  doNotTrack?: string | undefined;
+  connectionType?: string | undefined;
+  webglRenderer?: string | undefined;
+  canvasHash?: string | undefined;
+  webdriver?: boolean | undefined;
+  outerWidthZero?: boolean | undefined;
+  interactionCount?: number | undefined;
+}
+
 export interface AnalyticsBeaconInput {
   visitId: string;
   sessionId: string;
@@ -369,6 +468,7 @@ export interface AnalyticsBeaconInput {
   timezone?: string | undefined;
   utmSource?: string | undefined;
   referrerHost?: string | undefined;
+  fingerprint?: AnalyticsClientFingerprintInput | undefined;
   sections?: AnalyticsBeaconSectionInput[] | undefined;
   clicks?: AnalyticsBeaconClickInput[] | undefined;
 }
@@ -381,10 +481,16 @@ export interface AnalyticsSummary {
     enViews: number;
     arViews: number;
     uniqueSessions: number;
+    uniqueFingerprints: number;
     avgVisitSec: number;
     avgScrollPct: number;
     pagesPerSession: number;
     bounceRatePct: number;
+    humanViews: number;
+    suspectedBots: number;
+    verifiedCrawlers: number;
+    aiCrawlers: number;
+    botRatePct: number;
   };
   localeSplit: {
     enPct: number;
@@ -395,6 +501,12 @@ export interface AnalyticsSummary {
   topSections: AnalyticsSectionMetric[];
   topCountries: AnalyticsCountryMetric[];
   deviceBreakdown: AnalyticsDeviceMetric[];
+  topPlatforms: AnalyticsPlatformMetric[];
+  topBrowsers: AnalyticsBrowserMetric[];
+  topOperatingSystems: AnalyticsOsMetric[];
+  botBreakdown: AnalyticsBotBreakdownMetric[];
+  topBotAgents: AnalyticsBotAgentMetric[];
+  recentFingerprints: AnalyticsFingerprintRecord[];
   topReferrers: AnalyticsReferrerMetric[];
   topClicks: AnalyticsClickMetric[];
 }

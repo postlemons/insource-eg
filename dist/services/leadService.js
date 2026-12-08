@@ -8,6 +8,8 @@ exports.getLeadById = getLeadById;
 exports.listLeads = listLeads;
 exports.updateLead = updateLead;
 exports.retryLeadWebhook = retryLeadWebhook;
+exports.syncAllUnsyncedLeads = syncAllUnsyncedLeads;
+exports.testGoogleSheetConnection = testGoogleSheetConnection;
 exports.testWebhook = testWebhook;
 exports.escapeCsvCell = escapeCsvCell;
 exports.exportLeadsCsv = exportLeadsCsv;
@@ -15,39 +17,41 @@ const node_crypto_1 = __importDefault(require("node:crypto"));
 const database_1 = require("../db/database");
 const cms_1 = require("../types/cms");
 const analyticsService_1 = require("./analyticsService");
+const googleSheetsService_1 = require("./googleSheetsService");
 const settingsService_1 = require("./settingsService");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEBHOOK_TIMEOUT_MS = 3000;
-function mapLeadRow(row) {
+function escapeRegex(input) {
+    return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function mapLeadDoc(doc) {
     return {
-        id: (0, database_1.readString)(row, 'id'),
-        referenceId: (0, database_1.readString)(row, 'reference_id'),
-        locale: (0, database_1.readEnum)(row, 'locale', cms_1.LOCALES, 'en'),
-        fullName: (0, database_1.readString)(row, 'full_name'),
-        email: (0, database_1.readString)(row, 'email'),
-        company: (0, database_1.readString)(row, 'company'),
-        phone: (0, database_1.readString)(row, 'phone'),
-        focusArea: (0, database_1.readString)(row, 'focus_area'),
-        monthlyVolume: (0, database_1.readString)(row, 'monthly_volume'),
-        message: (0, database_1.readString)(row, 'message'),
-        sourcePage: (0, database_1.readString)(row, 'source_page', '/contact'),
-        status: (0, database_1.readEnum)(row, 'status', cms_1.LEAD_STATUSES, 'New'),
-        adminNotes: (0, database_1.readString)(row, 'admin_notes'),
-        webhookStatus: (0, database_1.readEnum)(row, 'webhook_status', cms_1.WEBHOOK_SYNC_STATUSES, 'not_configured'),
-        webhookAttempts: (0, database_1.readNumber)(row, 'webhook_attempts', 0),
-        webhookLastAttemptAt: (0, database_1.readNullableString)(row, 'webhook_last_attempt_at'),
-        webhookLastStatusCode: (0, database_1.readNullableNumber)(row, 'webhook_last_status_code'),
-        webhookLastError: (0, database_1.readNullableString)(row, 'webhook_last_error'),
-        webhookSyncedAt: (0, database_1.readNullableString)(row, 'webhook_synced_at'),
-        createdAt: (0, database_1.readString)(row, 'created_at'),
-        updatedAt: (0, database_1.readString)(row, 'updated_at'),
+        id: doc.id,
+        referenceId: doc.referenceId,
+        locale: cms_1.LOCALES.includes(doc.locale) ? doc.locale : 'en',
+        fullName: doc.fullName ?? '',
+        email: doc.email ?? '',
+        company: doc.company ?? '',
+        phone: doc.phone ?? '',
+        focusArea: doc.focusArea ?? '',
+        monthlyVolume: doc.monthlyVolume ?? '',
+        message: doc.message ?? '',
+        sourcePage: doc.sourcePage || '/contact',
+        status: cms_1.LEAD_STATUSES.includes(doc.status) ? doc.status : 'New',
+        adminNotes: doc.adminNotes ?? '',
+        webhookStatus: cms_1.WEBHOOK_SYNC_STATUSES.includes(doc.webhookStatus)
+            ? doc.webhookStatus
+            : 'not_configured',
+        webhookAttempts: Number.isFinite(doc.webhookAttempts) ? doc.webhookAttempts : 0,
+        webhookLastAttemptAt: doc.webhookLastAttemptAt ?? null,
+        webhookLastStatusCode: doc.webhookLastStatusCode ?? null,
+        webhookLastError: doc.webhookLastError ?? null,
+        webhookSyncedAt: doc.webhookSyncedAt ?? null,
+        createdAt: doc.createdAt ?? '',
+        updatedAt: doc.updatedAt ?? '',
     };
 }
-function escapeLikePattern(raw) {
-    return raw.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
-async function deliverWebhookForLead(db, lead, webhookUrl, webhookSecret) {
-    const attemptAt = new Date().toISOString();
+async function sendHttpWebhook(lead, webhookUrl, webhookSecret, attemptAt) {
     const payload = {
         event: 'insource.lead.created',
         sentAt: attemptAt,
@@ -86,16 +90,7 @@ async function deliverWebhookForLead(db, lead, webhookUrl, webhookSecret) {
             signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
         });
         if (response.ok) {
-            db.prepare(`UPDATE contact_leads
-         SET webhook_status = 'synced',
-             webhook_attempts = webhook_attempts + 1,
-             webhook_last_attempt_at = ?,
-             webhook_last_status_code = ?,
-             webhook_last_error = NULL,
-             webhook_synced_at = ?,
-             updated_at = ?
-         WHERE id = ?`).run(attemptAt, response.status, attemptAt, attemptAt, lead.id);
-            return;
+            return { ok: true, statusCode: response.status, error: null };
         }
         let snippet = '';
         try {
@@ -105,28 +100,81 @@ async function deliverWebhookForLead(db, lead, webhookUrl, webhookSecret) {
         catch {
             snippet = '';
         }
-        const errMsg = `HTTP ${response.status}${snippet ? `: ${snippet}` : ''}`.slice(0, 240);
-        db.prepare(`UPDATE contact_leads
-       SET webhook_status = 'failed',
-           webhook_attempts = webhook_attempts + 1,
-           webhook_last_attempt_at = ?,
-           webhook_last_status_code = ?,
-           webhook_last_error = ?,
-           updated_at = ?
-       WHERE id = ?`).run(attemptAt, response.status, errMsg, attemptAt, lead.id);
+        return {
+            ok: false,
+            statusCode: response.status,
+            error: `HTTP ${response.status}${snippet ? `: ${snippet}` : ''}`.slice(0, 240),
+        };
     }
     catch (err) {
         const rawMsg = err instanceof Error ? err.message : String(err);
-        const errMsg = rawMsg.trim().slice(0, 240) || 'Webhook delivery failed';
-        db.prepare(`UPDATE contact_leads
-       SET webhook_status = 'failed',
-           webhook_attempts = webhook_attempts + 1,
-           webhook_last_attempt_at = ?,
-           webhook_last_status_code = NULL,
-           webhook_last_error = ?,
-           updated_at = ?
-       WHERE id = ?`).run(attemptAt, errMsg, attemptAt, lead.id);
+        return {
+            ok: false,
+            statusCode: null,
+            error: rawMsg.trim().slice(0, 240) || 'Webhook delivery failed',
+        };
     }
+}
+async function deliverLeadToConfiguredDestinations(lead, settings, options = {}) {
+    const { contactLeads } = (0, database_1.getCollections)();
+    const attemptAt = new Date().toISOString();
+    const hasGoogleSheet = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings);
+    const hasWebhook = (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
+    if (!hasGoogleSheet && !hasWebhook) {
+        return false;
+    }
+    const errors = [];
+    let lastStatusCode = null;
+    if (hasGoogleSheet) {
+        const sheetRes = await (0, googleSheetsService_1.syncLeadToGoogleSheet)(lead, settings, {
+            checkExisting: options.checkExistingInSheet,
+        });
+        if (sheetRes.statusCode !== null) {
+            lastStatusCode = sheetRes.statusCode;
+        }
+        if (sheetRes.ok) {
+            if (sheetRes.spreadsheetTitle && sheetRes.spreadsheetTitle !== settings.googleSheetTitle) {
+                void (0, settingsService_1.cacheGoogleSheetMetadata)(sheetRes.spreadsheetTitle).catch(() => { });
+            }
+        }
+        else if (sheetRes.error) {
+            errors.push(sheetRes.error);
+        }
+    }
+    if (hasWebhook) {
+        const hookRes = await sendHttpWebhook(lead, settings.webhookUrl, settings.webhookSecret, attemptAt);
+        if (hookRes.statusCode !== null) {
+            lastStatusCode = hookRes.statusCode;
+        }
+        if (!hookRes.ok && hookRes.error) {
+            errors.push(hookRes.error);
+        }
+    }
+    if (errors.length === 0) {
+        await contactLeads.updateOne({ id: lead.id }, {
+            $set: {
+                webhookStatus: 'synced',
+                webhookLastAttemptAt: attemptAt,
+                webhookLastStatusCode: lastStatusCode ?? 200,
+                webhookLastError: null,
+                webhookSyncedAt: attemptAt,
+                updatedAt: attemptAt,
+            },
+            $inc: { webhookAttempts: 1 },
+        });
+        return true;
+    }
+    await contactLeads.updateOne({ id: lead.id }, {
+        $set: {
+            webhookStatus: 'failed',
+            webhookLastAttemptAt: attemptAt,
+            webhookLastStatusCode: lastStatusCode,
+            webhookLastError: errors.join(' | ').slice(0, 240),
+            updatedAt: attemptAt,
+        },
+        $inc: { webhookAttempts: 1 },
+    });
+    return false;
 }
 async function createLead(input, telemetry) {
     const fullName = input.fullName.trim();
@@ -165,65 +213,98 @@ async function createLead(input, telemetry) {
         .toString('hex')
         .toUpperCase()}`;
     const nowIso = new Date().toISOString();
-    const settings = (0, settingsService_1.getSiteSettings)();
-    const hasWebhook = (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
-    const initialWebhookStatus = hasWebhook ? 'pending' : 'not_configured';
-    const db = (0, database_1.getDb)();
-    db.prepare(`INSERT INTO contact_leads (
-       id, reference_id, locale, full_name, email, company, phone,
-       focus_area, monthly_volume, message, source_page,
-       status, admin_notes, webhook_status, webhook_attempts,
-       created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, 0, ?, ?)`).run(id, referenceId, locale, fullName, email, company, phone, focusArea, monthlyVolume, message, sourcePage, initialWebhookStatus, nowIso, nowIso);
+    const settings = await (0, settingsService_1.getSiteSettings)();
+    const hasAnySync = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings) || (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
+    const initialWebhookStatus = hasAnySync ? 'pending' : 'not_configured';
+    const { contactLeads } = (0, database_1.getCollections)();
+    const doc = {
+        id,
+        referenceId,
+        locale,
+        fullName,
+        email,
+        company,
+        phone,
+        focusArea,
+        monthlyVolume,
+        message,
+        sourcePage,
+        status: 'New',
+        adminNotes: '',
+        webhookStatus: initialWebhookStatus,
+        webhookAttempts: 0,
+        webhookLastAttemptAt: null,
+        webhookLastStatusCode: null,
+        webhookLastError: null,
+        webhookSyncedAt: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+    };
+    await contactLeads.insertOne(doc);
     try {
-        (0, analyticsService_1.recordEvent)('conversion', sourcePage, locale, telemetry?.referrerHost ?? '', telemetry?.deviceClass ?? 'desktop');
+        await (0, analyticsService_1.recordEvent)({
+            eventType: 'conversion',
+            pagePath: sourcePage,
+            locale,
+            referrerHost: telemetry?.referrerHost ?? '',
+            deviceClass: telemetry?.deviceClass ?? 'desktop',
+        });
     }
     catch (err) {
         console.error('[analytics] Failed to record conversion:', err);
     }
-    const created = getLeadById(id);
-    if (!created) {
-        throw new cms_1.AppError(500, 'Failed to persist lead submission.', 'DB_ERROR');
+    const created = mapLeadDoc(doc);
+    if (hasAnySync) {
+        await deliverLeadToConfiguredDestinations(created, settings, { checkExistingInSheet: false });
     }
-    if (hasWebhook) {
-        await deliverWebhookForLead(db, created, settings.webhookUrl, settings.webhookSecret);
-    }
-    return getLeadById(id) ?? created;
+    return (await getLeadById(id)) ?? created;
 }
-function getLeadById(id) {
-    const db = (0, database_1.getDb)();
-    const row = db.prepare('SELECT * FROM contact_leads WHERE id = ?').get(id);
-    return row ? mapLeadRow(row) : null;
+async function getLeadById(id) {
+    if (typeof id !== 'string' || !id.trim())
+        return null;
+    const { contactLeads } = (0, database_1.getCollections)();
+    const doc = await contactLeads.findOne({ id: id.trim() }, { projection: { _id: 0 } });
+    return doc ? mapLeadDoc(doc) : null;
 }
-function listLeads(filters = {}) {
-    const db = (0, database_1.getDb)();
-    const conditions = [];
-    const params = [];
+async function listLeads(filters = {}) {
+    const { contactLeads } = (0, database_1.getCollections)();
+    const andConditions = [];
     if (filters.status && cms_1.LEAD_STATUSES.includes(filters.status)) {
-        conditions.push('status = ?');
-        params.push(filters.status);
+        andConditions.push({ status: filters.status });
     }
     if (filters.locale && cms_1.LOCALES.includes(filters.locale)) {
-        conditions.push('locale = ?');
-        params.push(filters.locale);
+        andConditions.push({ locale: filters.locale });
     }
     if (filters.webhookStatus && cms_1.WEBHOOK_SYNC_STATUSES.includes(filters.webhookStatus)) {
-        conditions.push('webhook_status = ?');
-        params.push(filters.webhookStatus);
+        andConditions.push({ webhookStatus: filters.webhookStatus });
     }
     if (filters.q && filters.q.trim().length > 0) {
-        const pattern = `%${escapeLikePattern(filters.q.trim())}%`;
-        conditions.push(`(full_name LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR reference_id LIKE ? ESCAPE '\\' OR focus_area LIKE ? ESCAPE '\\' OR message LIKE ? ESCAPE '\\')`);
-        params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+        const regex = new RegExp(escapeRegex(filters.q.trim()), 'i');
+        andConditions.push({
+            $or: [
+                { fullName: regex },
+                { email: regex },
+                { company: regex },
+                { phone: regex },
+                { referenceId: regex },
+                { focusArea: regex },
+                { message: regex },
+            ],
+        });
     }
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-    const rows = db
-        .prepare(`SELECT * FROM contact_leads ${whereClause} ORDER BY created_at DESC`)
-        .all(...params);
-    return rows.map(mapLeadRow);
+    const filter = andConditions.length === 0
+        ? {}
+        : andConditions.length === 1
+            ? andConditions[0]
+            : { $and: andConditions };
+    const docs = await contactLeads
+        .find(filter, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .toArray();
+    return docs.map(mapLeadDoc);
 }
-function updateLead(id, input) {
-    const existing = getLeadById(id);
+async function updateLead(id, input) {
+    const existing = await getLeadById(id);
     if (!existing) {
         return null;
     }
@@ -239,27 +320,74 @@ function updateLead(id, input) {
         nextNotes = input.adminNotes.trim().slice(0, 4000);
     }
     const nowIso = new Date().toISOString();
-    const db = (0, database_1.getDb)();
-    db.prepare(`UPDATE contact_leads
-     SET status = ?, admin_notes = ?, updated_at = ?
-     WHERE id = ?`).run(nextStatus, nextNotes, nowIso, id);
-    return getLeadById(id);
+    const { contactLeads } = (0, database_1.getCollections)();
+    await contactLeads.updateOne({ id: existing.id }, { $set: { status: nextStatus, adminNotes: nextNotes, updatedAt: nowIso } });
+    const updated = await getLeadById(existing.id);
+    // If Direct Google Sheets is active, keep the spreadsheet row's status & notes up to date in-place
+    if (updated) {
+        const settings = await (0, settingsService_1.getSiteSettings)();
+        if ((0, googleSheetsService_1.isGoogleSheetSyncReady)(settings)) {
+            void (0, googleSheetsService_1.syncLeadToGoogleSheet)(updated, settings, { checkExisting: true }).catch((err) => {
+                console.error('[google-sheets] Background row status sync failed:', err);
+            });
+        }
+    }
+    return updated;
 }
 async function retryLeadWebhook(id) {
-    const existing = getLeadById(id);
+    const existing = await getLeadById(id);
     if (!existing) {
         return null;
     }
-    const settings = (0, settingsService_1.getSiteSettings)();
-    if (!(0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl)) {
-        throw new cms_1.AppError(400, 'Webhook URL is not configured. Save a valid http:// or https:// webhook URL first.', 'WEBHOOK_NOT_CONFIGURED');
+    const settings = await (0, settingsService_1.getSiteSettings)();
+    const hasGoogleSheet = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings);
+    const hasWebhook = (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
+    if (!hasGoogleSheet && !hasWebhook) {
+        throw new cms_1.AppError(400, 'No Google Sheet or Webhook URL is configured. Connect a Google Sheet link or save a webhook URL first.', 'SYNC_NOT_CONFIGURED');
     }
-    const db = (0, database_1.getDb)();
-    await deliverWebhookForLead(db, existing, settings.webhookUrl, settings.webhookSecret);
-    return getLeadById(id);
+    await deliverLeadToConfiguredDestinations(existing, settings, { checkExistingInSheet: true });
+    return getLeadById(existing.id);
+}
+async function syncAllUnsyncedLeads() {
+    const settings = await (0, settingsService_1.getSiteSettings)();
+    const hasGoogleSheet = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings);
+    const hasWebhook = (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
+    if (!hasGoogleSheet && !hasWebhook) {
+        throw new cms_1.AppError(400, 'Connect your Google Sheet (and Service Account key) or save a webhook URL before syncing leads.', 'SYNC_NOT_CONFIGURED');
+    }
+    const { contactLeads } = (0, database_1.getCollections)();
+    const docs = await contactLeads
+        .find({ webhookStatus: { $ne: 'synced' } }, { projection: { _id: 0 } })
+        .sort({ createdAt: 1 })
+        .limit(100)
+        .toArray();
+    let synced = 0;
+    let failed = 0;
+    for (const doc of docs) {
+        const ok = await deliverLeadToConfiguredDestinations(mapLeadDoc(doc), settings, {
+            checkExistingInSheet: true,
+        });
+        if (ok)
+            synced += 1;
+        else
+            failed += 1;
+    }
+    return {
+        total: docs.length,
+        synced,
+        failed,
+    };
+}
+async function testGoogleSheetConnection() {
+    const settings = await (0, settingsService_1.getSiteSettings)();
+    const result = await (0, googleSheetsService_1.testAndInitializeGoogleSheet)(settings);
+    if (result.ok && result.spreadsheetTitle) {
+        await (0, settingsService_1.cacheGoogleSheetMetadata)(result.spreadsheetTitle);
+    }
+    return result;
 }
 async function testWebhook() {
-    const settings = (0, settingsService_1.getSiteSettings)();
+    const settings = await (0, settingsService_1.getSiteSettings)();
     if (!(0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl)) {
         throw new cms_1.AppError(400, 'Webhook URL is not configured. Save a valid http:// or https:// webhook URL first.', 'WEBHOOK_NOT_CONFIGURED');
     }
@@ -331,8 +459,8 @@ function escapeCsvCell(raw) {
     const escaped = str.replace(/"/g, '""');
     return `"${escaped}"`;
 }
-function exportLeadsCsv(filters = {}) {
-    const leads = listLeads(filters);
+async function exportLeadsCsv(filters = {}) {
+    const leads = await listLeads(filters);
     const headers = [
         'Reference ID',
         'Created At',
@@ -346,9 +474,9 @@ function exportLeadsCsv(filters = {}) {
         'Monthly Volume',
         'Message',
         'Source Page',
-        'Webhook Status',
-        'Webhook Attempts',
-        'Webhook Last Error',
+        'Sync Status',
+        'Sync Attempts',
+        'Sync Last Error',
         'Admin Notes',
     ];
     const rows = [headers.map((h) => escapeCsvCell(h)).join(',')];

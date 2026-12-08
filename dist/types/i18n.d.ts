@@ -393,8 +393,39 @@ export interface UiDictionary {
         codeBadge: string;
         headline: string;
         description: string;
+        requestedPathLabel: string;
         homeCta: string;
         servicesCta: string;
+        quickLinksHeading: string;
+        ticketLabel: string;
+        holdTimerLabel: string;
+        userLabel: string;
+        agentLabel: string;
+        userPromptPrefix: string;
+        userPromptFallback: string;
+        agentReply1: string;
+        agentReply2: string;
+        escalateCta: string;
+        resetCta: string;
+        holdMusicPlay: string;
+        holdMusicStop: string;
+        holdMusicPlayingNote: string;
+        nextTrackLabel: string;
+        escalations: Array<{
+            prompt: string;
+            sender: string;
+            text: string;
+        }>;
+    };
+    error503: {
+        pageTitle: string;
+        codeBadge: string;
+        headline: string;
+        description: string;
+        statusNote: string;
+        retryCta: string;
+        homeCta: string;
+        directReachHeading: string;
     };
     footer: {
         ctaHeadline: string;

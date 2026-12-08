@@ -21,15 +21,12 @@ function viewExists(relativeTemplate) {
     const viewsRoot = node_path_1.default.resolve(process.cwd(), 'views');
     return node_fs_1.default.existsSync(node_path_1.default.join(viewsRoot, relativeTemplate));
 }
-function renderMinimalBlogIndexHtml(locale, posts, categories, seo) {
+function renderMinimalBlogIndexHtml(locale, posts, categories, seo, ui) {
     const dir = locale === 'ar' ? 'rtl' : 'ltr';
-    const ui = (0, dataParser_1.getUiDictionary)(locale);
     const itemsHtml = posts
         .map((p) => `<article class="blog-dispatch-card"><h2><a href="${(0, blogService_1.escapeHtml)(p.href)}">${(0, blogService_1.escapeHtml)(p.title)}</a></h2><p>${(0, blogService_1.escapeHtml)(p.excerpt)}</p><small>${(0, blogService_1.escapeHtml)(p.category)} · ${p.readingTimeMin} ${(0, blogService_1.escapeHtml)(ui.blog.minRead)}</small></article>`)
         .join('\n');
-    const catsHtml = categories
-        .map((c) => `<span>${(0, blogService_1.escapeHtml)(c)}</span>`)
-        .join(' | ');
+    const catsHtml = categories.map((c) => `<span>${(0, blogService_1.escapeHtml)(c)}</span>`).join(' | ');
     return `<!DOCTYPE html>
 <html lang="${locale}" dir="${dir}" data-theme="insource-dark">
 <head>
@@ -52,9 +49,8 @@ function renderMinimalBlogIndexHtml(locale, posts, categories, seo) {
 </body>
 </html>`;
 }
-function renderMinimalBlogDetailHtml(locale, post, seo) {
+function renderMinimalBlogDetailHtml(locale, post, seo, ui) {
     const dir = locale === 'ar' ? 'rtl' : 'ltr';
-    const ui = (0, dataParser_1.getUiDictionary)(locale);
     const backHref = (0, locale_1.buildLocalizedPath)('/blog', locale);
     return `<!DOCTYPE html>
 <html lang="${locale}" dir="${dir}" data-theme="insource-dark">
@@ -84,18 +80,22 @@ function renderMinimalBlogDetailHtml(locale, post, seo) {
 }
 function createBlogRouter(locale) {
     const router = express_1.default.Router();
-    router.get('/blog', (req, res) => {
+    router.get('/blog', async (req, res) => {
         const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
         const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-        const rawPosts = (0, blogService_1.listPublishedPosts)({
-            locale,
-            category: category || undefined,
-            q: q || undefined,
-        });
+        const preloadedUi = res.locals.ui;
+        const [rawPosts, categories, ui, seo] = await Promise.all([
+            (0, blogService_1.listPublishedPosts)({
+                locale,
+                category: category || undefined,
+                q: q || undefined,
+            }),
+            (0, blogService_1.listCategories)(locale),
+            preloadedUi ? Promise.resolve(preloadedUi) : (0, dataParser_1.getUiDictionary)(locale),
+            (0, dataParser_1.getSeoMetadata)('/blog', locale, undefined, preloadedUi),
+        ]);
         const posts = rawPosts.map((p) => (0, blogService_1.localizeBlogPost)(p, locale));
-        const categories = (0, blogService_1.listCategories)(locale);
         const localizedPath = (0, locale_1.buildLocalizedPath)('/blog', locale);
-        const seo = (0, dataParser_1.getSeoMetadata)('/blog', locale);
         res.locals.seo = seo;
         res.setHeader('Link', `<${seo.canonical}>; rel="canonical"`);
         (0, analyticsService_1.trackPublicPageview)(req, locale, localizedPath);
@@ -116,32 +116,73 @@ function createBlogRouter(locale) {
             });
             return;
         }
-        res.status(200).send(renderMinimalBlogIndexHtml(locale, posts, categories, seo));
+        res.status(200).send(renderMinimalBlogIndexHtml(locale, posts, categories, seo, ui));
     });
-    router.get('/blog/:slug', (req, res) => {
+    router.get('/blog/:slug', async (req, res) => {
         const slug = extractSingleParam(req.params.slug);
-        const post = (0, blogService_1.getPublishedPostBySlug)(slug);
-        const ui = (0, dataParser_1.getUiDictionary)(locale);
+        const preloadedUi = res.locals.ui;
+        const [post, ui] = await Promise.all([
+            (0, blogService_1.getPublishedPostBySlug)(slug),
+            preloadedUi ? Promise.resolve(preloadedUi) : (0, dataParser_1.getUiDictionary)(locale),
+        ]);
         if (!post) {
+            res.removeHeader('Link');
+            res.setHeader('X-Robots-Tag', 'noindex, nofollow');
             res.status(404).render('pages/404', {
                 title: ui.error404.pageTitle,
                 currentPath: `/blog/${slug}`,
+                requestedPath: req.originalUrl.split('?')[0] || req.path,
+                isErrorPage: true,
+                seo: {
+                    ...res.locals.seo,
+                    title: ui.error404.pageTitle,
+                    description: ui.error404.description,
+                    ogTitle: ui.error404.pageTitle,
+                    ogDescription: ui.error404.description,
+                    robots: 'noindex, nofollow',
+                    jsonLd: [],
+                },
             });
             return;
         }
         const localizedPost = (0, blogService_1.localizeBlogPost)(post, locale);
-        const relatedPosts = (0, blogService_1.listRelatedPosts)(post.slug, post.categoryEn, 3).map((p) => (0, blogService_1.localizeBlogPost)(p, locale));
+        const relatedRaw = await (0, blogService_1.listRelatedPosts)(post.slug, post.categoryEn, 3);
+        const relatedPosts = relatedRaw.map((p) => (0, blogService_1.localizeBlogPost)(p, locale));
         const routeKey = `/blog/${post.slug}`;
         const localizedPath = (0, locale_1.buildLocalizedPath)(routeKey, locale);
         const canonicalUrl = `https://insource-eg.com${localizedPath}`;
-        const seo = (0, dataParser_1.getSeoMetadata)(routeKey, locale, {
+        const blogBreadcrumbJsonLd = {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+                {
+                    '@type': 'ListItem',
+                    position: 1,
+                    name: locale === 'ar' ? 'الرئيسية' : 'Home',
+                    item: locale === 'ar' ? 'https://insource-eg.com/ar' : 'https://insource-eg.com/',
+                },
+                {
+                    '@type': 'ListItem',
+                    position: 2,
+                    name: locale === 'ar' ? 'المدونة' : 'Blog',
+                    item: locale === 'ar' ? 'https://insource-eg.com/ar/blog' : 'https://insource-eg.com/blog',
+                },
+                {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: localizedPost.title,
+                    item: canonicalUrl,
+                },
+            ],
+        };
+        const seo = await (0, dataParser_1.getSeoMetadata)(routeKey, locale, {
             title: localizedPost.seoTitle,
             description: localizedPost.seoDescription,
             ogType: 'article',
             ogImage: localizedPost.featuredImage,
             ogImageAlt: localizedPost.featuredImageAlt,
-            extraJsonLd: [(0, blogService_1.buildBlogPostingJsonLd)(post, locale, canonicalUrl)],
-        });
+            extraJsonLd: [(0, blogService_1.buildBlogPostingJsonLd)(post, locale, canonicalUrl), blogBreadcrumbJsonLd],
+        }, ui);
         res.locals.seo = seo;
         res.setHeader('Link', `<${seo.canonical}>; rel="canonical"`);
         (0, analyticsService_1.trackPublicPageview)(req, locale, localizedPath);
@@ -160,7 +201,7 @@ function createBlogRouter(locale) {
             });
             return;
         }
-        res.status(200).send(renderMinimalBlogDetailHtml(locale, localizedPost, seo));
+        res.status(200).send(renderMinimalBlogDetailHtml(locale, localizedPost, seo, ui));
     });
     return router;
 }

@@ -5,10 +5,12 @@ exports.isValidWebhookUrl = isValidWebhookUrl;
 exports.validateUmamiScriptUrl = validateUmamiScriptUrl;
 exports.getSiteSettings = getSiteSettings;
 exports.getSiteSettingsPublic = getSiteSettingsPublic;
+exports.cacheGoogleSheetMetadata = cacheGoogleSheetMetadata;
 exports.updateSiteSettings = updateSiteSettings;
 exports.getAnalyticsConfig = getAnalyticsConfig;
 const database_1 = require("../db/database");
 const cms_1 = require("../types/cms");
+const googleSheetsService_1 = require("./googleSheetsService");
 const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
 const UMAMI_ID_REGEX = /^[A-Za-z0-9_-]{4,128}$/;
 const GA4_ID_REGEX = /^G-[A-Z0-9]{4,32}$/i;
@@ -58,41 +60,62 @@ function validateUmamiScriptUrl(raw) {
     }
     return parsed.toString();
 }
-function getSiteSettings() {
-    const db = (0, database_1.getDb)();
-    const rows = db
-        .prepare(`SELECT key, value FROM site_settings WHERE key IN (${cms_1.SITE_SETTING_KEYS.map(() => '?').join(', ')})`)
-        .all(...cms_1.SITE_SETTING_KEYS);
+async function getSiteSettings() {
+    const { siteSettings } = (0, database_1.getCollections)();
+    const docs = await siteSettings
+        .find({ key: { $in: [...cms_1.SITE_SETTING_KEYS] } }, { projection: { _id: 0, key: 1, value: 1 } })
+        .toArray();
     const map = new Map();
-    for (const row of rows) {
-        const k = (0, database_1.readString)(row, 'key');
-        const v = (0, database_1.readString)(row, 'value');
-        if (k) {
-            map.set(k, v);
+    for (const doc of docs) {
+        if (typeof doc.key === 'string') {
+            map.set(doc.key, typeof doc.value === 'string' ? doc.value : '');
         }
     }
     return {
         webhookUrl: map.get('webhook_url') ?? '',
         webhookSecret: map.get('webhook_secret') ?? '',
+        googleSheetUrl: map.get('google_sheet_url') ?? '',
+        googleSheetId: map.get('google_sheet_id') ?? '',
+        googleSheetTab: map.get('google_sheet_tab') ?? '',
+        googleSheetTitle: map.get('google_sheet_title') ?? '',
+        googleSaEmail: map.get('google_sa_email') ?? '',
+        googleSaPrivateKeyEnc: map.get('google_sa_private_key_enc') ?? '',
         umamiWebsiteId: map.get('umami_website_id') ?? '',
         umamiScriptUrl: map.get('umami_script_url') ?? '',
         ga4MeasurementId: map.get('ga4_measurement_id') ?? '',
     };
 }
-function getSiteSettingsPublic() {
-    const s = getSiteSettings();
+async function getSiteSettingsPublic() {
+    const s = await getSiteSettings();
+    const resolvedCreds = (0, googleSheetsService_1.resolveGoogleCredentials)(s);
     return {
         webhookUrl: s.webhookUrl,
         webhookSecretSet: s.webhookSecret.length > 0,
+        googleSheetUrl: s.googleSheetUrl,
+        googleSheetId: s.googleSheetId,
+        googleSheetTab: s.googleSheetTab,
+        googleSheetTitle: s.googleSheetTitle,
+        googleServiceAccountEmail: resolvedCreds?.clientEmail ?? '',
+        googleServiceAccountConfigured: Boolean(resolvedCreds),
+        googleServiceAccountSource: resolvedCreds?.source ?? 'none',
         umamiWebsiteId: s.umamiWebsiteId,
         umamiScriptUrl: s.umamiScriptUrl,
         ga4MeasurementId: s.ga4MeasurementId,
     };
 }
-function updateSiteSettings(input) {
-    const db = (0, database_1.getDb)();
+async function cacheGoogleSheetMetadata(title) {
+    const cleanTitle = title.trim().slice(0, 160);
+    if (!cleanTitle)
+        return;
+    const { siteSettings } = (0, database_1.getCollections)();
+    const nowIso = new Date().toISOString();
+    await siteSettings.updateOne({ key: 'google_sheet_title' }, { $set: { key: 'google_sheet_title', value: cleanTitle, updatedAt: nowIso } }, { upsert: true });
+}
+async function updateSiteSettings(input) {
+    const { siteSettings } = (0, database_1.getCollections)();
     const nowIso = new Date().toISOString();
     const updates = [];
+    let shouldClearGoogleCache = false;
     if (input.webhookUrl !== undefined) {
         updates.push(['webhook_url', validateWebhookUrl(input.webhookUrl)]);
     }
@@ -102,6 +125,35 @@ function updateSiteSettings(input) {
             throw new cms_1.AppError(400, 'Webhook secret exceeds 256 characters.', 'INVALID_WEBHOOK_SECRET');
         }
         updates.push(['webhook_secret', trimmed]);
+    }
+    if (input.googleSheetUrl !== undefined) {
+        const parsed = (0, googleSheetsService_1.parseGoogleSheetUrl)(input.googleSheetUrl);
+        updates.push(['google_sheet_url', parsed.canonicalUrl]);
+        updates.push(['google_sheet_id', parsed.spreadsheetId]);
+        if (!parsed.spreadsheetId) {
+            updates.push(['google_sheet_title', '']);
+        }
+        shouldClearGoogleCache = true;
+    }
+    if (input.googleSheetTab !== undefined) {
+        const cleanTab = input.googleSheetTab.trim().slice(0, 100);
+        if (/[\r\n]/.test(cleanTab)) {
+            throw new cms_1.AppError(400, 'Sheet tab name cannot contain line breaks.', 'INVALID_SHEET_TAB');
+        }
+        updates.push(['google_sheet_tab', cleanTab]);
+        shouldClearGoogleCache = true;
+    }
+    if (input.clearGoogleServiceAccount === true) {
+        updates.push(['google_sa_email', '']);
+        updates.push(['google_sa_private_key_enc', '']);
+        shouldClearGoogleCache = true;
+    }
+    else if (input.googleServiceAccountJson !== undefined && input.googleServiceAccountJson.trim().length > 0) {
+        const extracted = (0, googleSheetsService_1.validateAndExtractServiceAccountJson)(input.googleServiceAccountJson);
+        const encryptedKey = (0, googleSheetsService_1.encryptServiceAccountKey)(extracted.privateKey);
+        updates.push(['google_sa_email', extracted.clientEmail]);
+        updates.push(['google_sa_private_key_enc', encryptedKey]);
+        shouldClearGoogleCache = true;
     }
     if (input.umamiWebsiteId !== undefined) {
         const trimmed = input.umamiWebsiteId.trim();
@@ -121,28 +173,15 @@ function updateSiteSettings(input) {
         updates.push(['ga4_measurement_id', trimmed.toUpperCase()]);
     }
     if (updates.length > 0) {
-        db.exec('BEGIN IMMEDIATE');
-        try {
-            const stmt = db.prepare('INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)');
-            for (const [key, value] of updates) {
-                stmt.run(key, value, nowIso);
-            }
-            db.exec('COMMIT');
-        }
-        catch (err) {
-            try {
-                db.exec('ROLLBACK');
-            }
-            catch {
-                // Ignore rollback failure
-            }
-            throw err;
-        }
+        await Promise.all(updates.map(([key, value]) => siteSettings.updateOne({ key }, { $set: { key, value, updatedAt: nowIso } }, { upsert: true })));
+    }
+    if (shouldClearGoogleCache) {
+        (0, googleSheetsService_1.clearGoogleSheetsCaches)();
     }
     return getSiteSettingsPublic();
 }
-function getAnalyticsConfig() {
-    const s = getSiteSettings();
+async function getAnalyticsConfig() {
+    const s = await getSiteSettings();
     const umamiId = UMAMI_ID_REGEX.test(s.umamiWebsiteId.trim()) ? s.umamiWebsiteId.trim() : '';
     const ga4Id = GA4_ID_REGEX.test(s.ga4MeasurementId.trim())
         ? s.ga4MeasurementId.trim().toUpperCase()

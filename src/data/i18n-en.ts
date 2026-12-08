@@ -20,6 +20,7 @@ import { SERVICES_HUB_UI } from '../content/services';
 import {
   SITE_DETAIL_UI,
   SITE_ERROR_404,
+  SITE_ERROR_503,
   SITE_FOOTER,
   SITE_HEAD,
   SITE_MEGA_MENU,
@@ -45,5 +46,6 @@ export const EN_UI: UiDictionary = {
   blog: BLOG_UI.en,
   detail: SITE_DETAIL_UI.en,
   error404: SITE_ERROR_404.en,
+  error503: SITE_ERROR_503.en,
   footer: SITE_FOOTER.en,
 };

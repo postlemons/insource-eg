@@ -11,7 +11,7 @@ const SEEDED_SLUGS = [
 
 async function loginViaAdminUi(page: CDPPage, ctx: SuiteContext): Promise<void> {
   await page.clearSession();
-  await page.navigate(`${ctx.baseUrl}/admin/login`, 250);
+  await page.navigate(`${ctx.baseUrl}/analytics/manage/login`, 250);
   await page.waitForSelector('#admin-login-form');
   await page.fill('#admin-login-form input[name="username"]', ctx.adminUser);
   await page.fill('#admin-login-form input[name="password"]', ctx.adminPass);
@@ -24,7 +24,7 @@ async function loginViaAdminUi(page: CDPPage, ctx: SuiteContext): Promise<void> 
 async function createAuthedHttpClient(ctx: SuiteContext): Promise<{ client: HttpClient; csrfToken: string }> {
   const client = new HttpClient(ctx.baseUrl);
   const res = await client.postJson(
-    '/admin/login',
+    '/analytics/manage/login',
     { username: ctx.adminUser, password: ctx.adminPass },
     { Accept: 'application/json' }
   );

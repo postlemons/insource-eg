@@ -10,7 +10,7 @@
     ? data.servicesList.map(function(s) { return { slug: s.slug, value: s.title, label: s.title }; })
     : undefined;
   const activeSelectedService = (typeof selectedServiceSlug === 'string' && selectedServiceSlug) ? selectedServiceSlug : '';
-  const contactPhoneHref = 'tel:' + String(ui.contact.phone || '+201029644933').replace(/[^+\d]/g, '');
+  const contactPhoneHref = 'tel:' + String(ui.contact.phone || '+201033577311').replace(/[^+\d]/g, '');
 %>
 
 <main id="main-content" class="flex-grow bg-base-100">
@@ -24,7 +24,7 @@
 
     <div class="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
 
-      <!-- Start Column (5 cols): Honest Expectation-Setting, Cairo Presence & Process -->
+      <!-- Start Column (5 cols): Honest Expectation-Setting, Egypt Presence & Process -->
       <div class="lg:col-span-5 lg:pt-2">
         <h1 class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.3rem] font-medium tracking-[-0.03em] leading-[1.06] text-base-content">
           <% if (rtlActive) { %>
@@ -36,8 +36,8 @@
 
         <p class="hero-desc mt-5 text-base sm:text-[17px] text-base-content/74 leading-relaxed">
           <%= rtlActive
-            ? 'شاركنا تفاصيل مشروعك أو فريقك المطلوب. يراجع قائد العمليات لدينا رسالتك مباشرة ويرد عليك خلال يوم عمل واحد.'
-            : 'Tell us about the workflows, channels, or markets you want to support. An operations lead in Cairo reviews every inquiry directly and replies within one business day.' %>
+            ? 'شاركنا تفاصيل مشروعك أو فريقك المطلوب. يراجع قائد العمليات لدينا رسالتك مباشرة ويرد عليك خلال 3 أيام عمل.'
+            : 'Tell us about the workflows, channels, or markets you want to support. An operations lead in Egypt reviews every inquiry directly and replies within 3 business days.' %>
         </p>
 
         <!-- Real Operating Hours & Direct Contact Details with Prefix Icons -->
@@ -60,7 +60,7 @@
                 <%= rtlActive ? 'الأحد – الخميس · 9:00 ص – 6:00 م بتوقيت القاهرة (EET)' : 'Sun–Thu · 9:00 AM – 6:00 PM Cairo Time (EET)' %>
               </dd>
               <dd class="text-xs sm:text-sm text-base-content/65">
-                <%= rtlActive ? 'نرد عادةً خلال يوم عمل واحد من استلام الطلب.' : 'Replies typically arrive within 1 business day.' %>
+                <%= rtlActive ? 'نرد عادةً خلال 3 أيام عمل من استلام الطلب.' : 'Replies typically arrive within 3 business days.' %>
               </dd>
             </div>
           </div>

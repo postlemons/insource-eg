@@ -11,6 +11,7 @@ exports.createPublicRouter = createPublicRouter;
 const express_1 = __importDefault(require("express"));
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
+const auth_1 = require("../middleware/auth");
 const locale_1 = require("../middleware/locale");
 const analyticsService_1 = require("../services/analyticsService");
 const blogService_1 = require("../services/blogService");
@@ -33,7 +34,7 @@ function escapeXml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&apos;');
 }
-function sitemapHandler(_req, res) {
+async function sitemapHandler(_req, res) {
     const baseUrl = 'https://insource-eg.com';
     const staticPaths = [
         '/',
@@ -44,7 +45,7 @@ function sitemapHandler(_req, res) {
         '/blog',
         '/contact',
     ];
-    const publishedPosts = (0, blogService_1.listPublishedPosts)();
+    const publishedPosts = await (0, blogService_1.listPublishedPosts)();
     const urls = [];
     for (const routePath of staticPaths) {
         const clean = routePath === '/' ? '' : routePath;
@@ -85,9 +86,11 @@ ${entriesXml}
 function robotsHandler(_req, res) {
     const txt = `User-Agent: *
 Allow: /
+Disallow: ${auth_1.ADMIN_BASE_PATH}
 Disallow: /admin
-Disallow: /api/admin
+Disallow: /api/
 Disallow: /dashboard
+Disallow: /lang/
 
 Host: https://insource-eg.com
 Sitemap: https://insource-eg.com/sitemap.xml
@@ -113,7 +116,10 @@ function langSwitchHandler(req, res) {
     try {
         const parsed = new URL(safeRaw, 'https://insource-eg.com');
         const strippedPath = parsed.pathname.replace(/^\/ar(?=\/|$)/, '') || '/';
-        if (strippedPath.startsWith('/admin') || strippedPath.startsWith('/api')) {
+        if (strippedPath === auth_1.ADMIN_BASE_PATH ||
+            strippedPath.startsWith(`${auth_1.ADMIN_BASE_PATH}/`) ||
+            strippedPath.startsWith('/admin') ||
+            strippedPath.startsWith('/api')) {
             targetUrl = (0, locale_1.buildLocalizedPath)('/', targetLocale);
         }
         else {
@@ -144,6 +150,15 @@ function registerOgBannerRoutes(app, ogDir) {
     app.get('/twitter-image', (_req, res) => {
         serveOgBanner(res, 'home-twitter.png');
     });
+    const topLevelSections = ['about', 'services', 'pricing', 'contact', 'blog'];
+    for (const section of topLevelSections) {
+        app.get(`/${section}/opengraph-image`, (_req, res) => {
+            serveOgBanner(res, `${section}-og.png`);
+        });
+        app.get(`/${section}/twitter-image`, (_req, res) => {
+            serveOgBanner(res, `${section}-twitter.png`);
+        });
+    }
     app.get('/services/:slug/opengraph-image', (req, res) => {
         const slug = extractSingleParam(req.params.slug);
         serveOgBanner(res, `services-${slug || 'digital-cx'}-og.png`);
@@ -168,8 +183,9 @@ function resolveLeadSourcePage(raw, locale) {
 }
 function createPublicRouter(locale) {
     const router = express_1.default.Router();
-    router.get('/', (req, res) => {
-        const data = (0, dataParser_1.getHomePageData)(locale);
+    router.get('/', async (req, res) => {
+        const preloadedUi = res.locals.ui;
+        const data = await (0, dataParser_1.getHomePageData)(locale, preloadedUi);
         (0, analyticsService_1.trackPublicPageview)(req, locale, (0, locale_1.buildLocalizedPath)('/', locale));
         res.render('pages/home', {
             title: data.title,
@@ -177,8 +193,9 @@ function createPublicRouter(locale) {
             data,
         });
     });
-    router.get('/services', (req, res) => {
-        const data = (0, dataParser_1.getServicesHubData)(locale);
+    router.get('/services', async (req, res) => {
+        const preloadedUi = res.locals.ui;
+        const data = await (0, dataParser_1.getServicesHubData)(locale, preloadedUi);
         (0, analyticsService_1.trackPublicPageview)(req, locale, (0, locale_1.buildLocalizedPath)('/services', locale));
         res.render('pages/services-hub', {
             title: data.title,
@@ -186,15 +203,29 @@ function createPublicRouter(locale) {
             data,
         });
     });
-    router.get('/services/:slug', (req, res) => {
+    router.get('/services/:slug', async (req, res) => {
         const slug = extractSingleParam(req.params.slug);
         const routeKey = `/services/${slug}`;
-        const data = (0, dataParser_1.getDetailPageData)(routeKey, locale);
-        const ui = (0, dataParser_1.getUiDictionary)(locale);
+        const preloadedUi = res.locals.ui;
+        const ui = preloadedUi ?? (await (0, dataParser_1.getUiDictionary)(locale));
+        const data = await (0, dataParser_1.getDetailPageData)(routeKey, locale, ui);
         if (!data) {
+            res.removeHeader('Link');
+            res.setHeader('X-Robots-Tag', 'noindex, nofollow');
             res.status(404).render('pages/404', {
                 title: ui.detail.notFoundServiceTitle,
                 currentPath: routeKey,
+                requestedPath: req.originalUrl.split('?')[0] || req.path,
+                isErrorPage: true,
+                seo: {
+                    ...res.locals.seo,
+                    title: ui.detail.notFoundServiceTitle,
+                    description: ui.error404.description,
+                    ogTitle: ui.detail.notFoundServiceTitle,
+                    ogDescription: ui.error404.description,
+                    robots: 'noindex, nofollow',
+                    jsonLd: [],
+                },
             });
             return;
         }
@@ -215,8 +246,9 @@ function createPublicRouter(locale) {
             partners: about_1.SUCCESS_PARTNERS,
         });
     });
-    router.get('/pricing', (req, res) => {
-        const data = (0, dataParser_1.getPricingData)(locale);
+    router.get('/pricing', async (req, res) => {
+        const preloadedUi = res.locals.ui;
+        const data = await (0, dataParser_1.getPricingData)(locale, preloadedUi);
         (0, analyticsService_1.trackPublicPageview)(req, locale, (0, locale_1.buildLocalizedPath)('/pricing', locale));
         res.render('pages/pricing', {
             title: data.title,
@@ -224,8 +256,9 @@ function createPublicRouter(locale) {
             data,
         });
     });
-    router.get('/contact', (req, res) => {
-        const data = (0, dataParser_1.getContactPageData)(locale);
+    router.get('/contact', async (req, res) => {
+        const preloadedUi = res.locals.ui;
+        const data = await (0, dataParser_1.getContactPageData)(locale, preloadedUi);
         const rawService = typeof req.query.service === 'string' ? req.query.service.trim() : '';
         const selectedServiceSlug = /^[a-z0-9-]+$/i.test(rawService) ? rawService.toLowerCase() : '';
         (0, analyticsService_1.trackPublicPageview)(req, locale, (0, locale_1.buildLocalizedPath)('/contact', locale));
@@ -242,8 +275,8 @@ function createPublicRouter(locale) {
     router.post('/contact', async (req, res) => {
         const body = (req.body ?? {});
         const effectiveLocale = locale === 'ar' ? 'ar' : body.locale === 'ar' ? 'ar' : 'en';
-        const data = (0, dataParser_1.getContactPageData)(effectiveLocale);
-        const ui = (0, dataParser_1.getUiDictionary)(effectiveLocale);
+        const ui = await (0, dataParser_1.getUiDictionary)(effectiveLocale);
+        const data = await (0, dataParser_1.getContactPageData)(effectiveLocale, ui);
         const wantsJson = Boolean((req.headers.accept && req.headers.accept.includes('application/json')) ||
             req.is('application/json'));
         const readStr = (key) => typeof body[key] === 'string' ? body[key] : '';
@@ -292,8 +325,8 @@ function createPublicRouter(locale) {
                 res.status(200).json({
                     ok: true,
                     message: effectiveLocale === 'ar'
-                        ? 'تم استلام طلبك بنجاح. سيتواصل معك قائد العمليات في إنسورس خلال يوم عمل واحد.'
-                        : 'Inquiry received. An Insource operations lead will respond within 1 business day.',
+                        ? 'تم استلام طلبك بنجاح. سيتواصل معك قائد العمليات في إنسورس خلال 3 أيام عمل.'
+                        : 'Inquiry received. An Insource operations lead will respond within 3 business days.',
                     submission,
                 });
                 return;

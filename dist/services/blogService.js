@@ -23,7 +23,11 @@ exports.buildBlogPostingJsonLd = buildBlogPostingJsonLd;
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const database_1 = require("../db/database");
 const cms_1 = require("../types/cms");
+const builtinImages_1 = require("../utils/builtinImages");
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function escapeRegex(input) {
+    return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 function escapeHtml(raw) {
     return raw
         .replace(/&/g, '&amp;')
@@ -33,68 +37,60 @@ function escapeHtml(raw) {
         .replace(/'/g, '&#39;');
 }
 function safeJsonForHtmlScript(value) {
-    const serialized = JSON.stringify(value) ?? 'null';
-    return serialized
+    return (JSON.stringify(value) ?? 'null')
         .replace(/</g, '\\u003c')
         .replace(/>/g, '\\u003e')
         .replace(/&/g, '\\u0026')
         .replace(/\u2028/g, '\\u2028')
         .replace(/\u2029/g, '\\u2029');
 }
-function isSafeMarkdownHref(href) {
-    const trimmed = href.trim();
-    if (trimmed.startsWith('https://')) {
-        return true;
+function sanitizeLinkHref(rawHref) {
+    const decoded = rawHref.replace(/&amp;/g, '&').trim();
+    if (!decoded) {
+        return null;
     }
-    if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
-        return true;
+    if (decoded.startsWith('/') && !decoded.startsWith('//')) {
+        return decoded;
     }
-    return false;
-}
-function applyInlineEmphasis(escaped) {
-    return escaped
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    try {
+        const parsed = new URL(decoded);
+        if (parsed.protocol === 'https:' ||
+            parsed.protocol === 'http:' ||
+            parsed.protocol === 'mailto:') {
+            return parsed.toString();
+        }
+        return null;
+    }
+    catch {
+        return null;
+    }
 }
 function formatInlineMarkdown(escapedLine) {
-    // 1. Protect inline code spans first
     const codeTokens = [];
-    let text = escapedLine.replace(/`([^`]+)`/g, (_match, code) => {
+    let text = escapedLine.replace(/`([^`]+)`/g, (_m, code) => {
         const idx = codeTokens.length;
-        codeTokens.push(`<code class="px-1.5 py-0.5 rounded bg-base-200 font-mono text-[0.9em]">${code}</code>`);
+        codeTokens.push(`<code class="px-1.5 py-0.5 rounded bg-base-300/70 font-mono text-[0.9em]">${code}</code>`);
         return `\u0000CODE${idx}\u0000`;
     });
-    // 2. Markdown links [label](url) — format label emphasis, then tokenize <a> so href is never touched by */**
-    const linkTokens = [];
-    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label, rawUrl) => {
-        const unescapedUrl = rawUrl.replace(/&amp;/g, '&');
-        if (!isSafeMarkdownHref(unescapedUrl)) {
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, rawHref) => {
+        const safeHref = sanitizeLinkHref(rawHref);
+        if (!safeHref) {
             return label;
         }
-        const safeHref = escapeHtml(unescapedUrl);
-        const isExternal = unescapedUrl.startsWith('https://');
-        const relAttrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-        const formattedLabel = applyInlineEmphasis(label);
-        const idx = linkTokens.length;
-        linkTokens.push(`<a href="${safeHref}" class="text-secondary underline decoration-[#95eb4b]/70 underline-offset-4 hover:opacity-80 font-semibold"${relAttrs}>${formattedLabel}</a>`);
-        return `\u0000LINK${idx}\u0000`;
+        const isExternal = safeHref.startsWith('http://') || safeHref.startsWith('https://');
+        const relAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return `<a href="${escapeHtml(safeHref)}" class="text-[#233927] dark:text-[#95eb4b] underline underline-offset-4 hover:opacity-80"${relAttr}>${label}</a>`;
     });
-    // 3. Strong & emphasis on remaining text (safe from <a> attributes and <code>)
-    text = applyInlineEmphasis(text);
-    // 4. Restore link tokens BEFORE code tokens (link labels may contain CODE tokens)
-    text = text.replace(/\u0000LINK(\d+)\u0000/g, (_m, idxStr) => {
-        const idx = Number(idxStr);
-        return linkTokens[idx] ?? '';
-    });
-    // 5. Restore code tokens
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-base-content">$1</strong>');
+    text = text.replace(/(^|[\s(>])\*([^*\s][^*]*?)\*(?=[\s).,!?:;<]|$)/g, '$1<em>$2</em>');
     text = text.replace(/\u0000CODE(\d+)\u0000/g, (_m, idxStr) => {
         const idx = Number(idxStr);
         return codeTokens[idx] ?? '';
     });
     return text;
 }
-function renderSafeMarkdown(md, dir = 'ltr') {
-    const normalized = (md || '').replace(/\0/g, '').replace(/\r\n?/g, '\n');
+function renderSafeMarkdown(markdown, dir = 'ltr') {
+    const normalized = markdown.replace(/\r\n?/g, '\n');
     const escaped = escapeHtml(normalized);
     const lines = escaped.split('\n');
     const blocks = [];
@@ -104,24 +100,26 @@ function renderSafeMarkdown(md, dir = 'ltr') {
     let headingSeq = 0;
     const flushParagraph = () => {
         if (paragraphLines.length > 0) {
-            const joined = paragraphLines.map((l) => formatInlineMarkdown(l)).join(' ');
-            blocks.push(`<p class="leading-relaxed my-4 text-base-content/85">${joined}</p>`);
+            const joined = formatInlineMarkdown(paragraphLines.join(' ').trim());
+            if (joined) {
+                blocks.push(`<p class="text-[16px] sm:text-[17.5px] leading-[1.82] text-base-content/85 my-5">${joined}</p>`);
+            }
             paragraphLines = [];
         }
     };
     const flushList = () => {
         if (listItems.length > 0) {
             const itemsHtml = listItems
-                .map((item) => `<li class="leading-relaxed">${formatInlineMarkdown(item)}</li>`)
+                .map((item) => `<li class="leading-[1.78] text-[16px] sm:text-[17px] text-base-content/85">${formatInlineMarkdown(item)}</li>`)
                 .join('');
-            blocks.push(`<ul class="list-disc ps-6 space-y-2 my-5 text-base-content/85">${itemsHtml}</ul>`);
+            blocks.push(`<ul class="list-disc ps-6 my-6 space-y-2.5 marker:text-[#95eb4b]">${itemsHtml}</ul>`);
             listItems = [];
         }
     };
     const flushQuote = () => {
         if (quoteLines.length > 0) {
-            const joined = quoteLines.map((l) => formatInlineMarkdown(l)).join('<br>');
-            blocks.push(`<blockquote>${joined}</blockquote>`);
+            const joined = formatInlineMarkdown(quoteLines.join(' ').trim());
+            blocks.push(`<blockquote class="border-s-2 border-[#233927] dark:border-[#95eb4b] ps-6 py-2 my-8 font-serif italic text-xl sm:text-[1.4rem] leading-[1.55] text-base-content/90">${joined}</blockquote>`);
             quoteLines = [];
         }
     };
@@ -195,31 +193,34 @@ function calculateReadingTime(bodyEn, bodyAr) {
     const arWords = bodyAr.trim().split(/\s+/).filter(Boolean).length;
     return Math.max(1, Math.ceil(Math.max(enWords, arWords) / 200));
 }
-function mapBlogRow(row) {
+function mapBlogDoc(doc) {
+    const status = cms_1.BLOG_POST_STATUSES.includes(doc.status)
+        ? doc.status
+        : 'draft';
     return {
-        id: (0, database_1.readString)(row, 'id'),
-        slug: (0, database_1.readString)(row, 'slug'),
-        status: (0, database_1.readEnum)(row, 'status', cms_1.BLOG_POST_STATUSES, 'draft'),
-        categoryEn: (0, database_1.readString)(row, 'category_en'),
-        categoryAr: (0, database_1.readString)(row, 'category_ar'),
-        titleEn: (0, database_1.readString)(row, 'title_en'),
-        titleAr: (0, database_1.readString)(row, 'title_ar'),
-        excerptEn: (0, database_1.readString)(row, 'excerpt_en'),
-        excerptAr: (0, database_1.readString)(row, 'excerpt_ar'),
-        bodyEn: (0, database_1.readString)(row, 'body_en'),
-        bodyAr: (0, database_1.readString)(row, 'body_ar'),
-        featuredImage: (0, database_1.readString)(row, 'featured_image'),
-        featuredImageAltEn: (0, database_1.readString)(row, 'featured_image_alt_en'),
-        featuredImageAltAr: (0, database_1.readString)(row, 'featured_image_alt_ar'),
-        authorName: (0, database_1.readString)(row, 'author_name', 'Insource Editorial'),
-        readingTimeMin: (0, database_1.readNumber)(row, 'reading_time_min', 4),
-        seoTitleEn: (0, database_1.readString)(row, 'seo_title_en'),
-        seoTitleAr: (0, database_1.readString)(row, 'seo_title_ar'),
-        seoDescEn: (0, database_1.readString)(row, 'seo_desc_en'),
-        seoDescAr: (0, database_1.readString)(row, 'seo_desc_ar'),
-        publishedAt: (0, database_1.readNullableString)(row, 'published_at'),
-        createdAt: (0, database_1.readString)(row, 'created_at'),
-        updatedAt: (0, database_1.readString)(row, 'updated_at'),
+        id: doc.id,
+        slug: doc.slug,
+        status,
+        categoryEn: doc.categoryEn ?? '',
+        categoryAr: doc.categoryAr ?? '',
+        titleEn: doc.titleEn ?? '',
+        titleAr: doc.titleAr ?? '',
+        excerptEn: doc.excerptEn ?? '',
+        excerptAr: doc.excerptAr ?? '',
+        bodyEn: doc.bodyEn ?? '',
+        bodyAr: doc.bodyAr ?? '',
+        featuredImage: doc.featuredImage ?? '',
+        featuredImageAltEn: doc.featuredImageAltEn ?? '',
+        featuredImageAltAr: doc.featuredImageAltAr ?? '',
+        authorName: doc.authorName || 'Insource Editorial',
+        readingTimeMin: Number.isFinite(doc.readingTimeMin) ? doc.readingTimeMin : 4,
+        seoTitleEn: doc.seoTitleEn ?? '',
+        seoTitleAr: doc.seoTitleAr ?? '',
+        seoDescEn: doc.seoDescEn ?? '',
+        seoDescAr: doc.seoDescAr ?? '',
+        publishedAt: doc.publishedAt ?? null,
+        createdAt: doc.createdAt ?? '',
+        updatedAt: doc.updatedAt ?? '',
     };
 }
 function localizeBlogPost(post, locale) {
@@ -260,88 +261,99 @@ function localizeBlogPost(post, locale) {
         href,
     };
 }
-function listPublishedPosts(options) {
-    const db = (0, database_1.getDb)();
-    const conditions = ["status = 'published'"];
-    const params = [];
+async function listPublishedPosts(options) {
+    const { blogPosts } = (0, database_1.getCollections)();
+    const andFilters = [{ status: 'published' }];
     if (options?.category && options.category.trim().length > 0) {
         const cat = options.category.trim();
-        conditions.push('(category_en = ? OR category_ar = ?)');
-        params.push(cat, cat);
+        andFilters.push({ $or: [{ categoryEn: cat }, { categoryAr: cat }] });
     }
     if (options?.q && options.q.trim().length > 0) {
-        const escaped = options.q.trim().replace(/[\\%_]/g, (ch) => `\\${ch}`);
-        const pattern = `%${escaped}%`;
-        conditions.push(`(title_en LIKE ? ESCAPE '\\' OR title_ar LIKE ? ESCAPE '\\' OR excerpt_en LIKE ? ESCAPE '\\' OR excerpt_ar LIKE ? ESCAPE '\\' OR category_en LIKE ? ESCAPE '\\' OR category_ar LIKE ? ESCAPE '\\')`);
-        params.push(pattern, pattern, pattern, pattern, pattern, pattern);
+        const regex = new RegExp(escapeRegex(options.q.trim()), 'i');
+        andFilters.push({
+            $or: [
+                { titleEn: regex },
+                { titleAr: regex },
+                { excerptEn: regex },
+                { excerptAr: regex },
+                { categoryEn: regex },
+                { categoryAr: regex },
+            ],
+        });
     }
-    let limitClause = '';
+    const filter = andFilters.length === 1 ? andFilters[0] : { $and: andFilters };
+    let cursor = blogPosts
+        .find(filter, { projection: { _id: 0 } })
+        .sort({ publishedAt: -1, createdAt: -1 });
     if (options?.limit !== undefined && options.limit > 0) {
-        limitClause = ' LIMIT ?';
-        params.push(Math.floor(options.limit));
+        cursor = cursor.limit(Math.floor(options.limit));
     }
-    const rows = db
-        .prepare(`SELECT * FROM blog_posts
-       WHERE ${conditions.join(' AND ')}
-       ORDER BY COALESCE(published_at, created_at) DESC${limitClause}`)
-        .all(...params);
-    return rows.map(mapBlogRow);
+    const docs = await cursor.toArray();
+    return docs.map(mapBlogDoc);
 }
-function listCategories(locale) {
-    const db = (0, database_1.getDb)();
-    const col = locale === 'ar' ? 'category_ar' : 'category_en';
-    const rows = db
-        .prepare(`SELECT DISTINCT ${col} AS cat
-       FROM blog_posts
-       WHERE status = 'published' AND ${col} != ''
-       ORDER BY cat ASC`)
-        .all();
-    return rows.map((r) => (0, database_1.readString)(r, 'cat')).filter(Boolean);
+async function listCategories(locale) {
+    const { blogPosts } = (0, database_1.getCollections)();
+    const field = locale === 'ar' ? 'categoryAr' : 'categoryEn';
+    const raw = await blogPosts.distinct(field, { status: 'published', [field]: { $ne: '' } });
+    return raw
+        .filter((v) => typeof v === 'string' && v.trim().length > 0)
+        .sort((a, b) => a.localeCompare(b));
 }
-function getPublishedPostBySlug(slug) {
-    const db = (0, database_1.getDb)();
-    const row = db
-        .prepare("SELECT * FROM blog_posts WHERE slug = ? AND status = 'published'")
-        .get(slug.trim());
-    return row ? mapBlogRow(row) : null;
+async function getPublishedPostBySlug(slug) {
+    const cleanSlug = slug.trim();
+    if (!cleanSlug)
+        return null;
+    const { blogPosts } = (0, database_1.getCollections)();
+    const doc = await blogPosts.findOne({ slug: cleanSlug, status: 'published' }, { projection: { _id: 0 } });
+    return doc ? mapBlogDoc(doc) : null;
 }
-function listRelatedPosts(slug, categoryEn, limit = 3) {
-    const db = (0, database_1.getDb)();
-    const rows = db
-        .prepare(`SELECT * FROM blog_posts
-       WHERE status = 'published' AND slug != ?
-       ORDER BY CASE WHEN category_en = ? THEN 0 ELSE 1 END, COALESCE(published_at, created_at) DESC
-       LIMIT ?`)
-        .all(slug, categoryEn, Math.max(1, Math.floor(limit)));
-    return rows.map(mapBlogRow);
+async function listRelatedPosts(slug, categoryEn, limit = 3) {
+    const { blogPosts } = (0, database_1.getCollections)();
+    const safeLimit = Math.max(1, Math.floor(limit));
+    const docs = await blogPosts
+        .find({ status: 'published', slug: { $ne: slug } }, { projection: { _id: 0 } })
+        .sort({ publishedAt: -1, createdAt: -1 })
+        .limit(safeLimit + 8)
+        .toArray();
+    const sorted = docs.sort((a, b) => {
+        const aMatch = a.categoryEn === categoryEn ? 0 : 1;
+        const bMatch = b.categoryEn === categoryEn ? 0 : 1;
+        if (aMatch !== bMatch)
+            return aMatch - bMatch;
+        const aDate = a.publishedAt ?? a.createdAt;
+        const bDate = b.publishedAt ?? b.createdAt;
+        return bDate.localeCompare(aDate);
+    });
+    return sorted.slice(0, safeLimit).map(mapBlogDoc);
 }
-function listAllPosts() {
-    const db = (0, database_1.getDb)();
-    const rows = db
-        .prepare('SELECT * FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC, updated_at DESC')
-        .all();
-    return rows.map(mapBlogRow);
+async function listAllPosts() {
+    const { blogPosts } = (0, database_1.getCollections)();
+    const docs = await blogPosts
+        .find({}, { projection: { _id: 0 } })
+        .sort({ publishedAt: -1, createdAt: -1, updatedAt: -1 })
+        .toArray();
+    return docs.map(mapBlogDoc);
 }
-function getPostById(id) {
-    const db = (0, database_1.getDb)();
-    const row = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(id);
-    return row ? mapBlogRow(row) : null;
+async function getPostById(id) {
+    if (typeof id !== 'string' || !id.trim())
+        return null;
+    const { blogPosts } = (0, database_1.getCollections)();
+    const doc = await blogPosts.findOne({ id: id.trim() }, { projection: { _id: 0 } });
+    return doc ? mapBlogDoc(doc) : null;
 }
 function validateImagePath(raw) {
     const trimmed = (raw ?? '').trim();
     if (!trimmed) {
         return '/images/editorial/blog-pod-launch.webp';
     }
-    if (trimmed.startsWith('/images/') || trimmed.startsWith('/uploads/')) {
-        if (trimmed.includes('..') ||
-            trimmed.includes('//') ||
-            trimmed.includes('\\') ||
-            /[\r\n\0]/.test(trimmed)) {
-            throw new cms_1.AppError(400, 'Featured image path contains forbidden traversal or control characters.', 'INVALID_IMAGE_PATH');
-        }
-        return trimmed;
+    try {
+        return (0, builtinImages_1.validateStaticOrExternalImageUrl)(trimmed, 'featuredImage');
     }
-    throw new cms_1.AppError(400, 'Featured image must be a local /images/ or /uploads/ path.', 'INVALID_IMAGE_PATH');
+    catch (err) {
+        throw new cms_1.AppError(400, err instanceof Error
+            ? err.message
+            : 'Featured image must be a static /images/... path or a valid https:// URL.', 'INVALID_IMAGE_PATH');
+    }
 }
 function validateBlogInput(input) {
     const slug = normalizeSlug(input.slug || input.titleEn || '');
@@ -394,69 +406,102 @@ function validateBlogInput(input) {
         seoDescAr: (input.seoDescAr ?? '').trim() || excerptAr,
     };
 }
-function createPost(input) {
+async function createPost(input) {
     const clean = validateBlogInput(input);
-    const db = (0, database_1.getDb)();
-    const existing = db.prepare('SELECT id FROM blog_posts WHERE slug = ?').get(clean.slug);
+    const { blogPosts } = (0, database_1.getCollections)();
+    const existing = await blogPosts.findOne({ slug: clean.slug }, { projection: { _id: 0, id: 1 } });
     if (existing) {
         throw new cms_1.AppError(409, `A blog post with slug "${clean.slug}" already exists.`, 'DUPLICATE_SLUG');
     }
     const id = node_crypto_1.default.randomUUID();
     const nowIso = new Date().toISOString();
     const publishedAt = clean.status === 'published' ? nowIso : null;
-    db.prepare(`INSERT INTO blog_posts (
-       id, slug, status, category_en, category_ar, title_en, title_ar,
-       excerpt_en, excerpt_ar, body_en, body_ar,
-       featured_image, featured_image_alt_en, featured_image_alt_ar,
-       author_name, reading_time_min,
-       seo_title_en, seo_title_ar, seo_desc_en, seo_desc_ar,
-       published_at, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, clean.slug, clean.status, clean.categoryEn, clean.categoryAr, clean.titleEn, clean.titleAr, clean.excerptEn, clean.excerptAr, clean.bodyEn, clean.bodyAr, clean.featuredImage, clean.featuredImageAltEn, clean.featuredImageAltAr, clean.authorName, clean.readingTimeMin, clean.seoTitleEn, clean.seoTitleAr, clean.seoDescEn, clean.seoDescAr, publishedAt, nowIso, nowIso);
-    const created = getPostById(id);
-    if (!created) {
-        throw new cms_1.AppError(500, 'Failed to create blog post.', 'DB_ERROR');
-    }
-    return created;
+    const doc = {
+        id,
+        slug: clean.slug,
+        status: clean.status,
+        categoryEn: clean.categoryEn,
+        categoryAr: clean.categoryAr,
+        titleEn: clean.titleEn,
+        titleAr: clean.titleAr,
+        excerptEn: clean.excerptEn,
+        excerptAr: clean.excerptAr,
+        bodyEn: clean.bodyEn,
+        bodyAr: clean.bodyAr,
+        featuredImage: clean.featuredImage,
+        featuredImageAltEn: clean.featuredImageAltEn,
+        featuredImageAltAr: clean.featuredImageAltAr,
+        authorName: clean.authorName,
+        readingTimeMin: clean.readingTimeMin,
+        seoTitleEn: clean.seoTitleEn,
+        seoTitleAr: clean.seoTitleAr,
+        seoDescEn: clean.seoDescEn,
+        seoDescAr: clean.seoDescAr,
+        publishedAt,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+    };
+    await blogPosts.insertOne(doc);
+    return mapBlogDoc(doc);
 }
-function updatePost(id, input) {
-    const existing = getPostById(id);
+async function updatePost(id, input) {
+    const existing = await getPostById(id);
     if (!existing) {
         return null;
     }
     const clean = validateBlogInput(input);
-    const db = (0, database_1.getDb)();
-    const conflict = db
-        .prepare('SELECT id FROM blog_posts WHERE slug = ? AND id != ?')
-        .get(clean.slug, id);
+    const { blogPosts } = (0, database_1.getCollections)();
+    const conflict = await blogPosts.findOne({ slug: clean.slug, id: { $ne: existing.id } }, { projection: { _id: 0, id: 1 } });
     if (conflict) {
         throw new cms_1.AppError(409, `Another blog post already uses slug "${clean.slug}".`, 'DUPLICATE_SLUG');
     }
     const nowIso = new Date().toISOString();
     const publishedAt = clean.status === 'published' ? existing.publishedAt ?? nowIso : existing.publishedAt;
-    db.prepare(`UPDATE blog_posts
-     SET slug = ?, status = ?, category_en = ?, category_ar = ?,
-         title_en = ?, title_ar = ?, excerpt_en = ?, excerpt_ar = ?,
-         body_en = ?, body_ar = ?, featured_image = ?,
-         featured_image_alt_en = ?, featured_image_alt_ar = ?,
-         author_name = ?, reading_time_min = ?,
-         seo_title_en = ?, seo_title_ar = ?, seo_desc_en = ?, seo_desc_ar = ?,
-         published_at = ?, updated_at = ?
-     WHERE id = ?`).run(clean.slug, clean.status, clean.categoryEn, clean.categoryAr, clean.titleEn, clean.titleAr, clean.excerptEn, clean.excerptAr, clean.bodyEn, clean.bodyAr, clean.featuredImage, clean.featuredImageAltEn, clean.featuredImageAltAr, clean.authorName, clean.readingTimeMin, clean.seoTitleEn, clean.seoTitleAr, clean.seoDescEn, clean.seoDescAr, publishedAt, nowIso, id);
-    return getPostById(id);
+    await blogPosts.updateOne({ id: existing.id }, {
+        $set: {
+            slug: clean.slug,
+            status: clean.status,
+            categoryEn: clean.categoryEn,
+            categoryAr: clean.categoryAr,
+            titleEn: clean.titleEn,
+            titleAr: clean.titleAr,
+            excerptEn: clean.excerptEn,
+            excerptAr: clean.excerptAr,
+            bodyEn: clean.bodyEn,
+            bodyAr: clean.bodyAr,
+            featuredImage: clean.featuredImage,
+            featuredImageAltEn: clean.featuredImageAltEn,
+            featuredImageAltAr: clean.featuredImageAltAr,
+            authorName: clean.authorName,
+            readingTimeMin: clean.readingTimeMin,
+            seoTitleEn: clean.seoTitleEn,
+            seoTitleAr: clean.seoTitleAr,
+            seoDescEn: clean.seoDescEn,
+            seoDescAr: clean.seoDescAr,
+            publishedAt,
+            updatedAt: nowIso,
+        },
+    });
+    return getPostById(existing.id);
 }
-function deletePost(id) {
-    const db = (0, database_1.getDb)();
-    const result = db.prepare('DELETE FROM blog_posts WHERE id = ?').run(id);
-    return Number(result.changes) > 0;
+async function deletePost(id) {
+    if (typeof id !== 'string' || !id.trim())
+        return false;
+    const { blogPosts } = (0, database_1.getCollections)();
+    const result = await blogPosts.deleteOne({ id: id.trim() });
+    return result.deletedCount > 0;
 }
 function buildBlogPostingJsonLd(post, locale, canonicalUrl) {
     const localized = localizeBlogPost(post, locale);
+    const imageUrl = localized.featuredImage.startsWith('http://') || localized.featuredImage.startsWith('https://')
+        ? localized.featuredImage
+        : `https://insource-eg.com${localized.featuredImage}`;
     return {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
         headline: localized.title,
         description: localized.excerpt,
-        image: `https://insource-eg.com${localized.featuredImage}`,
+        image: imageUrl,
         inLanguage: locale,
         datePublished: post.publishedAt ?? post.createdAt,
         dateModified: post.updatedAt,

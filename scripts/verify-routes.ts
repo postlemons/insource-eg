@@ -32,10 +32,18 @@ const BRAND_AND_SEO_ASSETS = [
   '/sitemap.xml',
   '/opengraph-image',
   '/twitter-image',
+  '/about/opengraph-image',
+  '/about/twitter-image',
+  '/services/opengraph-image',
+  '/services/twitter-image',
+  '/pricing/opengraph-image',
+  '/pricing/twitter-image',
+  '/contact/opengraph-image',
+  '/contact/twitter-image',
+  '/blog/opengraph-image',
+  '/blog/twitter-image',
   '/services/digital-cx/opengraph-image',
   '/services/digital-cx/twitter-image',
-  '/industries/saas/opengraph-image',
-  '/industries/saas/twitter-image',
 ];
 
 const FONTS = [

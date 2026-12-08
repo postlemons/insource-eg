@@ -7,6 +7,9 @@ exports.sanitizeRelativeRedirect = sanitizeRelativeRedirect;
 exports.detectPreferredLocaleFromHeader = detectPreferredLocaleFromHeader;
 exports.localeAndLocalsMiddleware = localeAndLocalsMiddleware;
 exports.analyticsPageviewMiddleware = analyticsPageviewMiddleware;
+const i18n_ar_1 = require("../data/i18n-ar");
+const i18n_en_1 = require("../data/i18n-en");
+const auth_1 = require("./auth");
 const analyticsService_1 = require("../services/analyticsService");
 const blogService_1 = require("../services/blogService");
 const settingsService_1 = require("../services/settingsService");
@@ -86,6 +89,12 @@ function detectPreferredLocaleFromHeader(acceptLanguage) {
     }
     return null;
 }
+function isAdminPath(pathname) {
+    return (pathname === auth_1.ADMIN_BASE_PATH ||
+        pathname.startsWith(`${auth_1.ADMIN_BASE_PATH}/`) ||
+        pathname === '/admin' ||
+        pathname.startsWith('/admin/'));
+}
 function shouldAutoRedirectToArabic(req) {
     if (req.method !== 'GET') {
         return false;
@@ -94,9 +103,8 @@ function shouldAutoRedirectToArabic(req) {
         return false;
     }
     if (req.path.startsWith('/api/') ||
-        req.path.startsWith('/admin') ||
+        isAdminPath(req.path) ||
         req.path.startsWith('/lang/') ||
-        req.path.startsWith('/uploads/') ||
         req.path === '/health' ||
         req.path === '/sitemap.xml' ||
         req.path === '/robots.txt' ||
@@ -115,7 +123,7 @@ function shouldAutoRedirectToArabic(req) {
     }
     return detectPreferredLocaleFromHeader(req.headers['accept-language']) === 'ar';
 }
-function localeAndLocalsMiddleware(req, res, next) {
+async function localeAndLocalsMiddleware(req, res, next) {
     if (req.path.startsWith('/api/')) {
         next();
         return;
@@ -128,53 +136,70 @@ function localeAndLocalsMiddleware(req, res, next) {
         res.redirect(302, target);
         return;
     }
-    const locale = detectLocaleFromPath(req.path);
-    const dir = locale === 'ar' ? 'rtl' : 'ltr';
-    const isRtl = locale === 'ar';
-    const currentPath = stripLocalePrefix(req.path);
-    const localizedPath = buildLocalizedPath(currentPath, locale);
-    const localePrefix = locale === 'ar' ? '/ar' : '';
-    const targetSwitchLocale = locale === 'ar' ? 'en' : 'ar';
-    const switchLocaleUrl = `/lang/${targetSwitchLocale}?redirect=${encodeURIComponent(currentPath)}`;
-    const seo = (0, dataParser_1.getSeoMetadata)(currentPath, locale);
-    const ui = (0, dataParser_1.getUiDictionary)(locale);
-    const navLinks = (0, dataParser_1.getNavigationLinks)(locale);
-    const footerLinks = (0, dataParser_1.getFooterLinks)(locale);
-    const footerData = (0, dataParser_1.getFooterData)(locale);
-    const isAdminPath = req.path.startsWith('/admin');
-    const analyticsConfig = isAdminPath
-        ? { umamiWebsiteId: '', umamiScriptUrl: '', ga4MeasurementId: '' }
-        : (0, settingsService_1.getAnalyticsConfig)();
-    let navLatestPosts = [];
-    if (!isAdminPath && req.method === 'GET') {
+    try {
+        const locale = detectLocaleFromPath(req.path);
+        const dir = locale === 'ar' ? 'rtl' : 'ltr';
+        const isRtl = locale === 'ar';
+        const currentPath = stripLocalePrefix(req.path);
+        const localizedPath = buildLocalizedPath(currentPath, locale);
+        const localePrefix = locale === 'ar' ? '/ar' : '';
+        const targetSwitchLocale = locale === 'ar' ? 'en' : 'ar';
+        const switchLocaleUrl = `/lang/${targetSwitchLocale}?redirect=${encodeURIComponent(currentPath)}`;
+        const adminRoute = isAdminPath(req.path);
+        let ui;
         try {
-            navLatestPosts = (0, blogService_1.listPublishedPosts)({ locale, limit: 3 }).map((post) => (0, blogService_1.localizeBlogPost)(post, locale));
+            ui = await (0, dataParser_1.getUiDictionary)(locale);
         }
         catch {
-            navLatestPosts = [];
+            ui = locale === 'ar' ? i18n_ar_1.AR_UI : i18n_en_1.EN_UI;
         }
+        const [seo, navLinks, footerLinks, footerData, analyticsConfig, navLatestPosts] = await Promise.all([
+            (0, dataParser_1.getSeoMetadata)(currentPath, locale, undefined, ui),
+            (0, dataParser_1.getNavigationLinks)(locale, ui),
+            (0, dataParser_1.getFooterLinks)(locale, ui),
+            (0, dataParser_1.getFooterData)(locale, ui),
+            !adminRoute
+                ? (0, settingsService_1.getAnalyticsConfig)().catch(() => ({
+                    umamiWebsiteId: '',
+                    umamiScriptUrl: '',
+                    ga4MeasurementId: '',
+                }))
+                : Promise.resolve({
+                    umamiWebsiteId: '',
+                    umamiScriptUrl: '',
+                    ga4MeasurementId: '',
+                }),
+            !adminRoute && req.method === 'GET'
+                ? (0, blogService_1.listPublishedPosts)({ locale, limit: 3 })
+                    .then((posts) => posts.map((post) => (0, blogService_1.localizeBlogPost)(post, locale)))
+                    .catch(() => [])
+                : Promise.resolve([]),
+        ]);
+        res.locals.locale = locale;
+        res.locals.dir = dir;
+        res.locals.isRtl = isRtl;
+        res.locals.currentPath = currentPath;
+        res.locals.localizedPath = localizedPath;
+        res.locals.localePrefix = localePrefix;
+        res.locals.switchLocaleUrl = switchLocaleUrl;
+        res.locals.enUrl = seo.enCanonical;
+        res.locals.arUrl = seo.arCanonical;
+        res.locals.seo = seo;
+        res.locals.ui = ui;
+        res.locals.navLinks = navLinks;
+        res.locals.navLatestPosts = navLatestPosts;
+        res.locals.footerLinks = footerLinks;
+        res.locals.footerData = footerData;
+        res.locals.analyticsConfig = analyticsConfig;
+        res.locals.safeJson = blogService_1.safeJsonForHtmlScript;
+        res.locals.trackPageview = false;
+        res.setHeader('Vary', 'Accept-Language, Cookie');
+        res.setHeader('Link', `<${seo.canonical}>; rel="canonical"`);
+        next();
     }
-    res.locals.locale = locale;
-    res.locals.dir = dir;
-    res.locals.isRtl = isRtl;
-    res.locals.currentPath = currentPath;
-    res.locals.localizedPath = localizedPath;
-    res.locals.localePrefix = localePrefix;
-    res.locals.switchLocaleUrl = switchLocaleUrl;
-    res.locals.enUrl = seo.enCanonical;
-    res.locals.arUrl = seo.arCanonical;
-    res.locals.seo = seo;
-    res.locals.ui = ui;
-    res.locals.navLinks = navLinks;
-    res.locals.navLatestPosts = navLatestPosts;
-    res.locals.footerLinks = footerLinks;
-    res.locals.footerData = footerData;
-    res.locals.analyticsConfig = analyticsConfig;
-    res.locals.safeJson = blogService_1.safeJsonForHtmlScript;
-    res.locals.trackPageview = false;
-    res.setHeader('Vary', 'Accept-Language, Cookie');
-    res.setHeader('Link', `<${seo.canonical}>; rel="canonical"`);
-    next();
+    catch (err) {
+        next(err);
+    }
 }
 function analyticsPageviewMiddleware(req, res, next) {
     res.on('finish', () => {
