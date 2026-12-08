@@ -28,6 +28,7 @@ const app = (0, express_1.default)();
 app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', node_path_1.default.resolve(process.cwd(), 'views'));
+app.set("trust proxy", 1);
 // Baseline security headers
 app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

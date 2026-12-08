@@ -34,6 +34,7 @@ const app = express();
 app.disable('x-powered-by');
 app.set('view engine', 'ejs');
 app.set('views', path.resolve(process.cwd(), 'views'));
+app.set("trust proxy", 1);
 
 // Baseline security headers
 app.use((_req: Request, res: Response, next: NextFunction): void => {
