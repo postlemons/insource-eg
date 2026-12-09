@@ -311,6 +311,14 @@
       }
     });
 
+    var mobileButtons = document.querySelectorAll('#admin-mobile-dock [data-mobile-admin-tab]');
+    mobileButtons.forEach(function (btn) {
+      var isActive = btn.getAttribute('data-mobile-admin-tab') === tabName;
+      btn.classList.toggle('dock-active', isActive);
+      btn.classList.toggle('text-[#233927]', isActive);
+      btn.classList.toggle('dark:text-[#95eb4b]', isActive);
+    });
+
     ALLOWED_TABS.forEach(function (name) {
       var panel = document.getElementById('admin-tab-' + name);
       if (!panel) return;
@@ -355,12 +363,128 @@
       if (tabName) switchTab(tabName);
     });
 
+    var mobileDock = document.getElementById('admin-mobile-dock');
+    if (mobileDock) {
+      mobileDock.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-mobile-admin-tab]');
+        if (!btn) return;
+        var tabName = btn.getAttribute('data-mobile-admin-tab');
+        if (tabName) {
+          switchTab(tabName);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    }
+
     switchTab(resolveInitialTab(), { updateUrl: false });
   }
 
   // =========================================================================
   // 1. ANALYTICS & EXTERNAL TRACKING CONTROLLER
   // =========================================================================
+
+  var ANALYTICS_ARCHIVE_STORAGE_KEY = 'insource-analytics-archive-v1';
+  var analyticsActiveView = 'all';
+  var lastAnalyticsSnapshot = null;
+
+  function loadAnalyticsArchive() {
+    try {
+      var raw = localStorage.getItem(ANALYTICS_ARCHIVE_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            widgets: parsed.widgets && typeof parsed.widgets === 'object' ? parsed.widgets : {},
+            items: parsed.items && typeof parsed.items === 'object' ? parsed.items : {}
+          };
+        }
+      }
+    } catch (e) {}
+    return { widgets: {}, items: {} };
+  }
+
+  function saveAnalyticsArchive(archiveObj) {
+    try {
+      localStorage.setItem(ANALYTICS_ARCHIVE_STORAGE_KEY, JSON.stringify(archiveObj));
+    } catch (e) {}
+  }
+
+  function isAnalyticsItemArchived(key) {
+    var arch = loadAnalyticsArchive();
+    return Boolean(arch.items && arch.items[key]);
+  }
+
+  function getArchivedCount() {
+    var arch = loadAnalyticsArchive();
+    return Object.keys(arch.widgets || {}).length + Object.keys(arch.items || {}).length;
+  }
+
+  function applyAnalyticsVisibility() {
+    var arch = loadAnalyticsArchive();
+    var panel = document.getElementById('admin-tab-analytics');
+    if (!panel) return;
+
+    var cards = panel.querySelectorAll('[data-analytics-card]');
+    cards.forEach(function (card) {
+      var cardId = card.getAttribute('data-analytics-card');
+      var group = card.getAttribute('data-analytics-group') || 'traffic';
+      var isArchived = Boolean(cardId && arch.widgets[cardId]);
+      var matchesView = analyticsActiveView === 'all' || analyticsActiveView === group;
+      card.classList.toggle('hidden', isArchived || !matchesView);
+    });
+
+    var kpiWrap = panel.querySelector('[data-analytics-group="traffic"]:not([data-analytics-card])');
+    if (kpiWrap) {
+      var showKpi = analyticsActiveView === 'all' || analyticsActiveView === 'traffic';
+      kpiWrap.classList.toggle('hidden', !showKpi);
+    }
+
+    var countBadge = document.getElementById('analytics-archived-count');
+    var totalArchived = getArchivedCount();
+    if (countBadge) {
+      countBadge.textContent = String(totalArchived);
+      countBadge.className = 'badge badge-xs border-0 font-semibold tabular-nums ' +
+        (totalArchived > 0 ? 'bg-[#95eb4b] text-[#0b120e]' : 'bg-base-300 text-base-content/80');
+    }
+  }
+
+  function renderArchivedModalList() {
+    var listEl = document.getElementById('analytics-archived-list');
+    var restoreAllBtn = document.getElementById('analytics-restore-all-btn');
+    if (!listEl) return;
+
+    var arch = loadAnalyticsArchive();
+    var widgetEntries = Object.keys(arch.widgets || {}).map(function (id) {
+      return { kind: 'widget', key: id, label: arch.widgets[id] || id };
+    });
+    var itemEntries = Object.keys(arch.items || {}).map(function (key) {
+      return { kind: 'item', key: key, label: arch.items[key] || key };
+    });
+    var allEntries = widgetEntries.concat(itemEntries);
+
+    if (restoreAllBtn) {
+      restoreAllBtn.classList.toggle('hidden', allEntries.length === 0);
+    }
+
+    if (allEntries.length === 0) {
+      listEl.innerHTML =
+        '<p class="text-xs text-base-content/55 text-center py-8">Nothing archived yet. Tap the archive icon on any card or row to hide it from your view.</p>';
+      return;
+    }
+
+    listEl.innerHTML = allEntries.map(function (entry) {
+      var tag = entry.kind === 'widget' ? 'Card' : 'Item';
+      return (
+        '<div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-base-200/50 border border-base-content/10 text-xs">' +
+          '<div class="min-w-0 flex items-center gap-2">' +
+            '<span class="badge badge-xs badge-ghost font-mono uppercase shrink-0">' + tag + '</span>' +
+            '<span class="font-medium text-base-content truncate">' + escapeHtml(entry.label) + '</span>' +
+          '</div>' +
+          '<button type="button" data-restore-kind="' + entry.kind + '" data-restore-key="' + escapeHtml(entry.key) + '" class="btn btn-xs btn-ghost rounded-full border border-[#95eb4b]/40 text-[#233927] dark:text-[#95eb4b] shrink-0">Restore</button>' +
+        '</div>'
+      );
+    }).join('');
+  }
 
   function formatDurationSec(secInput) {
     var sec = Math.max(0, Math.round(Number(secInput || 0)));
@@ -391,6 +515,16 @@
     return 'Desktop';
   }
 
+  function makeArchiveItemBtnHtml(itemKey, itemLabel, extraClass) {
+    return (
+      '<button type="button" data-archive-item="' + escapeHtml(itemKey) + '" data-archive-label="' + escapeHtml(itemLabel) + '" ' +
+        'aria-label="Archive ' + escapeHtml(itemLabel) + '" title="Archive from view" ' +
+        'class="btn btn-ghost btn-xs btn-circle text-base-content/40 hover:text-error ' + (extraClass || '') + '">' +
+        '<svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>' +
+      '</button>'
+    );
+  }
+
   function renderShareBars(container, items, nameKey, emptyMsg, barClass) {
     if (!container) return;
     if (!Array.isArray(items) || items.length === 0) {
@@ -416,6 +550,7 @@
 
   function renderAnalytics(data) {
     if (!data || !data.totals || !data.localeSplit) return;
+    lastAnalyticsSnapshot = data;
 
     var totalViewsEl = document.getElementById('analytics-total-views');
     var enPctEl = document.getElementById('analytics-en-pct');
@@ -439,6 +574,7 @@
     var splitBarEn = document.getElementById('analytics-split-bar-en');
     var splitBarAr = document.getElementById('analytics-split-bar-ar');
     var dailyChartEl = document.getElementById('analytics-daily-chart');
+    var dailyDetailEl = document.getElementById('analytics-daily-detail');
     var platformsEl = document.getElementById('analytics-top-platforms');
     var browsersEl = document.getElementById('analytics-top-browsers');
     var osEl = document.getElementById('analytics-top-os');
@@ -470,9 +606,9 @@
     if (uniqueFpEl) uniqueFpEl.textContent = formatNumber(data.totals.uniqueFingerprints);
     if (humanViewsEl) humanViewsEl.textContent = formatNumber(data.totals.humanViews);
     if (suspectedBotsEl) suspectedBotsEl.textContent = formatNumber(data.totals.suspectedBots);
-    if (botRateDescEl) botRateDescEl.textContent = String(Number(data.totals.botRatePct || 0)) + '% total automated share';
+    if (botRateDescEl) botRateDescEl.textContent = String(Number(data.totals.botRatePct || 0)) + '% automated share';
     if (crawlersCountEl) crawlersCountEl.textContent = formatNumber(verifiedCrawlers + aiCrawlers);
-    if (crawlersDescEl) crawlersDescEl.textContent = formatNumber(verifiedCrawlers) + ' search · ' + formatNumber(aiCrawlers) + ' AI bots';
+    if (crawlersDescEl) crawlersDescEl.textContent = formatNumber(verifiedCrawlers) + ' search · ' + formatNumber(aiCrawlers) + ' AI';
 
     if (splitSummaryEl) {
       splitSummaryEl.textContent = 'EN ' + data.localeSplit.enPct + '% · AR ' + data.localeSplit.arPct + '%';
@@ -492,8 +628,10 @@
         emptyChart.className = 'w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55';
         emptyChart.textContent = 'Visit any public page to see daily traffic bars appear here.';
         dailyChartEl.appendChild(emptyChart);
+        if (dailyDetailEl) dailyDetailEl.textContent = '';
       } else {
         var maxDaily = daily.reduce(function (m, pt) { return Math.max(m, Number(pt.pageviews || 0)); }, 1);
+        var lastDetail = '';
         daily.forEach(function (pt) {
           var total = Number(pt.pageviews || 0);
           var enV = Number(pt.enViews || 0);
@@ -502,16 +640,20 @@
           var totalH = Math.max(8, Math.round((total / maxDaily) * 100));
           var enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
           var arShare = Math.max(0, 100 - enShare);
+          var detailStr = String(pt.date || '') + ' · ' + total + ' views (EN ' + enV + ', AR ' + arV + ', Bots ' + botV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
+          lastDetail = detailStr;
 
-          var col = document.createElement('div');
-          col.className = 'flex-1 min-w-[14px] h-full flex flex-col justify-end items-center gap-1.5 group';
-          col.title = String(pt.date || '') + ' — ' + total + ' views (EN ' + enV + ', AR ' + arV + ', Bots ' + botV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
+          var col = document.createElement('button');
+          col.type = 'button';
+          col.setAttribute('data-daily-bar-detail', detailStr);
+          col.className = 'flex-1 min-w-[26px] sm:min-w-[16px] h-full flex flex-col justify-end items-center gap-1.5 group cursor-pointer focus:outline-none';
+          col.title = detailStr;
 
           var barTrack = document.createElement('div');
-          barTrack.className = 'w-full max-w-[34px] flex-1 flex items-end';
+          barTrack.className = 'w-full max-w-[32px] flex-1 flex items-end';
 
           var barStack = document.createElement('div');
-          barStack.className = 'w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-85';
+          barStack.className = 'w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-80 group-focus:ring-2 group-focus:ring-[#95eb4b]';
           barStack.style.height = totalH + '%';
 
           if (arShare > 0) {
@@ -531,12 +673,13 @@
           col.appendChild(barTrack);
 
           var lbl = document.createElement('span');
-          lbl.className = 'text-[10px] font-mono text-base-content/45 tabular-nums truncate max-w-full';
+          lbl.className = 'text-[10px] font-mono text-base-content/50 tabular-nums';
           lbl.textContent = String(pt.date || '').slice(5);
           col.appendChild(lbl);
 
           dailyChartEl.appendChild(col);
         });
+        if (dailyDetailEl) dailyDetailEl.textContent = lastDetail;
       }
     }
 
@@ -567,17 +710,31 @@
     }
 
     if (botAgentsEl) {
-      var agents = Array.isArray(data.topBotAgents) ? data.topBotAgents : [];
+      var agents = (Array.isArray(data.topBotAgents) ? data.topBotAgents : []).filter(function (ag) {
+        return !isAnalyticsItemArchived('bot:' + String(ag.agent || ''));
+      });
       if (agents.length === 0) {
-        botAgentsEl.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-xs text-base-content/55">No suspected bots or crawlers detected in this window.</td></tr>';
+        botAgentsEl.innerHTML = '<tr class="block md:table-row"><td colspan="5" class="block md:table-cell text-center py-8 text-xs text-base-content/55">No active bots or crawlers in this view.</td></tr>';
       } else {
         botAgentsEl.innerHTML = agents.map(function (ag) {
+          var key = 'bot:' + String(ag.agent || '');
+          var lbl = 'Bot: ' + String(ag.agent || '');
           return (
-            '<tr class="hover:bg-base-200/40 text-xs">' +
-              '<td class="font-medium text-base-content">' + escapeHtml(ag.agent) + '</td>' +
-              '<td><span class="badge badge-xs font-medium ' + botBadgeClass(ag.category) + '">' + escapeHtml(botShortLabel(ag.category)) + '</span></td>' +
-              '<td class="text-end tabular-nums font-semibold">' + escapeHtml(formatNumber(ag.visits)) + '</td>' +
-              '<td class="text-end tabular-nums font-mono text-base-content/70">' + escapeHtml(String(ag.avgScore)) + '/100</td>' +
+            '<tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3 md:p-0 hover:bg-base-200/40 text-xs">' +
+              '<td class="block md:table-cell p-0 md:py-2.5 md:px-3 font-medium text-base-content">' +
+                '<div class="flex items-center justify-between gap-2 md:block">' +
+                  '<span class="break-words">' + escapeHtml(ag.agent) + '</span>' +
+                  makeArchiveItemBtnHtml(key, lbl, 'md:hidden shrink-0') +
+                '</div>' +
+                '<div class="flex items-center justify-between gap-2 mt-2 md:hidden">' +
+                  '<span class="badge badge-xs font-medium ' + botBadgeClass(ag.category) + '">' + escapeHtml(botShortLabel(ag.category)) + '</span>' +
+                  '<span class="tabular-nums text-base-content/75"><strong>' + escapeHtml(formatNumber(ag.visits)) + '</strong> visits · <span class="font-mono">' + escapeHtml(String(ag.avgScore)) + '/100</span></span>' +
+                '</div>' +
+              '</td>' +
+              '<td class="hidden md:table-cell"><span class="badge badge-xs font-medium ' + botBadgeClass(ag.category) + '">' + escapeHtml(botShortLabel(ag.category)) + '</span></td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums font-semibold">' + escapeHtml(formatNumber(ag.visits)) + '</td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums font-mono text-base-content/70">' + escapeHtml(String(ag.avgScore)) + '/100</td>' +
+              '<td class="hidden md:table-cell text-end">' + makeArchiveItemBtnHtml(key, lbl, '') + '</td>' +
             '</tr>'
           );
         }).join('');
@@ -585,24 +742,29 @@
     }
 
     if (sectionsEl) {
-      var secs = Array.isArray(data.topSections) ? data.topSections : [];
+      var secs = (Array.isArray(data.topSections) ? data.topSections : []).filter(function (sec) {
+        return !isAnalyticsItemArchived('section:' + String(sec.path || '') + '|' + String(sec.sectionLabel || ''));
+      });
       if (secs.length === 0) {
         sectionsEl.innerHTML =
-          '<div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">No section reads recorded yet. As visitors scroll through public pages, top sections appear here.</div>';
+          '<div class="md:col-span-2 py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">No active section reads in this view.</div>';
       } else {
         var maxSec = secs.reduce(function (m, s) { return Math.max(m, Number(s.reads || 0)); }, 1);
         sectionsEl.innerHTML = secs.map(function (sec) {
           var pct = Math.max(6, Math.round((Number(sec.reads || 0) / maxSec) * 100));
+          var key = 'section:' + String(sec.path || '') + '|' + String(sec.sectionLabel || '');
+          var lbl = 'Section: ' + String(sec.sectionLabel || '');
           return (
             '<div class="p-3.5 rounded-xl bg-base-100 border border-base-content/10 space-y-2">' +
-              '<div class="flex items-center justify-between gap-3">' +
-                '<div class="min-w-0 flex items-center gap-2">' +
-                  '<span class="font-medium text-sm text-base-content truncate">' + escapeHtml(sec.sectionLabel) + '</span>' +
+              '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">' +
+                '<div class="min-w-0 flex flex-wrap items-center gap-1.5">' +
+                  '<span class="font-medium text-sm text-base-content break-words">' + escapeHtml(sec.sectionLabel) + '</span>' +
                   '<span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-base-200 text-base-content/60 shrink-0">' + escapeHtml(sec.path) + '</span>' +
                 '</div>' +
-                '<div class="flex items-center gap-3 shrink-0 text-xs tabular-nums">' +
-                  '<span class="font-semibold text-base-content">' + escapeHtml(formatNumber(sec.reads)) + ' reads</span>' +
-                  '<span class="text-base-content/60">avg ' + escapeHtml(formatDurationSec(sec.avgDwellSec)) + '</span>' +
+                '<div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 text-xs tabular-nums">' +
+                  '<div><span class="font-semibold text-base-content">' + escapeHtml(formatNumber(sec.reads)) + ' reads</span>' +
+                  '<span class="text-base-content/55 ms-1.5">avg ' + escapeHtml(formatDurationSec(sec.avgDwellSec)) + '</span></div>' +
+                  makeArchiveItemBtnHtml(key, lbl, 'h-6 w-6 min-h-0') +
                 '</div>' +
               '</div>' +
               '<div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
@@ -630,7 +792,7 @@
                   '<span class="inline-flex items-center justify-center w-8 h-6 rounded-md bg-base-200 font-mono text-[11px] font-semibold text-base-content/80 shrink-0">' + escapeHtml(c.countryCode) + '</span>' +
                   '<span class="text-sm font-medium text-base-content truncate">' + escapeHtml(c.countryName) + '</span>' +
                 '</div>' +
-                '<div class="flex items-center gap-2.5 shrink-0 text-xs tabular-nums">' +
+                '<div class="flex items-center gap-2 shrink-0 text-xs tabular-nums">' +
                   '<span class="font-semibold text-base-content">' + escapeHtml(formatNumber(c.visits)) + '</span>' +
                   '<span class="text-base-content/55">' + escapeHtml(String(c.sharePct)) + '%</span>' +
                 '</div>' +
@@ -667,15 +829,22 @@
     }
 
     if (referrersEl) {
-      var refs = Array.isArray(data.topReferrers) ? data.topReferrers : [];
+      var refs = (Array.isArray(data.topReferrers) ? data.topReferrers : []).filter(function (ref) {
+        return !isAnalyticsItemArchived('referrer:' + String(ref.source || ''));
+      });
       if (refs.length === 0) {
-        referrersEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No source data yet.</p>';
+        referrersEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No active traffic sources in this view.</p>';
       } else {
         referrersEl.innerHTML = refs.map(function (ref) {
+          var key = 'referrer:' + String(ref.source || '');
+          var lbl = 'Source: ' + String(ref.source || '');
           return (
             '<div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">' +
               '<span class="font-medium text-base-content truncate">' + escapeHtml(ref.source) + '</span>' +
-              '<span class="tabular-nums text-base-content/70 shrink-0">' + escapeHtml(formatNumber(ref.visits)) + ' (' + escapeHtml(String(ref.sharePct)) + '%)</span>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="tabular-nums text-base-content/70">' + escapeHtml(formatNumber(ref.visits)) + ' (' + escapeHtml(String(ref.sharePct)) + '%)</span>' +
+                makeArchiveItemBtnHtml(key, lbl, 'h-6 w-6 min-h-0') +
+              '</div>' +
             '</div>'
           );
         }).join('');
@@ -683,20 +852,27 @@
     }
 
     if (clicksEl) {
-      var clks = Array.isArray(data.topClicks) ? data.topClicks : [];
+      var clks = (Array.isArray(data.topClicks) ? data.topClicks : []).filter(function (clk) {
+        return !isAnalyticsItemArchived('click:' + String(clk.path || '') + '|' + String(clk.label || ''));
+      });
       if (clks.length === 0) {
-        clicksEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No CTA clicks tracked yet.</p>';
+        clicksEl.innerHTML = '<p class="text-xs text-base-content/55 py-6 text-center">No active CTA clicks in this view.</p>';
       } else {
         clicksEl.innerHTML = clks.map(function (clk) {
+          var key = 'click:' + String(clk.path || '') + '|' + String(clk.label || '');
+          var lbl = 'CTA: ' + String(clk.label || '');
           return (
             '<div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">' +
               '<div class="min-w-0">' +
                 '<div class="font-medium text-base-content truncate">' + escapeHtml(clk.label) + '</div>' +
                 '<div class="font-mono text-[10px] text-base-content/50 truncate">' + escapeHtml(clk.path) + ' → ' + escapeHtml(clk.targetHref) + '</div>' +
               '</div>' +
-              '<span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold tabular-nums shrink-0">' +
-                escapeHtml(formatNumber(clk.clicks)) +
-              '</span>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold tabular-nums">' +
+                  escapeHtml(formatNumber(clk.clicks)) +
+                '</span>' +
+                makeArchiveItemBtnHtml(key, lbl, 'h-6 w-6 min-h-0') +
+              '</div>' +
             '</div>'
           );
         }).join('');
@@ -704,53 +880,70 @@
     }
 
     if (fingerprintsTbody) {
-      var fps = Array.isArray(data.recentFingerprints) ? data.recentFingerprints : [];
+      var fps = (Array.isArray(data.recentFingerprints) ? data.recentFingerprints : []).filter(function (fp) {
+        var fpKey = 'fp:' + String(fp.fingerprintHash || 'unknown') + '|' + String(fp.path || '/') + '|' + String(fp.lastSeenAt || '');
+        return !isAnalyticsItemArchived(fpKey);
+      });
       if (fps.length === 0) {
         fingerprintsTbody.innerHTML =
-          '<tr><td colspan="6" class="text-center py-8 text-xs text-base-content/55">No visitor fingerprints captured yet. Browse any public page to stream live fingerprint records.</td></tr>';
+          '<tr class="block md:table-row"><td colspan="7" class="block md:table-cell text-center py-8 text-xs text-base-content/55">No active visitor fingerprints in this view.</td></tr>';
       } else {
         fingerprintsTbody.innerHTML = fps.map(function (fp) {
+          var fpShort = String(fp.fingerprintHash || '—').slice(0, 12);
+          var fpKey = 'fp:' + String(fp.fingerprintHash || 'unknown') + '|' + String(fp.path || '/') + '|' + String(fp.lastSeenAt || '');
+          var fpLbl = 'Visitor ' + fpShort + ' (' + String(fp.path || '/') + ')';
           var hwLine =
             (fp.screenRes && fp.screenRes !== '—' ? escapeHtml(fp.screenRes) : 'No JS') +
             (fp.pixelRatio && fp.pixelRatio !== 1 ? (' @' + escapeHtml(String(fp.pixelRatio)) + 'x') : '') +
             (fp.cpuCores ? (' · ' + escapeHtml(String(fp.cpuCores)) + 'c') : '') +
             (fp.deviceMemoryGb ? (' · ' + escapeHtml(String(fp.deviceMemoryGb)) + 'GB') : '');
           var gpuLine = fp.webglRenderer
-            ? '<div class="text-[10px] text-base-content/50 truncate max-w-[230px]" title="' + escapeHtml(fp.webglRenderer) + '">' + escapeHtml(fp.webglRenderer) + '</div>'
+            ? '<div class="text-[10px] text-base-content/50 truncate max-w-full md:max-w-[220px]" title="' + escapeHtml(fp.webglRenderer) + '">' + escapeHtml(fp.webglRenderer) + '</div>'
             : '';
           var sigLine = Array.isArray(fp.botSignals) && fp.botSignals.length > 0
             ? '<div class="text-[10px] font-mono text-base-content/50 mt-0.5 max-w-[160px] ms-auto truncate" title="' + escapeHtml(fp.botSignals.join(', ')) + '">' + escapeHtml(fp.botSignals.slice(0, 2).join(', ')) + '</div>'
             : '';
+          var verdictBadge =
+            '<span class="badge badge-xs font-medium ' + botBadgeClass(fp.botCategory) + '">' +
+              escapeHtml(botShortLabel(fp.botCategory)) + (Number(fp.botScore || 0) > 0 ? (' · ' + escapeHtml(String(fp.botScore))) : '') +
+            '</span>';
           return (
-            '<tr class="hover:bg-base-200/40 align-top text-xs">' +
-              '<td class="whitespace-nowrap">' +
-                '<div class="font-mono font-semibold text-base-content">' + escapeHtml(String(fp.fingerprintHash || '—').slice(0, 12)) + '</div>' +
-                '<div class="text-[10px] text-base-content/50 uppercase mt-0.5">' + escapeHtml(fp.locale || 'en') + ' · ' + escapeHtml(formatDeviceLabel(fp.deviceClass)) + '</div>' +
+            '<tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/40 align-top text-xs">' +
+              '<td class="block md:table-cell p-0 md:py-2.5 md:px-3 md:whitespace-nowrap">' +
+                '<div class="flex items-center justify-between gap-2 md:block">' +
+                  '<div class="min-w-0">' +
+                    '<div class="font-mono font-semibold text-base-content">' + escapeHtml(fpShort) + '</div>' +
+                    '<div class="text-[10px] text-base-content/50 uppercase mt-0.5">' + escapeHtml(fp.locale || 'en') + ' · ' + escapeHtml(formatDeviceLabel(fp.deviceClass)) + '</div>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1.5 md:hidden shrink-0">' +
+                    verdictBadge +
+                    makeArchiveItemBtnHtml(fpKey, fpLbl, '') +
+                  '</div>' +
+                '</div>' +
               '</td>' +
-              '<td class="min-w-[140px]">' +
+              '<td class="block md:table-cell p-0 pt-2.5 mt-2.5 border-t border-base-content/8 md:border-0 md:mt-0 md:py-2.5 md:px-3 md:min-w-[140px]">' +
                 '<div class="font-mono text-base-content break-all">' + escapeHtml(fp.path || '/') + '</div>' +
                 '<div class="text-[11px] text-base-content/60 mt-0.5">' + escapeHtml(fp.platform || 'Direct') + '</div>' +
               '</td>' +
-              '<td class="min-w-[150px]">' +
-                '<div class="font-medium text-base-content">' + escapeHtml(fp.browser || 'Unknown') + (fp.browserVersion ? (' ' + escapeHtml(fp.browserVersion)) : '') + '</div>' +
-                '<div class="text-[11px] text-base-content/60">' + escapeHtml(fp.os || 'Unknown') + (fp.osVersion ? (' ' + escapeHtml(fp.osVersion)) : '') + '</div>' +
+              '<td class="block md:table-cell p-0 pt-2 md:py-2.5 md:px-3 md:min-w-[150px]">' +
+                '<span class="md:hidden text-[10px] uppercase tracking-wider text-base-content/45 me-1.5">Browser:</span>' +
+                '<span class="font-medium text-base-content">' + escapeHtml(fp.browser || 'Unknown') + (fp.browserVersion ? (' ' + escapeHtml(fp.browserVersion)) : '') + '</span>' +
+                '<span class="text-[11px] text-base-content/60 md:block"> · ' + escapeHtml(fp.os || 'Unknown') + (fp.osVersion ? (' ' + escapeHtml(fp.osVersion)) : '') + '</span>' +
               '</td>' +
-              '<td class="min-w-[180px]">' +
-                '<div class="font-mono text-[11px] text-base-content/80">' + hwLine + '</div>' +
+              '<td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:min-w-[170px]">' +
+                '<div class="font-mono text-[11px] text-base-content/75">' + hwLine + '</div>' +
                 gpuLine +
               '</td>' +
-              '<td class="whitespace-nowrap">' +
-                '<div class="text-base-content/85">' + escapeHtml(fp.countryCode || '—') + (fp.timezone ? (' · ' + escapeHtml(fp.timezone)) : '') + '</div>' +
-                '<div class="text-[11px] text-base-content/55 tabular-nums">' +
-                  (Number(fp.durationSec || 0) > 0 ? (escapeHtml(formatDurationSec(fp.durationSec)) + ' · ' + escapeHtml(String(fp.maxScrollPct || 0)) + '% scroll') : 'Server hit') +
+              '<td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:whitespace-nowrap">' +
+                '<div class="flex items-center justify-between md:block text-[11px]">' +
+                  '<span class="text-base-content/85">' + escapeHtml(fp.countryCode || '—') + (fp.timezone ? (' · ' + escapeHtml(fp.timezone)) : '') + '</span>' +
+                  '<span class="text-base-content/55 tabular-nums md:block">' +
+                    (Number(fp.durationSec || 0) > 0 ? (escapeHtml(formatDurationSec(fp.durationSec)) + ' · ' + escapeHtml(String(fp.maxScrollPct || 0)) + '% scroll') : 'Server hit') +
+                  '</span>' +
                 '</div>' +
               '</td>' +
-              '<td class="text-end whitespace-nowrap">' +
-                '<span class="badge badge-xs font-medium ' + botBadgeClass(fp.botCategory) + '">' +
-                  escapeHtml(botShortLabel(fp.botCategory)) + (Number(fp.botScore || 0) > 0 ? (' · ' + escapeHtml(String(fp.botScore))) : '') +
-                '</span>' +
-                sigLine +
-              '</td>' +
+              '<td class="hidden md:table-cell text-end whitespace-nowrap">' + verdictBadge + sigLine + '</td>' +
+              '<td class="hidden md:table-cell text-end">' + makeArchiveItemBtnHtml(fpKey, fpLbl, '') + '</td>' +
             '</tr>'
           );
         }).join('');
@@ -758,67 +951,50 @@
     }
 
     if (tbody) {
-      tbody.textContent = '';
-      var rows = Array.isArray(data.topPages) ? data.topPages : [];
+      var rows = (Array.isArray(data.topPages) ? data.topPages : []).filter(function (r) {
+        return !isAnalyticsItemArchived('page:' + String(r.path || '/'));
+      });
       if (rows.length === 0) {
-        var emptyTr = document.createElement('tr');
-        var emptyTd = document.createElement('td');
-        emptyTd.colSpan = 6;
-        emptyTd.className = 'text-center py-10 text-sm text-base-content/55';
-        emptyTd.textContent = 'No page visits recorded yet. Traffic appears automatically as visitors browse the site.';
-        emptyTr.appendChild(emptyTd);
-        tbody.appendChild(emptyTr);
+        tbody.innerHTML =
+          '<tr class="block md:table-row"><td colspan="7" class="block md:table-cell text-center py-10 text-xs sm:text-sm text-base-content/55">No active routes in this view.</td></tr>';
       } else {
         var maxViews = rows.reduce(function (m, r) { return Math.max(m, Number(r.views || 0)); }, 1);
-        rows.forEach(function (row) {
-          var tr = document.createElement('tr');
-          tr.className = 'hover:bg-base-200/40';
-
-          var tdPath = document.createElement('td');
-          tdPath.className = 'min-w-[160px]';
-          var pathText = document.createElement('div');
-          pathText.className = 'font-medium text-sm text-base-content break-all';
-          pathText.textContent = String(row.path || '/');
-          var track = document.createElement('div');
-          track.className = 'mt-1.5 h-1 w-full max-w-[180px] rounded-full bg-base-200 overflow-hidden';
-          track.setAttribute('aria-hidden', 'true');
-          var fill = document.createElement('div');
-          fill.className = 'h-full rounded-full bg-[#95eb4b]/80';
-          fill.style.width = Math.max(4, Math.round((Number(row.views || 0) / maxViews) * 100)) + '%';
-          track.appendChild(fill);
-          tdPath.appendChild(pathText);
-          tdPath.appendChild(track);
-
-          var tdTotal = document.createElement('td');
-          tdTotal.className = 'text-end tabular-nums font-semibold text-base-content';
-          tdTotal.textContent = formatNumber(row.views);
-
-          var tdEn = document.createElement('td');
-          tdEn.className = 'text-end tabular-nums text-base-content/70';
-          tdEn.textContent = formatNumber(row.enViews);
-
-          var tdAr = document.createElement('td');
-          tdAr.className = 'text-end tabular-nums text-base-content/70';
-          tdAr.textContent = formatNumber(row.arViews);
-
-          var tdDur = document.createElement('td');
-          tdDur.className = 'text-end tabular-nums text-base-content/75 whitespace-nowrap';
-          tdDur.textContent = Number(row.avgDurationSec || 0) > 0 ? formatDurationSec(row.avgDurationSec) : '—';
-
-          var tdScroll = document.createElement('td');
-          tdScroll.className = 'text-end tabular-nums text-base-content/75';
-          tdScroll.textContent = Number(row.avgScrollPct || 0) > 0 ? (String(row.avgScrollPct) + '%') : '—';
-
-          tr.appendChild(tdPath);
-          tr.appendChild(tdTotal);
-          tr.appendChild(tdEn);
-          tr.appendChild(tdAr);
-          tr.appendChild(tdDur);
-          tr.appendChild(tdScroll);
-          tbody.appendChild(tr);
-        });
+        tbody.innerHTML = rows.map(function (row) {
+          var pathStr = String(row.path || '/');
+          var key = 'page:' + pathStr;
+          var barPct = Math.max(4, Math.round((Number(row.views || 0) / maxViews) * 100));
+          var durText = Number(row.avgDurationSec || 0) > 0 ? formatDurationSec(row.avgDurationSec) : '—';
+          var scrollText = Number(row.avgScrollPct || 0) > 0 ? (String(row.avgScrollPct) + '%') : '—';
+          return (
+            '<tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/40">' +
+              '<td class="block md:table-cell p-0 md:py-2.5 md:px-3 min-w-[150px]">' +
+                '<div class="flex items-start justify-between gap-2 md:block">' +
+                  '<div class="font-medium text-sm text-base-content break-all">' + escapeHtml(pathStr) + '</div>' +
+                  makeArchiveItemBtnHtml(key, pathStr, 'md:hidden shrink-0 -mt-1 -me-1') +
+                '</div>' +
+                '<div class="mt-1.5 h-1.5 w-full md:max-w-[180px] rounded-full bg-base-200 overflow-hidden" aria-hidden="true">' +
+                  '<div class="h-full rounded-full bg-[#95eb4b]/85" style="width:' + barPct + '%"></div>' +
+                '</div>' +
+                '<div class="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-base-content/8 md:hidden text-xs tabular-nums">' +
+                  '<div><span class="block text-[10px] text-base-content/50">Views</span><strong class="text-base-content">' + escapeHtml(formatNumber(row.views)) + '</strong></div>' +
+                  '<div><span class="block text-[10px] text-base-content/50">EN / AR</span><span class="text-base-content/75">' + escapeHtml(formatNumber(row.enViews)) + ' / ' + escapeHtml(formatNumber(row.arViews)) + '</span></div>' +
+                  '<div><span class="block text-[10px] text-base-content/50">Time</span><span class="text-base-content/75">' + escapeHtml(durText) + '</span></div>' +
+                  '<div><span class="block text-[10px] text-base-content/50">Scroll</span><span class="text-base-content/75">' + escapeHtml(scrollText) + '</span></div>' +
+                '</div>' +
+              '</td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums font-semibold text-base-content">' + escapeHtml(formatNumber(row.views)) + '</td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums text-base-content/70">' + escapeHtml(formatNumber(row.enViews)) + '</td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums text-base-content/70">' + escapeHtml(formatNumber(row.arViews)) + '</td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums text-base-content/75 whitespace-nowrap">' + escapeHtml(durText) + '</td>' +
+              '<td class="hidden md:table-cell text-end tabular-nums text-base-content/75">' + escapeHtml(scrollText) + '</td>' +
+              '<td class="hidden md:table-cell text-end">' + makeArchiveItemBtnHtml(key, pathStr, '') + '</td>' +
+            '</tr>'
+          );
+        }).join('');
       }
     }
+
+    applyAnalyticsVisibility();
   }
 
   async function loadAnalytics(daysOverride) {
@@ -876,10 +1052,123 @@
   }
 
   function initAnalyticsAndTracking() {
+    var panel = document.getElementById('admin-tab-analytics');
     var daysSelect = document.getElementById('analytics-days-select');
     var refreshBtn = document.getElementById('analytics-refresh-btn');
+    var viewTabs = document.getElementById('analytics-view-tabs');
+    var archivedBtn = document.getElementById('analytics-archived-btn');
+    var archivedModal = document.getElementById('analytics-archived-modal');
+    var archivedCloseBtn = document.getElementById('analytics-archived-close-btn');
+    var archivedListEl = document.getElementById('analytics-archived-list');
+    var restoreAllBtn = document.getElementById('analytics-restore-all-btn');
     var trackingForm = document.getElementById('admin-tracking-form');
     var saveTrackingBtn = document.getElementById('save-tracking-btn');
+
+    if (viewTabs) {
+      viewTabs.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-analytics-view]');
+        if (!btn) return;
+        analyticsActiveView = btn.getAttribute('data-analytics-view') || 'all';
+        viewTabs.querySelectorAll('[data-analytics-view]').forEach(function (tabBtn) {
+          var active = tabBtn === btn;
+          tabBtn.setAttribute('aria-selected', active ? 'true' : 'false');
+          tabBtn.className = 'btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium ' +
+            (active ? 'bg-[#95eb4b] text-[#0b120e]' : 'btn-ghost text-base-content/70');
+        });
+        applyAnalyticsVisibility();
+      });
+    }
+
+    if (panel) {
+      panel.addEventListener('click', function (event) {
+        var barBtn = event.target.closest('[data-daily-bar-detail]');
+        if (barBtn) {
+          var detailEl = document.getElementById('analytics-daily-detail');
+          if (detailEl) detailEl.textContent = barBtn.getAttribute('data-daily-bar-detail') || '';
+          return;
+        }
+
+        var widgetBtn = event.target.closest('[data-archive-widget]');
+        if (widgetBtn) {
+          var widgetId = widgetBtn.getAttribute('data-archive-widget');
+          if (!widgetId) return;
+          var card = panel.querySelector('[data-analytics-card="' + CSS.escape(widgetId) + '"]');
+          var cardLabel = (card && card.getAttribute('data-analytics-card-label')) || widgetId;
+          var arch = loadAnalyticsArchive();
+          arch.widgets[widgetId] = cardLabel;
+          saveAnalyticsArchive(arch);
+          applyAnalyticsVisibility();
+          showToast('Archived "' + cardLabel + '" from view.', 'info');
+          return;
+        }
+
+        var itemBtn = event.target.closest('[data-archive-item]');
+        if (itemBtn) {
+          var itemKey = itemBtn.getAttribute('data-archive-item');
+          var itemLabel = itemBtn.getAttribute('data-archive-label') || itemKey;
+          if (!itemKey) return;
+          var arch2 = loadAnalyticsArchive();
+          arch2.items[itemKey] = itemLabel;
+          saveAnalyticsArchive(arch2);
+          if (lastAnalyticsSnapshot) {
+            renderAnalytics(lastAnalyticsSnapshot);
+          } else {
+            applyAnalyticsVisibility();
+          }
+          showToast('Archived from view. Restore anytime via Archived.', 'info');
+        }
+      });
+
+      panel.addEventListener('mouseover', function (event) {
+        var barBtn = event.target.closest('[data-daily-bar-detail]');
+        if (!barBtn) return;
+        var detailEl = document.getElementById('analytics-daily-detail');
+        if (detailEl) detailEl.textContent = barBtn.getAttribute('data-daily-bar-detail') || '';
+      });
+    }
+
+    if (archivedBtn && archivedModal) {
+      archivedBtn.addEventListener('click', function () {
+        renderArchivedModalList();
+        archivedModal.showModal();
+      });
+    }
+
+    if (archivedCloseBtn && archivedModal) {
+      archivedCloseBtn.addEventListener('click', function () {
+        archivedModal.close();
+      });
+    }
+
+    if (archivedListEl) {
+      archivedListEl.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-restore-kind]');
+        if (!btn) return;
+        var kind = btn.getAttribute('data-restore-kind');
+        var key = btn.getAttribute('data-restore-key');
+        if (!kind || !key) return;
+        var arch = loadAnalyticsArchive();
+        if (kind === 'widget') delete arch.widgets[key];
+        else delete arch.items[key];
+        saveAnalyticsArchive(arch);
+        renderArchivedModalList();
+        if (lastAnalyticsSnapshot) renderAnalytics(lastAnalyticsSnapshot);
+        else applyAnalyticsVisibility();
+        showToast('Restored to dashboard view.', 'success');
+      });
+    }
+
+    if (restoreAllBtn) {
+      restoreAllBtn.addEventListener('click', function () {
+        saveAnalyticsArchive({ widgets: {}, items: {} });
+        renderArchivedModalList();
+        if (lastAnalyticsSnapshot) renderAnalytics(lastAnalyticsSnapshot);
+        else applyAnalyticsVisibility();
+        showToast('All archived items and cards restored.', 'success');
+      });
+    }
+
+    applyAnalyticsVisibility();
 
     if (daysSelect) {
       daysSelect.addEventListener('change', function () {
@@ -891,15 +1180,12 @@
 
     if (refreshBtn) {
       refreshBtn.addEventListener('click', function () {
-        var origText = refreshBtn.textContent;
         refreshBtn.disabled = true;
-        refreshBtn.textContent = 'Refreshing…';
         loadAnalytics()
           .then(function () { showToast('Analytics updated.', 'success'); })
           .catch(function (err) { showToast(err.message || 'Unable to refresh analytics.', 'error'); })
           .finally(function () {
             refreshBtn.disabled = false;
-            refreshBtn.textContent = origText;
           });
       });
     }
@@ -1737,10 +2023,15 @@
   function updateNavNewLeadsBadge(leadsArr) {
     if (!Array.isArray(leadsArr)) return;
     var navNew = document.getElementById('admin-nav-new-leads-count');
+    var mobileNavNew = document.getElementById('admin-mobile-new-leads-count');
     var newCount = leadsArr.filter(function (l) { return l && l.status === 'New'; }).length;
     var repliedCount = leadsArr.filter(function (l) { return l && l.status === 'Replied'; }).length;
     var syncedCount = leadsArr.filter(function (l) { return l && l.webhookStatus === 'synced'; }).length;
     if (navNew) navNew.textContent = String(newCount);
+    if (mobileNavNew) {
+      mobileNavNew.textContent = String(newCount);
+      mobileNavNew.classList.toggle('hidden', newCount <= 0);
+    }
     var totalEl = document.getElementById('inbox-stat-total');
     var newEl = document.getElementById('inbox-stat-new');
     var repliedEl = document.getElementById('inbox-stat-replied');
@@ -1754,6 +2045,7 @@
   function renderLeadRowHtml(lead) {
     var sync = syncBadgeSpec(lead.webhookStatus);
     var localeLabel = String(lead.locale || 'en').toUpperCase();
+    var isArchived = lead.status === 'Archived';
     var attemptsLine = lead.webhookAttempts > 0
       ? '<div class="text-[11px] font-mono text-base-content/55 tabular-nums mt-1">Attempts: ' +
         escapeHtml(lead.webhookAttempts) +
@@ -1768,37 +2060,49 @@
     var volumeLine = lead.monthlyVolume
       ? '<div class="text-xs text-base-content/60 mt-0.5">' + escapeHtml(lead.monthlyVolume) + '</div>'
       : '';
+    var archiveBtnCls = isArchived
+      ? 'btn-ghost border border-[#95eb4b]/40 text-[#233927] dark:text-[#95eb4b]'
+      : 'btn-ghost border border-base-content/12 text-base-content/70 hover:text-error';
 
     return (
-      '<tr data-lead-id="' + escapeHtml(lead.id) + '" class="hover:bg-base-200/35 align-top">' +
-        '<td class="whitespace-nowrap">' +
-          '<div class="font-mono text-xs font-semibold tabular-nums text-base-content">' + escapeHtml(lead.referenceId) + '</div>' +
-          '<time datetime="' + escapeHtml(lead.createdAt) + '" class="block text-xs text-base-content/55 tabular-nums mt-0.5">' + escapeHtml(formatDate(lead.createdAt, true)) + '</time>' +
+      '<tr data-lead-id="' + escapeHtml(lead.id) + '" class="block md:table-row rounded-2xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-4 md:p-0 hover:bg-base-200/35 align-top">' +
+        '<td class="block md:table-cell p-0 md:py-3 md:px-3 md:whitespace-nowrap">' +
+          '<div class="flex items-center justify-between gap-2 md:block">' +
+            '<div>' +
+              '<div class="font-mono text-xs font-semibold tabular-nums text-base-content">' + escapeHtml(lead.referenceId) + '</div>' +
+              '<time datetime="' + escapeHtml(lead.createdAt) + '" class="block text-[11px] sm:text-xs text-base-content/55 tabular-nums mt-0.5">' + escapeHtml(formatDate(lead.createdAt, true)) + '</time>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 md:hidden">' +
+              '<span class="badge badge-xs badge-ghost font-mono uppercase">' + escapeHtml(localeLabel) + '</span>' +
+              '<span data-lead-sync-badge class="badge badge-xs font-medium ' + sync.cls + '">' + escapeHtml(sync.label) + '</span>' +
+            '</div>' +
+          '</div>' +
         '</td>' +
-        '<td class="min-w-[200px]">' +
-          '<div class="font-medium text-base-content">' + escapeHtml(lead.fullName) + '</div>' +
+        '<td class="block md:table-cell p-0 pt-2.5 mt-2.5 border-t border-base-content/8 md:border-0 md:mt-0 md:py-3 md:px-3 md:min-w-[200px]">' +
+          '<div class="font-medium text-sm text-base-content">' + escapeHtml(lead.fullName) + '</div>' +
           '<div class="text-xs text-base-content/70">' + escapeHtml(lead.company) + '</div>' +
           '<div class="text-xs text-base-content/65 break-all mt-0.5"><a href="mailto:' + escapeHtml(lead.email) + '" class="link link-hover">' + escapeHtml(lead.email) + '</a></div>' +
           '<div class="font-mono text-xs text-base-content/55 tabular-nums">' + escapeHtml(lead.phone) + '</div>' +
         '</td>' +
-        '<td><span class="badge badge-sm badge-ghost font-mono text-[11px] uppercase">' + escapeHtml(localeLabel) + '</span></td>' +
-        '<td class="min-w-[150px]"><div class="text-sm font-medium text-base-content">' + escapeHtml(lead.focusArea) + '</div>' + volumeLine + '</td>' +
-        '<td>' +
-          '<select data-lead-status-select="' + escapeHtml(lead.id) + '" aria-label="Workflow status for ' + escapeHtml(lead.referenceId) + '" class="select select-xs sm:select-sm w-28 rounded-lg bg-base-200/50 border-base-content/15">' +
+        '<td class="hidden md:table-cell"><span class="badge badge-sm badge-ghost font-mono text-[11px] uppercase">' + escapeHtml(localeLabel) + '</span></td>' +
+        '<td class="block md:table-cell p-0 pt-2 md:py-3 md:px-3 md:min-w-[150px]"><div class="text-xs sm:text-sm font-medium text-base-content">' + escapeHtml(lead.focusArea) + '</div>' + volumeLine + '</td>' +
+        '<td class="block md:table-cell p-0 pt-3 md:py-3 md:px-3">' +
+          '<select data-lead-status-select="' + escapeHtml(lead.id) + '" aria-label="Workflow status for ' + escapeHtml(lead.referenceId) + '" class="select select-xs sm:select-sm w-full md:w-28 rounded-lg bg-base-200/50 border-base-content/15">' +
             '<option value="New"' + (lead.status === 'New' ? ' selected' : '') + '>New</option>' +
             '<option value="Replied"' + (lead.status === 'Replied' ? ' selected' : '') + '>Replied</option>' +
             '<option value="Archived"' + (lead.status === 'Archived' ? ' selected' : '') + '>Archived</option>' +
           '</select>' +
         '</td>' +
-        '<td class="min-w-[165px]">' +
+        '<td class="hidden md:table-cell md:min-w-[165px]">' +
           '<span data-lead-sync-badge class="badge badge-sm font-medium ' + sync.cls + '">' + escapeHtml(sync.label) + '</span>' +
           attemptsLine +
           errLine +
         '</td>' +
-        '<td class="text-end whitespace-nowrap">' +
-          '<div class="inline-flex flex-wrap justify-end gap-1.5">' +
-            '<button type="button" data-lead-retry-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs btn-outline rounded-full border-base-content/15">Retry sync</button>' +
-            '<button type="button" data-lead-brief-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs btn-ghost rounded-full border border-base-content/12">Brief</button>' +
+        '<td class="block md:table-cell p-0 pt-3 mt-3 border-t border-base-content/8 md:border-0 md:mt-0 md:py-3 md:px-3 md:text-end md:whitespace-nowrap">' +
+          '<div class="flex flex-wrap md:inline-flex md:justify-end gap-1.5">' +
+            '<button type="button" data-lead-brief-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs h-8 md:h-6 btn-ghost rounded-full border border-base-content/12 flex-1 md:flex-none">Brief</button>' +
+            '<button type="button" data-lead-retry-btn="' + escapeHtml(lead.id) + '" class="btn btn-xs h-8 md:h-6 btn-outline rounded-full border-base-content/15 flex-1 md:flex-none">Retry sync</button>' +
+            '<button type="button" data-lead-archive-btn="' + escapeHtml(lead.id) + '" data-lead-archive-target="' + (isArchived ? 'New' : 'Archived') + '" class="btn btn-xs h-8 md:h-6 rounded-full ' + archiveBtnCls + ' flex-1 md:flex-none">' + (isArchived ? 'Restore' : 'Archive') + '</button>' +
           '</div>' +
         '</td>' +
       '</tr>'
@@ -1993,26 +2297,45 @@
       }
     }
 
+    var inboxHideArchived = true;
+    var quickPillsEl = document.getElementById('inbox-quick-pills');
+
+    function syncQuickPillsUi(activeValue) {
+      if (!quickPillsEl) return;
+      quickPillsEl.querySelectorAll('[data-inbox-pill]').forEach(function (btn) {
+        var val = btn.getAttribute('data-inbox-pill');
+        var isActive = val === activeValue;
+        btn.className = 'btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium ' +
+          (isActive ? 'bg-[#95eb4b] text-[#0b120e]' : 'btn-ghost text-base-content/70');
+      });
+    }
+
     function renderLeadsTable(leads) {
       state.leads = Array.isArray(leads) ? leads : [];
       state.leadsById.clear();
       state.leads.forEach(function (l) { state.leadsById.set(l.id, l); });
 
-      if (countBadge) {
-        countBadge.textContent = state.leads.length + ' ' + (state.leads.length === 1 ? 'lead' : 'leads');
-      }
       if (!buildFilterQuery()) {
         updateNavNewLeadsBadge(state.leads);
       }
+
+      var statusVal = statusFilter ? statusFilter.value.trim() : '';
+      var visibleLeads = (!statusVal && inboxHideArchived)
+        ? state.leads.filter(function (l) { return l && l.status !== 'Archived'; })
+        : state.leads;
+
+      if (countBadge) {
+        countBadge.textContent = visibleLeads.length + ' ' + (visibleLeads.length === 1 ? 'lead' : 'leads');
+      }
       if (!tbody) return;
 
-      if (state.leads.length === 0) {
+      if (visibleLeads.length === 0) {
         tbody.innerHTML =
-          '<tr id="inbox-empty-row"><td colspan="7" class="text-center py-10 text-base-content/65">No contact leads match the current filters.</td></tr>';
+          '<tr id="inbox-empty-row" class="block md:table-row"><td colspan="7" class="block md:table-cell text-center py-10 text-sm text-base-content/60">No contact leads match the current filters.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = state.leads.map(renderLeadRowHtml).join('');
+      tbody.innerHTML = visibleLeads.map(renderLeadRowHtml).join('');
     }
 
     function patchLeadRow(updatedLead) {
@@ -2020,6 +2343,12 @@
       var idx = state.leads.findIndex(function (l) { return l.id === updatedLead.id; });
       if (idx !== -1) state.leads[idx] = updatedLead;
       if (!buildFilterQuery()) updateNavNewLeadsBadge(state.leads);
+
+      var statusVal = statusFilter ? statusFilter.value.trim() : '';
+      if (!statusVal && inboxHideArchived && updatedLead.status === 'Archived') {
+        renderLeadsTable(state.leads);
+        return;
+      }
 
       if (tbody) {
         var row = tbody.querySelector('tr[data-lead-id="' + CSS.escape(updatedLead.id) + '"]');
@@ -2324,8 +2653,29 @@
       });
     }
 
+    if (quickPillsEl) {
+      quickPillsEl.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-inbox-pill]');
+        if (!btn) return;
+        var pillVal = btn.getAttribute('data-inbox-pill');
+        if (pillVal === 'active') {
+          inboxHideArchived = true;
+          if (statusFilter) statusFilter.value = '';
+        } else {
+          inboxHideArchived = false;
+          if (statusFilter) statusFilter.value = pillVal || '';
+        }
+        syncQuickPillsUi(pillVal);
+        syncExportHref();
+        loadLeads();
+      });
+    }
+
     if (statusFilter) {
       statusFilter.addEventListener('change', function () {
+        var val = statusFilter.value.trim();
+        inboxHideArchived = false;
+        syncQuickPillsUi(val);
         syncExportHref();
         loadLeads();
       });
@@ -2358,7 +2708,12 @@
               if (statusFilter && statusFilter.value && statusFilter.value !== data.lead.status) {
                 loadLeads();
               }
-              showToast('Lead ' + data.lead.referenceId + ' marked as ' + data.lead.status + '.', 'success');
+              showToast(
+                data.lead.status === 'Archived'
+                  ? ('Lead ' + data.lead.referenceId + ' archived.')
+                  : ('Lead ' + data.lead.referenceId + ' marked as ' + data.lead.status + '.'),
+                'success'
+              );
             }
           })
           .catch(function (err) {
@@ -2371,6 +2726,38 @@
       });
 
       tbody.addEventListener('click', function (event) {
+        var archiveBtn = event.target.closest('[data-lead-archive-btn]');
+        if (archiveBtn) {
+          var aId = archiveBtn.getAttribute('data-lead-archive-btn');
+          var targetStatus = archiveBtn.getAttribute('data-lead-archive-target') || 'Archived';
+          if (!aId) return;
+          archiveBtn.disabled = true;
+
+          apiFetch('/api/admin/leads/' + encodeURIComponent(aId), {
+            method: 'PATCH',
+            body: { status: targetStatus }
+          })
+            .then(function (data) {
+              if (data && data.lead) {
+                patchLeadRow(data.lead);
+                if (statusFilter && statusFilter.value && statusFilter.value !== data.lead.status) {
+                  loadLeads();
+                }
+                showToast(
+                  data.lead.status === 'Archived'
+                    ? ('Archived ' + data.lead.referenceId + ' from active view.')
+                    : ('Restored ' + data.lead.referenceId + ' to inbox.'),
+                  'success'
+                );
+              }
+            })
+            .catch(function (err) {
+              archiveBtn.disabled = false;
+              showToast(err.message || 'Failed to update lead.', 'error');
+            });
+          return;
+        }
+
         var retryBtn = event.target.closest('[data-lead-retry-btn]');
         if (retryBtn) {
           var leadId = retryBtn.getAttribute('data-lead-retry-btn');

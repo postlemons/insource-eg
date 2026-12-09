@@ -84,6 +84,7 @@ export interface HomePageData {
         primaryCta: RawButton;
         secondaryCta: RawButton;
         image: ImageAsset;
+        videoSrc?: string;
     };
     metrics: MetricItem[];
     coreServices: ServiceCardItem[];

@@ -12,21 +12,124 @@
 <main id="main-content" class="flex-grow">
   <!-- 01 // FULL-SCREEN SEAMLESS HERO STAGE -->
   <section class="relative w-full min-h-[100dvh] -mt-[68px] sm:-mt-[74px] pt-[68px] sm:pt-[74px] overflow-hidden flex flex-col justify-between bg-base-100">
-    <!-- Full-Bleed Background Hero Image Merging Seamlessly into Page Background -->
-    <div class="absolute inset-0 z-0 pointer-events-none select-none">
-      <img
-        src="<%= data.hero.image.src %>"
-        alt="<%= data.hero.image.alt %>"
-        width="1920"
-        height="1080"
-        fetchpriority="high"
-        decoding="async"
-        class="w-full h-full object-cover object-center scale-105"
-      />
+    <!-- Full-Bleed Background Hero Media (Image -> Video Smooth Crossfade on Full Load) -->
+    <div class="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
+      <div id="hero-media-stage" class="absolute inset-0 w-full h-full scale-105">
+        <img
+          id="hero-fallback-image"
+          src="<%= data.hero.image.src %>"
+          alt="<%= data.hero.image.alt %>"
+          width="1920"
+          height="1080"
+          fetchpriority="high"
+          decoding="async"
+          class="absolute inset-0 w-full h-full object-cover object-center opacity-100 transition-opacity duration-1000 ease-in-out"
+        />
+        <% if (data.hero.videoSrc) { %>
+          <video
+            id="hero-bg-video"
+            data-src="<%= data.hero.videoSrc %>"
+            class="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-1000 ease-in-out"
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-hidden="true"
+            tabindex="-1"
+          ></video>
+        <% } %>
+      </div>
       <div class="absolute inset-0 bg-gradient-to-b from-[#0b110e]/75 via-[#0b110e]/70 to-base-100"></div>
       <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_15%,rgba(11,17,14,0.65)_100%)]"></div>
       <div class="absolute inset-x-0 bottom-0 h-36 sm:h-48 bg-gradient-to-t from-base-100 via-base-100/60 to-transparent"></div>
     </div>
+    <% if (data.hero.videoSrc) { %>
+    <script>
+      (function () {
+        var video = document.getElementById('hero-bg-video');
+        var img = document.getElementById('hero-fallback-image');
+        if (!video || !img) return;
+
+        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) return;
+
+        var src = video.getAttribute('data-src');
+        if (!src) return;
+
+        var crossfaded = false;
+
+        function startCrossfade() {
+          if (crossfaded) return;
+          var playPromise;
+          try {
+            playPromise = video.play();
+          } catch (e) {
+            return;
+          }
+
+          var reveal = function () {
+            if (crossfaded) return;
+            crossfaded = true;
+            window.requestAnimationFrame(function () {
+              video.classList.remove('opacity-0');
+              video.classList.add('opacity-100');
+              img.classList.remove('opacity-100');
+              img.classList.add('opacity-0');
+              img.dataset.videoActive = 'true';
+            });
+          };
+
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(reveal).catch(function () {
+              // Autoplay blocked: keep fallback image visible
+            });
+          } else {
+            reveal();
+          }
+        }
+
+        function loadHeroVideo() {
+          video.preload = 'auto';
+          video.src = src;
+          video.addEventListener('canplaythrough', startCrossfade, { once: true });
+          video.addEventListener('error', function () {
+            video.classList.add('opacity-0');
+            img.classList.remove('opacity-0');
+            img.classList.add('opacity-100');
+          });
+          video.load();
+
+          if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (entries) {
+              if (!crossfaded) return;
+              var visible = entries[0] && entries[0].isIntersecting;
+              if (visible) {
+                var p = video.play();
+                if (p && typeof p.catch === 'function') p.catch(function () {});
+              } else {
+                video.pause();
+              }
+            }, { threshold: 0.05 });
+            io.observe(video);
+          }
+        }
+
+        window.addEventListener('pagehide', function () {
+          try {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+          } catch (e) {}
+        });
+
+        if (document.readyState === 'complete') {
+          loadHeroVideo();
+        } else {
+          window.addEventListener('load', loadHeroVideo, { once: true });
+        }
+      })();
+    </script>
+    <% } %>
 
     <!-- Main Centered Hero Copy -->
     <div class="relative z-10 flex-grow flex flex-col items-center justify-center text-center px-5 sm:px-10 pt-12 sm:pt-20 pb-10 max-w-5xl mx-auto">

@@ -535,7 +535,9 @@
     var heroDesc = document.querySelector('.hero-desc');
     var heroCtas = document.querySelector('.hero-ctas');
     var heroPanel = document.querySelector('.hero-panel');
-    var heroMedia = document.querySelector('section:first-child img[fetchpriority="high"]');
+    var heroMedia =
+      document.getElementById('hero-media-stage') ||
+      document.querySelector('section:first-child img[fetchpriority="high"]');
 
     function forceHeroVisible() {
       [eyebrow, heroH1, heroDesc, heroCtas, heroPanel, heroMedia].forEach(function (el) {
@@ -543,6 +545,7 @@
         if (typeof window.anime !== 'undefined') {
           window.anime.remove(el);
         }
+        if (el.dataset && el.dataset.videoActive === 'true') return;
         el.style.opacity = '1';
         el.style.transform = 'none';
       });

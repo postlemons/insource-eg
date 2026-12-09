@@ -40,7 +40,7 @@ const OG_CARDS: OgCardSpec[] = [
     accentWord: 'MENA & U.S. teams.',
     description:
       'Over 8 years of delivery and 200+ dedicated specialists embedded directly inside our partners’ sales, support, and CRM workflows.',
-    image: '/images/editorial/about-cairo-reach.webp',
+    image: '/images/editorial/about-insource-reach.webp',
     footerTag: '8+ Years · 200+ Specialists · 4 Hubs',
   },
   {
@@ -71,7 +71,7 @@ const OG_CARDS: OgCardSpec[] = [
     description:
       'Share your channels, target markets, and onboarding timeline. Our operations lead reviews every brief directly and replies within 3 business days.',
     image: '/images/editorial/about-ownership.webp',
-    footerTag: 'Info@insource-eg.com · +201033577311',
+    footerTag: 'Info@insource-eg.com · Dubai · Cairo',
   },
   {
     key: 'blog',

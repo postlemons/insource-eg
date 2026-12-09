@@ -127,6 +127,7 @@ export interface UiDictionary {
         secondaryCtaHref: string;
         imageSrc: string;
         imageAlt: string;
+        videoSrc?: string;
         scrollAria: string;
         scrollLabel: string;
     };

@@ -89,167 +89,266 @@
     return 'Human';
   }
 %>
-<div class="space-y-8">
-  <!-- Header & Period Controls -->
-  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div class="space-y-6 sm:space-y-8">
+  <!-- Header & Touch-Friendly Period / Archive Controls -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
     <div class="min-w-0">
-      <h2 class="font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.03em] text-base-content">
-        Traffic &amp; visitor intelligence
+      <h2 class="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.03em] text-base-content">
+        Traffic &amp; visitor overview
       </h2>
-      <p class="text-sm text-base-content/60 mt-1">
-        MongoDB-backed visitor telemetry: platforms, browser &amp; OS agents, bot detection, full device fingerprints, and reading engagement.
+      <p class="text-xs sm:text-sm text-base-content/60 mt-1 leading-relaxed">
+        Live site traffic, engagement, visitor signals, and quick controls to archive items or hide cards from your view.
       </p>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
       <label for="analytics-days-select" class="sr-only">Analytics time range</label>
       <select
         id="analytics-days-select"
         aria-label="Analytics time range"
-        class="select select-sm w-auto rounded-full bg-base-200/70 border-base-content/12 text-base-content font-medium ps-4 pe-9"
+        class="select select-sm h-10 w-auto rounded-full bg-base-200/75 border-base-content/12 text-base-content font-medium ps-4 pe-9 text-xs sm:text-sm"
       >
         <option value="7">Last 7 days</option>
         <option value="30" selected>Last 30 days</option>
         <option value="90">Last 90 days</option>
       </select>
+
       <button
         id="analytics-refresh-btn"
         type="button"
-        class="btn btn-sm btn-ghost rounded-full border border-base-content/12 font-medium text-xs px-4 shrink-0"
+        class="btn btn-sm h-10 btn-ghost rounded-full border border-base-content/12 font-medium text-xs px-4 gap-1.5 shrink-0"
       >
-        Refresh
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <button
+        id="analytics-archived-btn"
+        type="button"
+        class="btn btn-sm h-10 btn-ghost rounded-full border border-base-content/12 font-medium text-xs px-3.5 gap-1.5 shrink-0"
+        title="View and restore archived analytics items or hidden cards"
+      >
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="20" height="5" x="2" y="3" rx="1" />
+          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+          <path d="M10 12h4" />
+        </svg>
+        <span>Archived</span>
+        <span id="analytics-archived-count" class="badge badge-xs bg-base-300 text-base-content/80 border-0 font-semibold tabular-nums">0</span>
       </button>
     </div>
   </div>
 
-  <!-- 3-Row Editorial KPI Ledger (Traffic + Engagement + Fingerprints & Bots) -->
-  <div class="border-y border-base-content/10 divide-y divide-base-content/10">
-    <!-- Row 1: Traffic & Conversion Totals -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
-      <div class="py-5 pe-4 lg:pe-6">
-        <p class="text-xs font-medium text-base-content/60">Total page views</p>
-        <p id="analytics-total-views" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-base-content">
+  <!-- Sub-View Quick Filter Pills (1-Tap Section Focus on Mobile & Desktop) -->
+  <div class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+    <div
+      id="analytics-view-tabs"
+      role="tablist"
+      aria-label="Filter analytics sections"
+      class="inline-flex items-center gap-1.5 p-1 rounded-full bg-base-200/70 border border-base-content/10 min-w-max"
+    >
+      <button
+        type="button"
+        role="tab"
+        data-analytics-view="all"
+        aria-selected="true"
+        class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium bg-[#95eb4b] text-[#0b120e]"
+      >
+        All
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-analytics-view="traffic"
+        aria-selected="false"
+        class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70"
+      >
+        Traffic &amp; Pages
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-analytics-view="audience"
+        aria-selected="false"
+        class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70"
+      >
+        Audience &amp; Tech
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-analytics-view="visitors"
+        aria-selected="false"
+        class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70"
+      >
+        Visitors &amp; Bots
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-analytics-view="tracking"
+        aria-selected="false"
+        class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70"
+      >
+        Tracking
+      </button>
+    </div>
+  </div>
+
+  <!-- Clean Rounded KPI Cards (Mobile-First 2-Col Grid, Desktop 4-Col Grid) -->
+  <div data-analytics-group="traffic" class="space-y-3">
+    <!-- Primary 4 KPIs -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
+        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Total page views</p>
+        <p id="analytics-total-views" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-base-content">
           <%= Number(a.totals.pageviews || 0).toLocaleString('en-US') %>
         </p>
-        <p class="mt-1.5 text-xs text-base-content/55">Public EN &amp; AR visits</p>
+        <p class="mt-1.5 text-[11px] sm:text-xs text-base-content/55">Public EN &amp; AR visits</p>
       </div>
 
-      <div class="py-5 ps-4 lg:px-6">
-        <p class="text-xs font-medium text-base-content/60">English share</p>
-        <p id="analytics-en-pct" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
+      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
+        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Contact submissions</p>
+        <p id="analytics-conversions" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-base-content">
+          <%= Number(a.totals.conversions || 0).toLocaleString('en-US') %>
+        </p>
+        <p id="analytics-conversion-rate-desc" class="mt-1.5 text-[11px] sm:text-xs text-base-content/55 tabular-nums">
+          <%= a.totals.conversionRate %>% conversion rate
+        </p>
+      </div>
+
+      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
+        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Likely human views</p>
+        <p id="analytics-human-views" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
+          <%= Number(a.totals.humanViews || 0).toLocaleString('en-US') %>
+        </p>
+        <p class="mt-1.5 text-[11px] sm:text-xs text-base-content/55">Passed bot checks</p>
+      </div>
+
+      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
+        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Avg. visit time</p>
+        <p id="analytics-avg-visit-time" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-base-content">
+          <%= fmtDur(a.totals.avgVisitSec) %>
+        </p>
+        <p class="mt-1.5 text-[11px] sm:text-xs text-base-content/55">Active foreground time</p>
+      </div>
+    </div>
+
+    <!-- Secondary Engagement & Quality Metrics -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">English share</p>
+        <p id="analytics-en-pct" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]">
           <%= a.localeSplit.enPct %>%
         </p>
-        <p id="analytics-en-views-desc" class="mt-1.5 text-xs text-base-content/55 tabular-nums">
+        <p id="analytics-en-views-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
           <%= Number(a.totals.enViews || 0).toLocaleString('en-US') %> English visits
         </p>
       </div>
 
-      <div class="py-5 pe-4 lg:px-6">
-        <p class="text-xs font-medium text-base-content/60">Arabic share</p>
-        <p id="analytics-ar-pct" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-base-content">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Arabic share</p>
+        <p id="analytics-ar-pct" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
           <%= a.localeSplit.arPct %>%
         </p>
-        <p id="analytics-ar-views-desc" class="mt-1.5 text-xs text-base-content/55 tabular-nums">
+        <p id="analytics-ar-views-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
           <%= Number(a.totals.arViews || 0).toLocaleString('en-US') %> Arabic visits
         </p>
       </div>
 
-      <div class="py-5 ps-4 lg:ps-6">
-        <p class="text-xs font-medium text-base-content/60">Contact submissions</p>
-        <p id="analytics-conversions" class="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] tabular-nums text-base-content">
-          <%= Number(a.totals.conversions || 0).toLocaleString('en-US') %>
-        </p>
-        <p id="analytics-conversion-rate-desc" class="mt-1.5 text-xs text-base-content/55 tabular-nums">
-          <%= a.totals.conversionRate %>% conversion rate
-        </p>
-      </div>
-    </div>
-
-    <!-- Row 2: Active Engagement Metrics -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10 bg-base-200/20">
-      <div class="py-4 pe-4 lg:pe-6">
-        <p class="text-xs font-medium text-base-content/60">Avg. visit time</p>
-        <p id="analytics-avg-visit-time" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
-          <%= fmtDur(a.totals.avgVisitSec) %>
-        </p>
-        <p class="mt-1 text-xs text-base-content/50">Active foreground time</p>
-      </div>
-
-      <div class="py-4 ps-4 lg:px-6">
-        <p class="text-xs font-medium text-base-content/60">Avg. scroll depth</p>
-        <p id="analytics-avg-scroll" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Avg. scroll depth</p>
+        <p id="analytics-avg-scroll" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]">
           <%= Number(a.totals.avgScrollPct || 0) %>%
         </p>
-        <p class="mt-1 text-xs text-base-content/50">Average page completion</p>
+        <p class="mt-0.5 text-[11px] text-base-content/50 truncate">Page completion</p>
       </div>
 
-      <div class="py-4 pe-4 lg:px-6">
-        <p class="text-xs font-medium text-base-content/60">Unique sessions</p>
-        <p id="analytics-unique-sessions" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Unique sessions</p>
+        <p id="analytics-unique-sessions" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
           <%= Number(a.totals.uniqueSessions || 0).toLocaleString('en-US') %>
         </p>
-        <p id="analytics-pages-per-session-desc" class="mt-1 text-xs text-base-content/50 tabular-nums">
+        <p id="analytics-pages-per-session-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
           <%= Number(a.totals.pagesPerSession || 0) %> pages / session
         </p>
       </div>
 
-      <div class="py-4 ps-4 lg:ps-6">
-        <p class="text-xs font-medium text-base-content/60">Quick bounce rate</p>
-        <p id="analytics-bounce-rate" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Quick bounce rate</p>
+        <p id="analytics-bounce-rate" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
           <%= Number(a.totals.bounceRatePct || 0) %>%
         </p>
-        <p class="mt-1 text-xs text-base-content/50">Single-page exits under 10s</p>
+        <p class="mt-0.5 text-[11px] text-base-content/50 truncate">Exits under 10s</p>
       </div>
-    </div>
 
-    <!-- Row 3: Visitor Fingerprints & Bot Detection -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
-      <div class="py-4 pe-4 lg:pe-6">
-        <p class="text-xs font-medium text-base-content/60">Unique fingerprints</p>
-        <p id="analytics-unique-fingerprints" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Unique fingerprints</p>
+        <p id="analytics-unique-fingerprints" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
           <%= Number(a.totals.uniqueFingerprints || 0).toLocaleString('en-US') %>
         </p>
-        <p class="mt-1 text-xs text-base-content/50">Distinct browser &amp; GPU hashes</p>
+        <p class="mt-0.5 text-[11px] text-base-content/50 truncate">Distinct devices</p>
       </div>
 
-      <div class="py-4 ps-4 lg:px-6">
-        <p class="text-xs font-medium text-base-content/60">Likely human views</p>
-        <p id="analytics-human-views" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
-          <%= Number(a.totals.humanViews || 0).toLocaleString('en-US') %>
-        </p>
-        <p class="mt-1 text-xs text-base-content/50">Passed bot heuristics</p>
-      </div>
-
-      <div class="py-4 pe-4 lg:px-6">
-        <p class="text-xs font-medium text-base-content/60">Suspected bots</p>
-        <p id="analytics-suspected-bots" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-error">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Suspected bots</p>
+        <p id="analytics-suspected-bots" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-error">
           <%= Number(a.totals.suspectedBots || 0).toLocaleString('en-US') %>
         </p>
-        <p id="analytics-bot-rate-desc" class="mt-1 text-xs text-base-content/50 tabular-nums">
-          <%= Number(a.totals.botRatePct || 0) %>% total automated share
+        <p id="analytics-bot-rate-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
+          <%= Number(a.totals.botRatePct || 0) %>% automated share
         </p>
       </div>
 
-      <div class="py-4 ps-4 lg:ps-6">
-        <p class="text-xs font-medium text-base-content/60">Verified &amp; AI crawlers</p>
-        <p id="analytics-crawlers-count" class="mt-1.5 font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.02em] tabular-nums text-base-content">
+      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
+        <p class="text-[11px] font-medium text-base-content/60">Search &amp; AI bots</p>
+        <p id="analytics-crawlers-count" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
           <%= crawlersTotal.toLocaleString('en-US') %>
         </p>
-        <p id="analytics-crawlers-desc" class="mt-1 text-xs text-base-content/50 tabular-nums">
-          <%= Number(a.totals.verifiedCrawlers || 0) %> search · <%= Number(a.totals.aiCrawlers || 0) %> AI bots
+        <p id="analytics-crawlers-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
+          <%= Number(a.totals.verifiedCrawlers || 0) %> search · <%= Number(a.totals.aiCrawlers || 0) %> AI
         </p>
       </div>
     </div>
   </div>
 
   <!-- Daily Activity Timeline + Language Ratio -->
-  <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6 space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
+  <div
+    data-analytics-card="daily-activity"
+    data-analytics-card-label="Daily visitor activity"
+    data-analytics-group="traffic"
+    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6 space-y-4"
+  >
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
         <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Daily visitor activity</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">English and Arabic page views grouped by day.</p>
+        <p class="text-xs text-base-content/60 mt-0.5">Tap or hover any bar to inspect English, Arabic, and bot counts.</p>
       </div>
-      <div class="flex items-center gap-4 text-xs text-base-content/65">
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="analytics-split-summary" class="text-xs font-medium text-base-content/75 tabular-nums">
+          EN <%= a.localeSplit.enPct %>% · AR <%= a.localeSplit.arPct %>%
+        </span>
+        <button
+          type="button"
+          data-archive-widget="daily-activity"
+          aria-label="Archive Daily visitor activity card"
+          title="Hide card from view"
+          class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content"
+        >
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/65">
+      <div class="flex items-center gap-4">
         <span class="inline-flex items-center gap-1.5">
           <span class="w-2.5 h-2.5 rounded-xs bg-[#95eb4b]"></span>
           <span>English</span>
@@ -258,49 +357,56 @@
           <span class="w-2.5 h-2.5 rounded-xs bg-base-content/30"></span>
           <span>Arabic</span>
         </span>
-        <span id="analytics-split-summary" class="font-medium text-base-content/75 tabular-nums">
-          EN <%= a.localeSplit.enPct %>% · AR <%= a.localeSplit.arPct %>%
-        </span>
+      </div>
+      <div id="analytics-daily-detail" class="text-[11px] font-mono text-base-content/70 tabular-nums">
+        <% if (daily.length > 0) { const latestPt = daily[daily.length - 1]; %>
+          <%= latestPt.date %> · <%= Number(latestPt.pageviews || 0) %> views (EN <%= Number(latestPt.enViews || 0) %>, AR <%= Number(latestPt.arViews || 0) %>)
+        <% } %>
       </div>
     </div>
 
-    <div id="analytics-daily-chart" class="h-36 flex items-end gap-1.5 sm:gap-2 pt-2">
-      <% if (daily.length === 0) { %>
-        <div class="w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55">
-          Visit any public page to see daily traffic bars appear here.
-        </div>
-      <% } else { %>
-        <% daily.slice(-21).forEach(function (pt) {
-             const total = Number(pt.pageviews || 0);
-             const enV = Number(pt.enViews || 0);
-             const arV = Number(pt.arViews || 0);
-             const botV = Number(pt.botViews || 0);
-             const totalH = Math.max(8, Math.round((total / maxDailyViews) * 100));
-             const enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
-             const arShare = Math.max(0, 100 - enShare);
-             const shortDate = String(pt.date || '').slice(5);
-        %>
-          <div
-            class="flex-1 min-w-[14px] h-full flex flex-col justify-end items-center gap-1.5 group"
-            title="<%= pt.date %> — <%= total %> views (EN <%= enV %>, AR <%= arV %>, Bots <%= botV %>)<%= pt.conversions ? ', ' + pt.conversions + ' leads' : '' %>"
-          >
-            <div class="w-full max-w-[34px] flex-1 flex items-end">
-              <div
-                class="w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-85"
-                style="height: <%= totalH %>%"
-              >
-                <% if (arShare > 0) { %>
-                  <div class="w-full bg-base-content/30" style="height: <%= arShare %>%"></div>
-                <% } %>
-                <% if (enShare > 0) { %>
-                  <div class="w-full bg-[#95eb4b]" style="height: <%= enShare %>%"></div>
-                <% } %>
-              </div>
-            </div>
-            <span class="text-[10px] font-mono text-base-content/45 tabular-nums truncate max-w-full"><%= shortDate %></span>
+    <div class="overflow-x-auto pb-1 -mx-1 px-1">
+      <div id="analytics-daily-chart" class="h-36 flex items-end gap-2 pt-2 min-w-[420px] sm:min-w-0">
+        <% if (daily.length === 0) { %>
+          <div class="w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55">
+            Visit any public page to see daily traffic bars appear here.
           </div>
-        <% }); %>
-      <% } %>
+        <% } else { %>
+          <% daily.slice(-21).forEach(function (pt) {
+               const total = Number(pt.pageviews || 0);
+               const enV = Number(pt.enViews || 0);
+               const arV = Number(pt.arViews || 0);
+               const botV = Number(pt.botViews || 0);
+               const totalH = Math.max(8, Math.round((total / maxDailyViews) * 100));
+               const enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
+               const arShare = Math.max(0, 100 - enShare);
+               const shortDate = String(pt.date || '').slice(5);
+               const detailText = pt.date + ' · ' + total + ' views (EN ' + enV + ', AR ' + arV + ', Bots ' + botV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
+          %>
+            <button
+              type="button"
+              data-daily-bar-detail="<%= detailText %>"
+              class="flex-1 min-w-[26px] sm:min-w-[16px] h-full flex flex-col justify-end items-center gap-1.5 group cursor-pointer focus:outline-none"
+              title="<%= detailText %>"
+            >
+              <div class="w-full max-w-[32px] flex-1 flex items-end">
+                <div
+                  class="w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-80 group-focus:ring-2 group-focus:ring-[#95eb4b]"
+                  style="height: <%= totalH %>%"
+                >
+                  <% if (arShare > 0) { %>
+                    <div class="w-full bg-base-content/30" style="height: <%= arShare %>%"></div>
+                  <% } %>
+                  <% if (enShare > 0) { %>
+                    <div class="w-full bg-[#95eb4b]" style="height: <%= enShare %>%"></div>
+                  <% } %>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono text-base-content/50 tabular-nums"><%= shortDate %></span>
+            </button>
+          <% }); %>
+        <% } %>
+      </div>
     </div>
 
     <div class="w-full h-1.5 rounded-full bg-base-300 overflow-hidden flex" aria-hidden="true">
@@ -317,13 +423,186 @@
     </div>
   </div>
 
-  <!-- Platforms, Browsers & Operating Systems Row -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-    <!-- Top Platforms -->
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top platforms</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Acquisition platforms from referrers, UTM, and in-app browsers.</p>
+  <!-- Most Visited Routes & Top Countries -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 items-start">
+    <!-- Most Visited Routes (Card-Rows on Phone, Table on Desktop) -->
+    <div
+      data-analytics-card="top-pages"
+      data-analytics-card-label="Most visited routes"
+      data-analytics-group="traffic"
+      class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most visited routes</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Top public pages with views, active time, and average scroll depth.</p>
+        </div>
+        <button
+          type="button"
+          data-archive-widget="top-pages"
+          aria-label="Archive Most visited routes card"
+          title="Hide card from view"
+          class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0"
+        >
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/10 md:bg-base-100">
+        <table class="table table-sm w-full block md:table">
+          <thead class="hidden md:table-header-group">
+            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+              <th>Route</th>
+              <th class="text-end">Views</th>
+              <th class="text-end">EN</th>
+              <th class="text-end">AR</th>
+              <th class="text-end">Avg. time</th>
+              <th class="text-end">Scroll</th>
+              <th class="text-end w-10"><span class="sr-only">Archive</span></th>
+            </tr>
+          </thead>
+          <tbody id="analytics-top-pages" class="block md:table-row-group space-y-2.5 md:space-y-0">
+            <% if (topPages.length === 0) { %>
+              <tr class="block md:table-row">
+                <td colspan="7" class="block md:table-cell text-center py-10 text-xs sm:text-sm text-base-content/55">
+                  No page visits recorded yet. Traffic appears automatically as visitors browse the site.
+                </td>
+              </tr>
+            <% } else { %>
+              <% topPages.forEach(function (row) {
+                   const barPct = Math.max(4, Math.round((Number(row.views || 0) / maxTopViews) * 100));
+              %>
+                <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/40">
+                  <td class="block md:table-cell p-0 md:py-2.5 md:px-3 min-w-[150px]">
+                    <div class="flex items-start justify-between gap-2 md:block">
+                      <div class="font-medium text-sm text-base-content break-all"><%= row.path %></div>
+                      <button
+                        type="button"
+                        data-archive-item="page:<%= row.path %>"
+                        data-archive-label="<%= row.path %>"
+                        aria-label="Archive <%= row.path %>"
+                        title="Archive from view"
+                        class="md:hidden btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-error shrink-0 -mt-1 -me-1"
+                      >
+                        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div class="mt-1.5 h-1.5 w-full md:max-w-[180px] rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                      <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= barPct %>%"></div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-base-content/8 md:hidden text-xs tabular-nums">
+                      <div><span class="block text-[10px] text-base-content/50">Views</span><strong class="text-base-content"><%= Number(row.views || 0).toLocaleString('en-US') %></strong></div>
+                      <div><span class="block text-[10px] text-base-content/50">EN / AR</span><span class="text-base-content/75"><%= Number(row.enViews || 0) %> / <%= Number(row.arViews || 0) %></span></div>
+                      <div><span class="block text-[10px] text-base-content/50">Time</span><span class="text-base-content/75"><%= row.avgDurationSec > 0 ? fmtDur(row.avgDurationSec) : '—' %></span></div>
+                      <div><span class="block text-[10px] text-base-content/50">Scroll</span><span class="text-base-content/75"><%= row.avgScrollPct > 0 ? (row.avgScrollPct + '%') : '—' %></span></div>
+                    </div>
+                  </td>
+                  <td class="hidden md:table-cell text-end tabular-nums font-semibold text-base-content"><%= Number(row.views || 0).toLocaleString('en-US') %></td>
+                  <td class="hidden md:table-cell text-end tabular-nums text-base-content/70"><%= Number(row.enViews || 0).toLocaleString('en-US') %></td>
+                  <td class="hidden md:table-cell text-end tabular-nums text-base-content/70"><%= Number(row.arViews || 0).toLocaleString('en-US') %></td>
+                  <td class="hidden md:table-cell text-end tabular-nums text-base-content/75 whitespace-nowrap"><%= row.avgDurationSec > 0 ? fmtDur(row.avgDurationSec) : '—' %></td>
+                  <td class="hidden md:table-cell text-end tabular-nums text-base-content/75"><%= row.avgScrollPct > 0 ? (row.avgScrollPct + '%') : '—' %></td>
+                  <td class="hidden md:table-cell text-end">
+                    <button
+                      type="button"
+                      data-archive-item="page:<%= row.path %>"
+                      data-archive-label="<%= row.path %>"
+                      aria-label="Archive <%= row.path %>"
+                      title="Archive from view"
+                      class="btn btn-ghost btn-xs btn-circle text-base-content/40 hover:text-error"
+                    >
+                      <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Top Countries -->
+    <div
+      data-analytics-card="top-countries"
+      data-analytics-card-label="Top countries"
+      data-analytics-group="traffic"
+      class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top countries</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Visitor regions from geo headers or browser timezone.</p>
+        </div>
+        <button
+          type="button"
+          data-archive-widget="top-countries"
+          aria-label="Archive Top countries card"
+          title="Hide card from view"
+          class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0"
+        >
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="analytics-top-countries" class="space-y-2.5">
+        <% if (topCountries.length === 0) { %>
+          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
+            No country signals recorded yet. Regions populate automatically on live visitor sessions.
+          </div>
+        <% } else { %>
+          <% topCountries.forEach(function (c) {
+               const pct = Math.max(6, Math.round((Number(c.visits || 0) / maxCountryVisits) * 100));
+          %>
+            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="inline-flex items-center justify-center w-8 h-6 rounded-md bg-base-200 font-mono text-[11px] font-semibold text-base-content/80 shrink-0"><%= c.countryCode %></span>
+                  <span class="text-sm font-medium text-base-content truncate"><%= c.countryName %></span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 text-xs tabular-nums">
+                  <span class="font-semibold text-base-content"><%= Number(c.visits || 0).toLocaleString('en-US') %></span>
+                  <span class="text-base-content/55"><%= c.sharePct %>%</span>
+                </div>
+              </div>
+              <div class="h-1 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= pct %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audience & Tech Row: Platforms, Browsers & Operating Systems -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
+    <div
+      data-analytics-card="top-platforms"
+      data-analytics-card-label="Top platforms"
+      data-analytics-group="audience"
+      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top platforms</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Referrers, UTM, and in-app browsers.</p>
+        </div>
+        <button type="button" data-archive-widget="top-platforms" aria-label="Archive Top platforms card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
       <div id="analytics-top-platforms" class="space-y-3">
         <% if (platforms.length === 0) { %>
@@ -344,11 +623,20 @@
       </div>
     </div>
 
-    <!-- Top Browsers -->
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Browser agents</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Parsed user-agent engines across human and automated visits.</p>
+    <div
+      data-analytics-card="top-browsers"
+      data-analytics-card-label="Browser agents"
+      data-analytics-group="audience"
+      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Browser agents</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Parsed user-agent engines across visits.</p>
+        </div>
+        <button type="button" data-archive-widget="top-browsers" aria-label="Archive Browser agents card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
       <div id="analytics-top-browsers" class="space-y-3">
         <% if (browsers.length === 0) { %>
@@ -369,11 +657,20 @@
       </div>
     </div>
 
-    <!-- Top Operating Systems -->
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Operating systems</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, and server/bot OS distribution.</p>
+    <div
+      data-analytics-card="top-os"
+      data-analytics-card-label="Operating systems"
+      data-analytics-group="audience"
+      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Operating systems</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, and server/bot OS share.</p>
+        </div>
+        <button type="button" data-archive-widget="top-os" aria-label="Archive Operating systems card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
       <div id="analytics-top-os" class="space-y-3">
         <% if (operatingSystems.length === 0) { %>
@@ -395,152 +692,22 @@
     </div>
   </div>
 
-  <!-- Bot Detection & Crawler Intelligence -->
-  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-    <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Bot &amp; human classification</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Scored from UA signatures, webdriver, WebGL, burst velocity, and headers.</p>
-      </div>
-      <div id="analytics-bot-breakdown" class="space-y-3">
-        <% if (botBreakdown.length === 0) { %>
-          <p class="text-xs text-base-content/55 py-6 text-center">No traffic classification recorded yet.</p>
-        <% } else { %>
-          <% botBreakdown.forEach(function (b) { %>
-            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="badge badge-xs font-medium <%= botBadgeClass(b.category) %>"><%= b.label %></span>
-                <span class="tabular-nums text-base-content/75"><%= Number(b.visits || 0).toLocaleString('en-US') %> (<%= b.sharePct %>%)</span>
-              </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full <%= b.category === 'human' ? 'bg-[#95eb4b]' : (b.category === 'suspected_bot' ? 'bg-error' : 'bg-warning') %>" style="width: <%= Math.max(4, Number(b.sharePct || 0)) %>%"></div>
-              </div>
-            </div>
-          <% }); %>
-        <% } %>
-      </div>
-    </div>
-
-    <div class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Detected bot &amp; crawler agents</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Top automated user agents, scrapers, headless browsers, and crawlers.</p>
-      </div>
-      <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
-        <table class="table table-sm">
-          <thead>
-            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
-              <th>Agent</th>
-              <th>Classification</th>
-              <th class="text-end">Visits</th>
-              <th class="text-end">Avg. risk</th>
-            </tr>
-          </thead>
-          <tbody id="analytics-bot-agents">
-            <% if (topBotAgents.length === 0) { %>
-              <tr>
-                <td colspan="4" class="text-center py-8 text-xs text-base-content/55">
-                  No suspected bots or crawlers detected in this window.
-                </td>
-              </tr>
-            <% } else { %>
-              <% topBotAgents.forEach(function (ag) { %>
-                <tr class="hover:bg-base-200/40 text-xs">
-                  <td class="font-medium text-base-content"><%= ag.agent %></td>
-                  <td><span class="badge badge-xs font-medium <%= botBadgeClass(ag.category) %>"><%= botShortLabel(ag.category) %></span></td>
-                  <td class="text-end tabular-nums font-semibold"><%= Number(ag.visits || 0).toLocaleString('en-US') %></td>
-                  <td class="text-end tabular-nums font-mono text-base-content/70"><%= ag.avgScore %>/100</td>
-                </tr>
-              <% }); %>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Most Read Sections & Top Countries -->
-  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-    <!-- Most Read Sections -->
-    <div class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most read sections</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Sections visitors actively stop and read, ranked by reads and dwell time.</p>
-      </div>
-
-      <div id="analytics-top-sections" class="space-y-3">
-        <% if (topSections.length === 0) { %>
-          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
-            No section reads recorded yet. As visitors scroll through public pages, top sections appear here.
-          </div>
-        <% } else { %>
-          <% topSections.forEach(function (sec) {
-               const pct = Math.max(6, Math.round((Number(sec.reads || 0) / maxSectionReads) * 100));
-          %>
-            <div class="p-3.5 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
-              <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0 flex items-center gap-2">
-                  <span class="font-medium text-sm text-base-content truncate"><%= sec.sectionLabel %></span>
-                  <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-base-200 text-base-content/60 shrink-0"><%= sec.path %></span>
-                </div>
-                <div class="flex items-center gap-3 shrink-0 text-xs tabular-nums">
-                  <span class="font-semibold text-base-content"><%= Number(sec.reads || 0).toLocaleString('en-US') %> reads</span>
-                  <span class="text-base-content/60">avg <%= fmtDur(sec.avgDwellSec) %></span>
-                </div>
-              </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= pct %>%"></div>
-              </div>
-            </div>
-          <% }); %>
-        <% } %>
-      </div>
-    </div>
-
-    <!-- Top Countries -->
-    <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top countries</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Visitor regions detected via CDN geo headers or browser timezone (salted IP hashes only).</p>
-      </div>
-
-      <div id="analytics-top-countries" class="space-y-3">
-        <% if (topCountries.length === 0) { %>
-          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
-            No country signals recorded yet. Regions populate automatically on live visitor sessions.
-          </div>
-        <% } else { %>
-          <% topCountries.forEach(function (c) {
-               const pct = Math.max(6, Math.round((Number(c.visits || 0) / maxCountryVisits) * 100));
-          %>
-            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="inline-flex items-center justify-center w-8 h-6 rounded-md bg-base-200 font-mono text-[11px] font-semibold text-base-content/80 shrink-0"><%= c.countryCode %></span>
-                  <span class="text-sm font-medium text-base-content truncate"><%= c.countryName %></span>
-                </div>
-                <div class="flex items-center gap-2.5 shrink-0 text-xs tabular-nums">
-                  <span class="font-semibold text-base-content"><%= Number(c.visits || 0).toLocaleString('en-US') %></span>
-                  <span class="text-base-content/55"><%= c.sharePct %>%</span>
-                </div>
-              </div>
-              <div class="h-1 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= pct %>%"></div>
-              </div>
-            </div>
-          <% }); %>
-        <% } %>
-      </div>
-    </div>
-  </div>
-
   <!-- Audience Insights Row: Devices, Traffic Sources, Top CTA Clicks -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-    <!-- Devices -->
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Devices</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, tablet, and crawler share.</p>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
+    <div
+      data-analytics-card="devices"
+      data-analytics-card-label="Devices"
+      data-analytics-group="audience"
+      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Devices</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Desktop, mobile, tablet, and crawler share.</p>
+        </div>
+        <button type="button" data-archive-widget="devices" aria-label="Archive Devices card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
       <div id="analytics-devices" class="space-y-3">
         <% if (devices.length === 0) { %>
@@ -561,33 +728,63 @@
       </div>
     </div>
 
-    <!-- Traffic Sources -->
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Traffic sources</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Raw referrers, UTM campaigns, and direct visits.</p>
+    <div
+      data-analytics-card="referrers"
+      data-analytics-card-label="Traffic sources"
+      data-analytics-group="audience"
+      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Traffic sources</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Raw referrers, UTM campaigns, and direct visits.</p>
+        </div>
+        <button type="button" data-archive-widget="referrers" aria-label="Archive Traffic sources card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
-      <div id="analytics-referrers" class="space-y-2.5">
+      <div id="analytics-referrers" class="space-y-2">
         <% if (referrers.length === 0) { %>
           <p class="text-xs text-base-content/55 py-6 text-center">No source data yet.</p>
         <% } else { %>
           <% referrers.forEach(function (ref) { %>
             <div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">
               <span class="font-medium text-base-content truncate"><%= ref.source %></span>
-              <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(ref.visits || 0).toLocaleString('en-US') %> (<%= ref.sharePct %>%)</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="tabular-nums text-base-content/70"><%= Number(ref.visits || 0).toLocaleString('en-US') %> (<%= ref.sharePct %>%)</span>
+                <button
+                  type="button"
+                  data-archive-item="referrer:<%= ref.source %>"
+                  data-archive-label="Source: <%= ref.source %>"
+                  aria-label="Archive source <%= ref.source %>"
+                  title="Archive from view"
+                  class="btn btn-ghost btn-xs btn-circle h-6 w-6 min-h-0 text-base-content/40 hover:text-error"
+                >
+                  <svg class="w-3 h-3 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
             </div>
           <% }); %>
         <% } %>
       </div>
     </div>
 
-    <!-- Top CTA Clicks -->
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top CTA clicks</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Contact, service, email, and phone actions.</p>
+    <div
+      data-analytics-card="top-clicks"
+      data-analytics-card-label="Top CTA clicks"
+      data-analytics-group="audience"
+      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top CTA clicks</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Contact, service, and email actions.</p>
+        </div>
+        <button type="button" data-archive-widget="top-clicks" aria-label="Archive Top CTA clicks card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
-      <div id="analytics-top-clicks" class="space-y-2.5">
+      <div id="analytics-top-clicks" class="space-y-2">
         <% if (topClicks.length === 0) { %>
           <p class="text-xs text-base-content/55 py-6 text-center">No CTA clicks tracked yet.</p>
         <% } else { %>
@@ -597,9 +794,21 @@
                 <div class="font-medium text-base-content truncate"><%= clk.label %></div>
                 <div class="font-mono text-[10px] text-base-content/50 truncate"><%= clk.path %> → <%= clk.targetHref %></div>
               </div>
-              <span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold tabular-nums shrink-0">
-                <%= Number(clk.clicks || 0).toLocaleString('en-US') %>
-              </span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold tabular-nums">
+                  <%= Number(clk.clicks || 0).toLocaleString('en-US') %>
+                </span>
+                <button
+                  type="button"
+                  data-archive-item="click:<%= clk.path %>|<%= clk.label %>"
+                  data-archive-label="CTA: <%= clk.label %>"
+                  aria-label="Archive CTA <%= clk.label %>"
+                  title="Archive from view"
+                  class="btn btn-ghost btn-xs btn-circle h-6 w-6 min-h-0 text-base-content/40 hover:text-error"
+                >
+                  <svg class="w-3 h-3 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
             </div>
           <% }); %>
         <% } %>
@@ -607,19 +816,202 @@
     </div>
   </div>
 
-  <!-- Recent Visitor Fingerprints Ledger -->
-  <div class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-      <div>
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Recent visitor fingerprints</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Latest 25 sessions with hardware, display, GPU renderer, OS, browser agent, and bot verdict.</p>
+  <!-- Most Read Sections -->
+  <div
+    data-analytics-card="top-sections"
+    data-analytics-card-label="Most read sections"
+    data-analytics-group="audience"
+    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+  >
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div class="min-w-0">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most read sections</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Sections visitors actively stop and read, ranked by reads and dwell time.</p>
       </div>
-      <span class="text-xs font-mono text-base-content/55 tabular-nums">MongoDB live stream</span>
+      <button type="button" data-archive-widget="top-sections" aria-label="Archive Most read sections card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+      </button>
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
-      <table class="table table-xs sm:table-sm">
-        <thead>
+    <div id="analytics-top-sections" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <% if (topSections.length === 0) { %>
+        <div class="md:col-span-2 py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
+          No section reads recorded yet. As visitors scroll through public pages, top sections appear here.
+        </div>
+      <% } else { %>
+        <% topSections.forEach(function (sec) {
+             const pct = Math.max(6, Math.round((Number(sec.reads || 0) / maxSectionReads) * 100));
+        %>
+          <div class="p-3.5 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+              <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+                <span class="font-medium text-sm text-base-content break-words"><%= sec.sectionLabel %></span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-base-200 text-base-content/60 shrink-0"><%= sec.path %></span>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 text-xs tabular-nums">
+                <div>
+                  <span class="font-semibold text-base-content"><%= Number(sec.reads || 0).toLocaleString('en-US') %> reads</span>
+                  <span class="text-base-content/55 ms-1.5">avg <%= fmtDur(sec.avgDwellSec) %></span>
+                </div>
+                <button
+                  type="button"
+                  data-archive-item="section:<%= sec.path %>|<%= sec.sectionLabel %>"
+                  data-archive-label="Section: <%= sec.sectionLabel %>"
+                  aria-label="Archive section <%= sec.sectionLabel %>"
+                  title="Archive from view"
+                  class="btn btn-ghost btn-xs btn-circle h-6 w-6 min-h-0 text-base-content/40 hover:text-error"
+                >
+                  <svg class="w-3 h-3 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+              <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= pct %>%"></div>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Bot Detection & Crawler Intelligence -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 items-start">
+    <div
+      data-analytics-card="bot-breakdown"
+      data-analytics-card-label="Bot & human classification"
+      data-analytics-group="visitors"
+      class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Bot &amp; human classification</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Scored from UA signatures, webdriver, WebGL, burst velocity, and headers.</p>
+        </div>
+        <button type="button" data-archive-widget="bot-breakdown" aria-label="Archive Bot classification card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
+      </div>
+      <div id="analytics-bot-breakdown" class="space-y-2.5">
+        <% if (botBreakdown.length === 0) { %>
+          <p class="text-xs text-base-content/55 py-6 text-center">No traffic classification recorded yet.</p>
+        <% } else { %>
+          <% botBreakdown.forEach(function (b) { %>
+            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="badge badge-xs font-medium <%= botBadgeClass(b.category) %>"><%= b.label %></span>
+                <span class="tabular-nums text-base-content/75"><%= Number(b.visits || 0).toLocaleString('en-US') %> (<%= b.sharePct %>%)</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                <div class="h-full rounded-full <%= b.category === 'human' ? 'bg-[#95eb4b]' : (b.category === 'suspected_bot' ? 'bg-error' : 'bg-warning') %>" style="width: <%= Math.max(4, Number(b.sharePct || 0)) %>%"></div>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+    </div>
+
+    <div
+      data-analytics-card="bot-agents"
+      data-analytics-card-label="Detected bot & crawler agents"
+      data-analytics-group="visitors"
+      class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    >
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Detected bot &amp; crawler agents</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Top automated user agents, scrapers, headless browsers, and crawlers.</p>
+        </div>
+        <button type="button" data-archive-widget="bot-agents" aria-label="Archive Detected bot agents card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content shrink-0">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
+      </div>
+      <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/10 md:bg-base-100">
+        <table class="table table-sm w-full block md:table">
+          <thead class="hidden md:table-header-group">
+            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+              <th>Agent</th>
+              <th>Classification</th>
+              <th class="text-end">Visits</th>
+              <th class="text-end">Avg. risk</th>
+              <th class="text-end w-10"><span class="sr-only">Archive</span></th>
+            </tr>
+          </thead>
+          <tbody id="analytics-bot-agents" class="block md:table-row-group space-y-2 md:space-y-0">
+            <% if (topBotAgents.length === 0) { %>
+              <tr class="block md:table-row">
+                <td colspan="5" class="block md:table-cell text-center py-8 text-xs text-base-content/55">
+                  No suspected bots or crawlers detected in this window.
+                </td>
+              </tr>
+            <% } else { %>
+              <% topBotAgents.forEach(function (ag) { %>
+                <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3 md:p-0 hover:bg-base-200/40 text-xs">
+                  <td class="block md:table-cell p-0 md:py-2.5 md:px-3 font-medium text-base-content">
+                    <div class="flex items-center justify-between gap-2 md:block">
+                      <span class="break-words"><%= ag.agent %></span>
+                      <button
+                        type="button"
+                        data-archive-item="bot:<%= ag.agent %>"
+                        data-archive-label="Bot: <%= ag.agent %>"
+                        aria-label="Archive bot <%= ag.agent %>"
+                        title="Archive from view"
+                        class="md:hidden btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-error shrink-0"
+                      >
+                        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mt-2 md:hidden">
+                      <span class="badge badge-xs font-medium <%= botBadgeClass(ag.category) %>"><%= botShortLabel(ag.category) %></span>
+                      <span class="tabular-nums text-base-content/75"><strong><%= Number(ag.visits || 0).toLocaleString('en-US') %></strong> visits · <span class="font-mono"><%= ag.avgScore %>/100</span></span>
+                    </div>
+                  </td>
+                  <td class="hidden md:table-cell"><span class="badge badge-xs font-medium <%= botBadgeClass(ag.category) %>"><%= botShortLabel(ag.category) %></span></td>
+                  <td class="hidden md:table-cell text-end tabular-nums font-semibold"><%= Number(ag.visits || 0).toLocaleString('en-US') %></td>
+                  <td class="hidden md:table-cell text-end tabular-nums font-mono text-base-content/70"><%= ag.avgScore %>/100</td>
+                  <td class="hidden md:table-cell text-end">
+                    <button
+                      type="button"
+                      data-archive-item="bot:<%= ag.agent %>"
+                      data-archive-label="Bot: <%= ag.agent %>"
+                      aria-label="Archive bot <%= ag.agent %>"
+                      title="Archive from view"
+                      class="btn btn-ghost btn-xs btn-circle text-base-content/40 hover:text-error"
+                    >
+                      <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                    </button>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Visitor Fingerprints Ledger (Responsive Cards on Phone, Clean Table on Desktop) -->
+  <div
+    data-analytics-card="fingerprints"
+    data-analytics-card-label="Recent visitor fingerprints"
+    data-analytics-group="visitors"
+    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+  >
+    <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+      <div class="min-w-0">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Recent visitor fingerprints</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Latest sessions with device, browser, geo, dwell time, and bot verdict. Archive noisy entries anytime.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-[11px] font-mono text-base-content/55 tabular-nums">Live stream</span>
+        <button type="button" data-archive-widget="fingerprints" aria-label="Archive Recent visitor fingerprints card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/10 md:bg-base-100">
+      <table class="table table-xs sm:table-sm w-full block md:table">
+        <thead class="hidden md:table-header-group">
           <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
             <th>Fingerprint</th>
             <th>Route &amp; Platform</th>
@@ -627,45 +1019,71 @@
             <th>Hardware &amp; Display</th>
             <th>Geo &amp; Dwell</th>
             <th class="text-end">Verdict</th>
+            <th class="text-end w-10"><span class="sr-only">Archive</span></th>
           </tr>
         </thead>
-        <tbody id="analytics-fingerprints-tbody">
+        <tbody id="analytics-fingerprints-tbody" class="block md:table-row-group space-y-2.5 md:space-y-0">
           <% if (recentFingerprints.length === 0) { %>
-            <tr>
-              <td colspan="6" class="text-center py-8 text-xs text-base-content/55">
+            <tr class="block md:table-row">
+              <td colspan="7" class="block md:table-cell text-center py-8 text-xs text-base-content/55">
                 No visitor fingerprints captured yet. Browse any public page to stream live fingerprint records.
               </td>
             </tr>
           <% } else { %>
-            <% recentFingerprints.forEach(function (fp) { %>
-              <tr class="hover:bg-base-200/40 align-top text-xs">
-                <td class="whitespace-nowrap">
-                  <div class="font-mono font-semibold text-base-content"><%= String(fp.fingerprintHash || '—').slice(0, 12) %></div>
-                  <div class="text-[10px] text-base-content/50 uppercase mt-0.5"><%= fp.locale %> · <%= fmtDeviceLabel(fp.deviceClass) %></div>
+            <% recentFingerprints.forEach(function (fp) {
+                 const fpKey = String(fp.fingerprintHash || 'unknown') + '|' + String(fp.path || '/') + '|' + String(fp.lastSeenAt || '');
+                 const fpShort = String(fp.fingerprintHash || '—').slice(0, 12);
+            %>
+              <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/40 align-top text-xs">
+                <td class="block md:table-cell p-0 md:py-2.5 md:px-3 md:whitespace-nowrap">
+                  <div class="flex items-center justify-between gap-2 md:block">
+                    <div class="min-w-0">
+                      <div class="font-mono font-semibold text-base-content"><%= fpShort %></div>
+                      <div class="text-[10px] text-base-content/50 uppercase mt-0.5"><%= fp.locale %> · <%= fmtDeviceLabel(fp.deviceClass) %></div>
+                    </div>
+                    <div class="flex items-center gap-1.5 md:hidden shrink-0">
+                      <span class="badge badge-xs font-medium <%= botBadgeClass(fp.botCategory) %>">
+                        <%= botShortLabel(fp.botCategory) %><%= fp.botScore > 0 ? (' · ' + fp.botScore) : '' %>
+                      </span>
+                      <button
+                        type="button"
+                        data-archive-item="fp:<%= fpKey %>"
+                        data-archive-label="Visitor <%= fpShort %> (<%= fp.path %>)"
+                        aria-label="Archive visitor <%= fpShort %>"
+                        title="Archive from view"
+                        class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-error"
+                      >
+                        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  </div>
                 </td>
-                <td class="min-w-[140px]">
+                <td class="block md:table-cell p-0 pt-2.5 mt-2.5 border-t border-base-content/8 md:border-0 md:mt-0 md:py-2.5 md:px-3 md:min-w-[140px]">
                   <div class="font-mono text-base-content break-all"><%= fp.path %></div>
                   <div class="text-[11px] text-base-content/60 mt-0.5"><%= fp.platform %></div>
                 </td>
-                <td class="min-w-[150px]">
-                  <div class="font-medium text-base-content"><%= fp.browser %><%= fp.browserVersion ? (' ' + fp.browserVersion) : '' %></div>
-                  <div class="text-[11px] text-base-content/60"><%= fp.os %><%= fp.osVersion ? (' ' + fp.osVersion) : '' %></div>
+                <td class="block md:table-cell p-0 pt-2 md:py-2.5 md:px-3 md:min-w-[150px]">
+                  <span class="md:hidden text-[10px] uppercase tracking-wider text-base-content/45 me-1.5">Browser:</span>
+                  <span class="font-medium text-base-content"><%= fp.browser %><%= fp.browserVersion ? (' ' + fp.browserVersion) : '' %></span>
+                  <span class="text-[11px] text-base-content/60 md:block"> · <%= fp.os %><%= fp.osVersion ? (' ' + fp.osVersion) : '' %></span>
                 </td>
-                <td class="min-w-[180px]">
-                  <div class="font-mono text-[11px] text-base-content/80">
+                <td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:min-w-[170px]">
+                  <div class="font-mono text-[11px] text-base-content/75">
                     <%= fp.screenRes !== '—' ? fp.screenRes : 'No JS' %><%= fp.pixelRatio && fp.pixelRatio !== 1 ? (' @' + fp.pixelRatio + 'x') : '' %><%= fp.cpuCores ? (' · ' + fp.cpuCores + 'c') : '' %><%= fp.deviceMemoryGb ? (' · ' + fp.deviceMemoryGb + 'GB') : '' %>
                   </div>
                   <% if (fp.webglRenderer) { %>
-                    <div class="text-[10px] text-base-content/50 truncate max-w-[230px]" title="<%= fp.webglRenderer %>"><%= fp.webglRenderer %></div>
+                    <div class="text-[10px] text-base-content/50 truncate max-w-full md:max-w-[220px]" title="<%= fp.webglRenderer %>"><%= fp.webglRenderer %></div>
                   <% } %>
                 </td>
-                <td class="whitespace-nowrap">
-                  <div class="text-base-content/85"><%= fp.countryCode || '—' %><%= fp.timezone ? (' · ' + fp.timezone) : '' %></div>
-                  <div class="text-[11px] text-base-content/55 tabular-nums">
-                    <%= fp.durationSec > 0 ? (fmtDur(fp.durationSec) + ' · ' + fp.maxScrollPct + '% scroll') : 'Server hit' %>
+                <td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:whitespace-nowrap">
+                  <div class="flex items-center justify-between md:block text-[11px]">
+                    <span class="text-base-content/85"><%= fp.countryCode || '—' %><%= fp.timezone ? (' · ' + fp.timezone) : '' %></span>
+                    <span class="text-base-content/55 tabular-nums md:block">
+                      <%= fp.durationSec > 0 ? (fmtDur(fp.durationSec) + ' · ' + fp.maxScrollPct + '% scroll') : 'Server hit' %>
+                    </span>
                   </div>
                 </td>
-                <td class="text-end whitespace-nowrap">
+                <td class="hidden md:table-cell text-end whitespace-nowrap">
                   <span class="badge badge-xs font-medium <%= botBadgeClass(fp.botCategory) %>">
                     <%= botShortLabel(fp.botCategory) %><%= fp.botScore > 0 ? (' · ' + fp.botScore) : '' %>
                   </span>
@@ -675,6 +1093,18 @@
                     </div>
                   <% } %>
                 </td>
+                <td class="hidden md:table-cell text-end">
+                  <button
+                    type="button"
+                    data-archive-item="fp:<%= fpKey %>"
+                    data-archive-label="Visitor <%= fpShort %> (<%= fp.path %>)"
+                    aria-label="Archive visitor <%= fpShort %>"
+                    title="Archive from view"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/40 hover:text-error"
+                  >
+                    <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                </td>
               </tr>
             <% }); %>
           <% } %>
@@ -683,154 +1113,138 @@
     </div>
   </div>
 
-  <!-- Top Pages Table & External Tracking Grid -->
-  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-    <!-- Top Pages -->
-    <div class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="mb-4">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most visited routes</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Top public pages with views, active time, and average scroll depth.</p>
+  <!-- Optional External Analytics Tracking Settings -->
+  <div
+    data-analytics-card="external-tracking"
+    data-analytics-card-label="External analytics (Umami & GA4)"
+    data-analytics-group="tracking"
+    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+  >
+    <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-base-content/10">
+      <div class="min-w-0">
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">External analytics</h3>
+        <p class="text-xs text-base-content/60 mt-0.5 leading-relaxed">
+          Optional Umami or GA4 scripts injected on public pages only.
+        </p>
       </div>
-
-      <div class="overflow-x-auto rounded-xl border border-base-content/10 bg-base-100">
-        <table class="table table-sm sm:table-md">
-          <thead>
-            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
-              <th>Route</th>
-              <th class="text-end">Views</th>
-              <th class="text-end">EN</th>
-              <th class="text-end">AR</th>
-              <th class="text-end">Avg. time</th>
-              <th class="text-end">Scroll</th>
-            </tr>
-          </thead>
-          <tbody id="analytics-top-pages">
-            <% if (topPages.length === 0) { %>
-              <tr>
-                <td colspan="6" class="text-center py-10 text-sm text-base-content/55">
-                  No page visits recorded yet. Traffic appears automatically as visitors browse the site.
-                </td>
-              </tr>
-            <% } else { %>
-              <% topPages.forEach(function (row) {
-                   const barPct = Math.max(4, Math.round((Number(row.views || 0) / maxTopViews) * 100));
-              %>
-                <tr class="hover:bg-base-200/40">
-                  <td class="min-w-[160px]">
-                    <div class="font-medium text-sm text-base-content break-all"><%= row.path %></div>
-                    <div class="mt-1.5 h-1 w-full max-w-[180px] rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                      <div class="h-full rounded-full bg-[#95eb4b]/80" style="width: <%= barPct %>%"></div>
-                    </div>
-                  </td>
-                  <td class="text-end tabular-nums font-semibold text-base-content"><%= Number(row.views || 0).toLocaleString('en-US') %></td>
-                  <td class="text-end tabular-nums text-base-content/70"><%= Number(row.enViews || 0).toLocaleString('en-US') %></td>
-                  <td class="text-end tabular-nums text-base-content/70"><%= Number(row.arViews || 0).toLocaleString('en-US') %></td>
-                  <td class="text-end tabular-nums text-base-content/75 whitespace-nowrap"><%= row.avgDurationSec > 0 ? fmtDur(row.avgDurationSec) : '—' %></td>
-                  <td class="text-end tabular-nums text-base-content/75"><%= row.avgScrollPct > 0 ? (row.avgScrollPct + '%') : '—' %></td>
-                </tr>
-              <% }); %>
-            <% } %>
-          </tbody>
-        </table>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span
+          id="umami-status-badge"
+          class="badge badge-xs <%= umamiConfigured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
+        >
+          Umami: <%= umamiConfigured ? 'Active' : 'Off' %>
+        </span>
+        <span
+          id="ga4-status-badge"
+          class="badge badge-xs <%= ga4Configured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
+        >
+          GA4: <%= ga4Configured ? 'Active' : 'Off' %>
+        </span>
+        <button type="button" data-archive-widget="external-tracking" aria-label="Archive External analytics card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content">
+          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
+        </button>
       </div>
     </div>
 
-    <!-- Optional External Analytics Tracking Settings -->
-    <div class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6">
-      <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-base-content/10">
+    <div id="tracking-form-status" role="alert" aria-live="polite" class="hidden mt-3"></div>
+
+    <form id="admin-tracking-form" class="mt-4 space-y-4">
+      <fieldset class="fieldset grid grid-cols-1 md:grid-cols-3 gap-4 p-0">
+        <legend class="fieldset-legend sr-only">Umami and Google Analytics 4 Settings</legend>
+
         <div>
-          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">External analytics</h3>
-          <p class="text-xs text-base-content/60 mt-0.5 leading-relaxed">
-            Optional Umami or GA4 scripts injected on public pages only.
+          <label for="umami-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+            Umami website ID
+          </label>
+          <input
+            id="umami-id-input"
+            name="umamiWebsiteId"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            value="<%= s.umamiWebsiteId || '' %>"
+            placeholder="9f8e7d6c-5b4a-3210-fedc-ba9876543210"
+            class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+          />
+          <p class="text-[11px] text-base-content/55 mt-1">
+            Leave blank to disable Umami tracking.
           </p>
         </div>
-        <div class="flex items-center gap-1.5">
-          <span
-            id="umami-status-badge"
-            class="badge badge-xs <%= umamiConfigured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
-          >
-            Umami: <%= umamiConfigured ? 'Active' : 'Off' %>
-          </span>
-          <span
-            id="ga4-status-badge"
-            class="badge badge-xs <%= ga4Configured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
-          >
-            GA4: <%= ga4Configured ? 'Active' : 'Off' %>
-          </span>
+
+        <div>
+          <label for="umami-url-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+            Umami script URL (optional)
+          </label>
+          <input
+            id="umami-url-input"
+            name="umamiScriptUrl"
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            value="<%= s.umamiScriptUrl || '' %>"
+            placeholder="https://cloud.umami.is/script.js"
+            class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+          />
         </div>
+
+        <div>
+          <label for="ga4-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
+            Google Analytics 4 measurement ID
+          </label>
+          <input
+            id="ga4-id-input"
+            name="ga4MeasurementId"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            value="<%= s.ga4MeasurementId || '' %>"
+            placeholder="G-XXXXXXXXXX"
+            class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
+          />
+          <p class="text-[11px] text-base-content/55 mt-1">
+            Leave blank to disable Google Analytics 4.
+          </p>
+        </div>
+      </fieldset>
+
+      <div class="pt-1">
+        <button
+          id="save-tracking-btn"
+          type="submit"
+          class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6 w-full sm:w-auto"
+        >
+          Save tracking settings
+        </button>
       </div>
+    </form>
+  </div>
+</div>
 
-      <div id="tracking-form-status" role="alert" aria-live="polite" class="hidden mt-3"></div>
+<!-- Archived Analytics Items & Hidden Cards Modal -->
+<dialog id="analytics-archived-modal" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box max-w-lg bg-base-100 border border-base-content/12 rounded-t-3xl sm:rounded-2xl space-y-4 p-5 sm:p-6">
+    <div class="flex items-start justify-between gap-3 border-b border-base-content/10 pb-3.5">
+      <div>
+        <h3 class="font-display text-lg font-semibold tracking-tight text-base-content">Archived from view</h3>
+        <p class="text-xs text-base-content/60 mt-0.5">Hidden cards and archived analytics rows stay out of your dashboard until restored.</p>
+      </div>
+      <button type="button" id="analytics-archived-close-btn" class="btn btn-ghost btn-sm btn-circle" aria-label="Close archived dialog">✕</button>
+    </div>
 
-      <form id="admin-tracking-form" class="mt-4 space-y-4">
-        <fieldset class="fieldset gap-3.5 p-0">
-          <legend class="fieldset-legend sr-only">Umami and Google Analytics 4 Settings</legend>
+    <div id="analytics-archived-list" class="space-y-2 max-h-80 overflow-y-auto py-1">
+      <p class="text-xs text-base-content/55 text-center py-8">Nothing archived yet. Tap the archive icon on any card or row to hide it from your view.</p>
+    </div>
 
-          <div>
-            <label for="umami-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-              Umami website ID
-            </label>
-            <input
-              id="umami-id-input"
-              name="umamiWebsiteId"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              value="<%= s.umamiWebsiteId || '' %>"
-              placeholder="9f8e7d6c-5b4a-3210-fedc-ba9876543210"
-              class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-            />
-            <p class="text-[11px] text-base-content/55 mt-1">
-              Leave blank to disable Umami tracking.
-            </p>
-          </div>
-
-          <div>
-            <label for="umami-url-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-              Umami script URL (optional)
-            </label>
-            <input
-              id="umami-url-input"
-              name="umamiScriptUrl"
-              type="url"
-              autocomplete="off"
-              spellcheck="false"
-              value="<%= s.umamiScriptUrl || '' %>"
-              placeholder="https://cloud.umami.is/script.js"
-              class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-            />
-          </div>
-
-          <div>
-            <label for="ga4-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-              Google Analytics 4 measurement ID
-            </label>
-            <input
-              id="ga4-id-input"
-              name="ga4MeasurementId"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              value="<%= s.ga4MeasurementId || '' %>"
-              placeholder="G-XXXXXXXXXX"
-              class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-            />
-            <p class="text-[11px] text-base-content/55 mt-1">
-              Leave blank to disable Google Analytics 4.
-            </p>
-          </div>
-        </fieldset>
-
-        <div class="pt-1">
-          <button
-            id="save-tracking-btn"
-            type="submit"
-            class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6"
-          >
-            Save tracking settings
-          </button>
-        </div>
+    <div class="modal-action pt-2 border-t border-base-content/10 flex items-center justify-between">
+      <button type="button" id="analytics-restore-all-btn" class="btn btn-sm btn-outline rounded-full border-base-content/15 hidden">
+        Restore all
+      </button>
+      <form method="dialog" class="ms-auto">
+        <button class="btn btn-sm btn-ghost rounded-full">Done</button>
       </form>
     </div>
   </div>
-</div>
+  <form method="dialog" class="modal-backdrop">
+    <button aria-label="Close archived dialog">close</button>
+  </form>
+</dialog>

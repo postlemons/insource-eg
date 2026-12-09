@@ -119,7 +119,7 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
         title: 'Egypt base, MENA & U.S. reach',
         description:
           'Operating across 4 operational sites in Egypt and the GCC, our 200+ specialists run B2B operations across MENA alongside dedicated campaigns in the U.S. market.',
-        image: '/images/editorial/about-cairo-reach.webp',
+        image: '/images/editorial/about-insource-reach.webp',
         imageAlt: 'Historic Cairo skyline at golden hour in Egypt',
         iconPath:
           'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
@@ -231,7 +231,7 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
         title: 'تغطية إقليمية وأمريكية من مصر',
         description:
           'نعمل عبر 4 مراكز تشغيلية في مصر ودول الخليج لدعم الشركات في المنطقة إلى جانب حملات مبيعات خارجية مخصصة في السوق الأمريكي.',
-        image: '/images/editorial/about-cairo-reach.webp',
+        image: '/images/editorial/about-insource-reach.webp',
         imageAlt: 'أفق القاهرة التاريخية في مصر',
         iconPath:
           'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',

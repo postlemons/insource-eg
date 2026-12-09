@@ -147,7 +147,7 @@
       </header>
 
       <!-- Active Workspace Panel Container -->
-      <main id="main-content" class="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-[1380px] w-full mx-auto">
+      <main id="main-content" class="flex-1 px-4 sm:px-6 lg:px-10 pt-5 sm:pt-8 pb-24 lg:pb-10 max-w-[1380px] w-full mx-auto">
         <section id="admin-tab-analytics" data-admin-panel="analytics" role="tabpanel" aria-labelledby="tab-btn-analytics">
           <%- include('../partials/admin-analytics-panel', { analytics: safeAnalytics, settings: safeSettings }) %>
         </section>
@@ -329,15 +329,74 @@
     </form>
   </dialog>
 
+  <!-- Mobile Bottom Navigation Dock (Thumb-Friendly Tab Switching) -->
+  <nav
+    id="admin-mobile-dock"
+    aria-label="Mobile admin navigation"
+    class="dock dock-md lg:hidden bg-base-100/95 backdrop-blur-md border-t border-base-content/10 z-30 text-base-content/70"
+  >
+    <button
+      type="button"
+      data-mobile-admin-tab="analytics"
+      class="dock-active text-[#233927] dark:text-[#95eb4b]"
+    >
+      <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 3v18h18" />
+        <path d="m19 9-5 5-4-4-3 3" />
+      </svg>
+      <span class="dock-label">Overview</span>
+    </button>
+
+    <button
+      type="button"
+      data-mobile-admin-tab="content"
+    >
+      <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </svg>
+      <span class="dock-label">Copy</span>
+    </button>
+
+    <button
+      type="button"
+      data-mobile-admin-tab="blog"
+    >
+      <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z" />
+      </svg>
+      <span class="dock-label">Journal</span>
+    </button>
+
+    <button
+      type="button"
+      data-mobile-admin-tab="inbox"
+      class="relative"
+    >
+      <span class="relative inline-flex">
+        <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="20" height="16" x="2" y="4" rx="2" />
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+        </svg>
+        <span
+          id="admin-mobile-new-leads-count"
+          class="absolute -top-1.5 -end-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#95eb4b] text-[#0b120e] text-[10px] font-bold inline-flex items-center justify-center tabular-nums <%= newLeadsCount > 0 ? '' : 'hidden' %>"
+        ><%= newLeadsCount %></span>
+      </span>
+      <span class="dock-label">Inbox</span>
+    </button>
+  </nav>
+
   <!-- Toast Stack -->
   <div
     id="admin-toast"
-    class="toast toast-end toast-bottom z-50 pointer-events-none"
+    class="toast toast-end toast-bottom bottom-20 lg:bottom-4 z-50 pointer-events-none"
     aria-live="polite"
     aria-atomic="true"
   ></div>
 
   <script id="admin-bootstrap-data" type="application/json"><%- serializeJson(bootstrapPayload) %></script>
-  <script src="/js/admin.js?v=5" defer></script>
+  <script src="/js/admin.js?v=6" defer></script>
 </body>
 </html>

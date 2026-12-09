@@ -78,28 +78,39 @@
     </a>
   </div>
 
-  <!-- Hairline Lead Summary Strip -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 border-y border-base-content/10 divide-y lg:divide-y-0 lg:divide-x divide-base-content/10">
-    <div class="py-4 pe-4 lg:pe-6">
-      <p class="text-xs font-medium text-base-content/60">Total leads</p>
-      <p id="inbox-stat-total" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= initialLeads.length %></p>
+  <!-- Clean Rounded Lead Summary Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
+      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Total leads</p>
+      <p id="inbox-stat-total" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= initialLeads.length %></p>
     </div>
-    <div class="py-4 ps-4 lg:px-6">
-      <p class="text-xs font-medium text-base-content/60">Awaiting reply</p>
-      <p id="inbox-stat-new" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]"><%= newCount %></p>
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
+      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Awaiting reply</p>
+      <p id="inbox-stat-new" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]"><%= newCount %></p>
     </div>
-    <div class="py-4 pe-4 lg:px-6">
-      <p class="text-xs font-medium text-base-content/60">Replied</p>
-      <p id="inbox-stat-replied" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= repliedCount %></p>
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
+      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Replied</p>
+      <p id="inbox-stat-replied" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= repliedCount %></p>
     </div>
-    <div class="py-4 ps-4 lg:ps-6">
-      <p class="text-xs font-medium text-base-content/60">Synced to Sheet / Hook</p>
-      <p id="inbox-stat-synced" class="mt-1.5 font-display text-2xl sm:text-3xl font-medium tracking-tight tabular-nums text-base-content"><%= syncedCount %></p>
+    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
+      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Synced to Sheet / Hook</p>
+      <p id="inbox-stat-synced" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= syncedCount %></p>
     </div>
   </div>
 
   <!-- 1. Contact Leads Inbox -->
   <div class="space-y-4">
+    <!-- Quick Status Pills (Hide Archived by Default in Active View) -->
+    <div class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+      <div id="inbox-quick-pills" class="inline-flex items-center gap-1.5 p-1 rounded-full bg-base-200/70 border border-base-content/10 min-w-max">
+        <button type="button" data-inbox-pill="active" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium bg-[#95eb4b] text-[#0b120e]">Active</button>
+        <button type="button" data-inbox-pill="New" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">New</button>
+        <button type="button" data-inbox-pill="Replied" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">Replied</button>
+        <button type="button" data-inbox-pill="Archived" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">Archived</button>
+        <button type="button" data-inbox-pill="" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">All</button>
+      </div>
+    </div>
+
     <!-- Filter Toolbar -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
       <label class="input input-sm h-10 lg:col-span-6 flex items-center gap-2 w-full rounded-xl bg-base-200/45 border-base-content/12">
@@ -138,10 +149,10 @@
       </select>
     </div>
 
-    <!-- Responsive Leads Table -->
-    <div class="overflow-x-auto rounded-2xl border border-base-content/10 bg-base-100">
-      <table class="table table-sm lg:table-md w-full">
-        <thead>
+    <!-- Responsive Leads Table (Cards on Phone, Table on Desktop) -->
+    <div class="md:overflow-x-auto md:rounded-2xl md:border md:border-base-content/10 md:bg-base-100">
+      <table class="table table-sm lg:table-md w-full block md:table">
+        <thead class="hidden md:table-header-group">
           <tr class="bg-base-200/50 text-xs font-medium text-base-content/60 border-b border-base-content/10">
             <th>Ref &amp; date</th>
             <th>Contact</th>
@@ -152,29 +163,37 @@
             <th class="text-end">Actions</th>
           </tr>
         </thead>
-        <tbody id="inbox-leads-tbody">
+        <tbody id="inbox-leads-tbody" class="block md:table-row-group space-y-3 md:space-y-0">
           <% if (initialLeads.length === 0) { %>
-            <tr id="inbox-empty-row">
-              <td colspan="7" class="text-center py-12 text-sm text-base-content/55">
+            <tr id="inbox-empty-row" class="block md:table-row">
+              <td colspan="7" class="block md:table-cell text-center py-12 text-sm text-base-content/55">
                 No contact leads match the current filters.
               </td>
             </tr>
           <% } else { %>
-            <% initialLeads.forEach(function (lead) { const sync = syncMeta(lead.webhookStatus); %>
-              <tr data-lead-id="<%= lead.id %>" class="hover:bg-base-200/35 align-top">
-                <td class="whitespace-nowrap">
-                  <div class="font-mono text-xs font-semibold tabular-nums text-base-content">
-                    <%= lead.referenceId %>
+            <% initialLeads.forEach(function (lead) { const sync = syncMeta(lead.webhookStatus); const isArchived = lead.status === 'Archived'; %>
+              <tr data-lead-id="<%= lead.id %>" class="block md:table-row rounded-2xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-4 md:p-0 hover:bg-base-200/35 align-top">
+                <td class="block md:table-cell p-0 md:py-3 md:px-3 md:whitespace-nowrap">
+                  <div class="flex items-center justify-between gap-2 md:block">
+                    <div>
+                      <div class="font-mono text-xs font-semibold tabular-nums text-base-content">
+                        <%= lead.referenceId %>
+                      </div>
+                      <time
+                        datetime="<%= lead.createdAt %>"
+                        class="block text-[11px] sm:text-xs text-base-content/55 tabular-nums mt-0.5"
+                      >
+                        <%= formatLeadDate(lead.createdAt) %>
+                      </time>
+                    </div>
+                    <div class="flex items-center gap-1.5 md:hidden">
+                      <span class="badge badge-xs badge-ghost font-mono uppercase"><%= (lead.locale || 'en').toUpperCase() %></span>
+                      <span data-lead-sync-badge class="badge badge-xs font-medium <%= sync.cls %>"><%= sync.label %></span>
+                    </div>
                   </div>
-                  <time
-                    datetime="<%= lead.createdAt %>"
-                    class="block text-xs text-base-content/55 tabular-nums mt-0.5"
-                  >
-                    <%= formatLeadDate(lead.createdAt) %>
-                  </time>
                 </td>
-                <td class="min-w-[200px]">
-                  <div class="font-medium text-base-content"><%= lead.fullName %></div>
+                <td class="block md:table-cell p-0 pt-2.5 mt-2.5 border-t border-base-content/8 md:border-0 md:mt-0 md:py-3 md:px-3 md:min-w-[200px]">
+                  <div class="font-medium text-sm text-base-content"><%= lead.fullName %></div>
                   <div class="text-xs text-base-content/70"><%= lead.company %></div>
                   <div class="text-xs text-base-content/65 break-all mt-0.5">
                     <a href="mailto:<%= lead.email %>" class="link link-hover"><%= lead.email %></a>
@@ -183,29 +202,29 @@
                     <%= lead.phone %>
                   </div>
                 </td>
-                <td>
+                <td class="hidden md:table-cell">
                   <span class="badge badge-sm badge-ghost font-mono text-[11px] uppercase">
                     <%= (lead.locale || 'en').toUpperCase() %>
                   </span>
                 </td>
-                <td class="min-w-[150px]">
-                  <div class="text-sm font-medium text-base-content"><%= lead.focusArea %></div>
+                <td class="block md:table-cell p-0 pt-2 md:py-3 md:px-3 md:min-w-[150px]">
+                  <div class="text-xs sm:text-sm font-medium text-base-content"><%= lead.focusArea %></div>
                   <% if (lead.monthlyVolume) { %>
                     <div class="text-xs text-base-content/60 mt-0.5"><%= lead.monthlyVolume %></div>
                   <% } %>
                 </td>
-                <td>
+                <td class="block md:table-cell p-0 pt-3 md:py-3 md:px-3">
                   <select
                     data-lead-status-select="<%= lead.id %>"
                     aria-label="Workflow status for <%= lead.referenceId %>"
-                    class="select select-xs sm:select-sm w-28 rounded-lg bg-base-200/50 border-base-content/15"
+                    class="select select-xs sm:select-sm w-full md:w-28 rounded-lg bg-base-200/50 border-base-content/15"
                   >
                     <option value="New" <%= lead.status === 'New' ? 'selected' : '' %>>New</option>
                     <option value="Replied" <%= lead.status === 'Replied' ? 'selected' : '' %>>Replied</option>
                     <option value="Archived" <%= lead.status === 'Archived' ? 'selected' : '' %>>Archived</option>
                   </select>
                 </td>
-                <td class="min-w-[165px]">
+                <td class="hidden md:table-cell md:min-w-[165px]">
                   <span data-lead-sync-badge class="badge badge-sm font-medium <%= sync.cls %>">
                     <%= sync.label %>
                   </span>
@@ -220,21 +239,29 @@
                     </p>
                   <% } %>
                 </td>
-                <td class="text-end whitespace-nowrap">
-                  <div class="inline-flex flex-wrap justify-end gap-1.5">
+                <td class="block md:table-cell p-0 pt-3 mt-3 border-t border-base-content/8 md:border-0 md:mt-0 md:py-3 md:px-3 md:text-end md:whitespace-nowrap">
+                  <div class="flex flex-wrap md:inline-flex md:justify-end gap-1.5">
+                    <button
+                      type="button"
+                      data-lead-brief-btn="<%= lead.id %>"
+                      class="btn btn-xs h-8 md:h-6 btn-ghost rounded-full border border-base-content/12 flex-1 md:flex-none"
+                    >
+                      Brief
+                    </button>
                     <button
                       type="button"
                       data-lead-retry-btn="<%= lead.id %>"
-                      class="btn btn-xs btn-outline rounded-full border-base-content/15"
+                      class="btn btn-xs h-8 md:h-6 btn-outline rounded-full border-base-content/15 flex-1 md:flex-none"
                     >
                       Retry sync
                     </button>
                     <button
                       type="button"
-                      data-lead-brief-btn="<%= lead.id %>"
-                      class="btn btn-xs btn-ghost rounded-full border border-base-content/12"
+                      data-lead-archive-btn="<%= lead.id %>"
+                      data-lead-archive-target="<%= isArchived ? 'New' : 'Archived' %>"
+                      class="btn btn-xs h-8 md:h-6 rounded-full <%= isArchived ? 'btn-ghost border border-[#95eb4b]/40 text-[#233927] dark:text-[#95eb4b]' : 'btn-ghost border border-base-content/12 text-base-content/70 hover:text-error' %> flex-1 md:flex-none"
                     >
-                      Brief
+                      <%= isArchived ? 'Restore' : 'Archive' %>
                     </button>
                   </div>
                 </td>
@@ -590,7 +617,7 @@
           <span id="lead-brief-email" class="font-mono text-xs break-all text-base-content"></span>
         </div>
         <div>
-          <span class="block text-[11px] text-base-content/55">Phone / WhatsApp</span>
+          <span class="block text-[11px] text-base-content/55">Phone</span>
           <span id="lead-brief-phone" class="font-mono text-xs tabular-nums text-base-content"></span>
         </div>
         <div>

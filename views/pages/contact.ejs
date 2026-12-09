@@ -10,7 +10,6 @@
     ? data.servicesList.map(function(s) { return { slug: s.slug, value: s.title, label: s.title }; })
     : undefined;
   const activeSelectedService = (typeof selectedServiceSlug === 'string' && selectedServiceSlug) ? selectedServiceSlug : '';
-  const contactPhoneHref = 'tel:' + String(ui.contact.phone || '+201033577311').replace(/[^+\d]/g, '');
 %>
 
 <main id="main-content" class="flex-grow bg-base-100">
@@ -24,7 +23,7 @@
 
     <div class="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
 
-      <!-- Start Column (5 cols): Honest Expectation-Setting, Egypt Presence & Process -->
+      <!-- Start Column (5 cols): Honest Expectation-Setting, Regional Presence & Process -->
       <div class="lg:col-span-5 lg:pt-2">
         <h1 class="hero-h1 font-display text-4xl sm:text-5xl lg:text-[3.3rem] font-medium tracking-[-0.03em] leading-[1.06] text-base-content">
           <% if (rtlActive) { %>
@@ -37,7 +36,7 @@
         <p class="hero-desc mt-5 text-base sm:text-[17px] text-base-content/74 leading-relaxed">
           <%= rtlActive
             ? 'شاركنا تفاصيل مشروعك أو فريقك المطلوب. يراجع قائد العمليات لدينا رسالتك مباشرة ويرد عليك خلال 3 أيام عمل.'
-            : 'Tell us about the workflows, channels, or markets you want to support. An operations lead in Egypt reviews every inquiry directly and replies within 3 business days.' %>
+            : 'Tell us about the workflows, channels, or markets you want to support. An operations lead reviews every inquiry directly and replies within 3 business days.' %>
         </p>
 
         <!-- Real Operating Hours & Direct Contact Details with Prefix Icons -->
@@ -97,41 +96,18 @@
               class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
             >
               <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-              </svg>
-            </span>
-            <div class="min-w-0 flex-1">
-              <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1">
-                <%= ui.contact.phoneCardLabel %>
-              </dt>
-              <dd>
-                <a
-                  href="<%= contactPhoneHref %>"
-                  dir="ltr"
-                  class="inline-block text-sm font-semibold text-base-content hover:text-[#233927] dark:hover:text-[#95eb4b] tabular-nums transition-colors"
-                >
-                  <%= ui.contact.phone %>
-                </a>
-              </dd>
-            </div>
-          </div>
-
-          <div class="flex items-start gap-3.5">
-            <span
-              aria-hidden="true"
-              class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-content/12 bg-base-200/75 text-[#233927] dark:text-[#95eb4b]"
-            >
-              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                 <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
                 <circle cx="12" cy="10" r="3" />
               </svg>
             </span>
             <div class="min-w-0 flex-1">
-              <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1">
+              <dt class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/50 mb-1.5">
                 <%= ui.contact.hqCardLabel %>
               </dt>
-              <dd class="text-sm text-base-content/80 leading-relaxed">
-                <%= ui.contact.address %>
+              <dd class="text-sm text-base-content/80 leading-relaxed space-y-1">
+                <% String(ui.contact.address || '').split('\n').filter(Boolean).forEach(function(line) { %>
+                  <div class="font-medium text-base-content/85"><%= line %></div>
+                <% }); %>
               </dd>
             </div>
           </div>

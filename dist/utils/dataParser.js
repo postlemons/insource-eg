@@ -113,7 +113,7 @@ async function getFooterData(locale = 'en', preloadedUi) {
         email: f.email,
         emailHref: `mailto:${f.email}`,
         phone: f.phone,
-        phoneHref: `tel:${f.phone.replace(/[^+\d]/g, '')}`,
+        phoneHref: f.phone ? `tel:${f.phone.replace(/[^+\d]/g, '')}` : '',
         copyright: f.copyright,
         tagline: f.tagline,
         links: f.navLinks.map((l) => ({ text: l.text, href: l.href })),
@@ -283,6 +283,7 @@ async function getHomePageData(locale = 'en', preloadedUi) {
                 src: ui.hero.imageSrc,
                 alt: ui.hero.imageAlt,
             },
+            ...(ui.hero.videoSrc ? { videoSrc: ui.hero.videoSrc } : {}),
         },
         metrics: ui.metrics.items.map((m) => ({ ...m })),
         coreServices: allServices.slice(0, 4),
@@ -449,7 +450,7 @@ async function getContactPageData(locale = 'en', preloadedUi) {
         email: ui.contact.email,
         emailHref: `mailto:${ui.contact.email}`,
         phone: ui.contact.phone,
-        phoneHref: `tel:${ui.contact.phone.replace(/[^+\d]/g, '')}`,
+        phoneHref: ui.contact.phone ? `tel:${ui.contact.phone.replace(/[^+\d]/g, '')}` : '',
         address: ui.contact.address,
         backLink: {
             text: ui.contact.backLabel,
@@ -478,19 +479,35 @@ const BASE_ORGANIZATION_SCHEMA = {
     image: 'https://insource-eg.com/opengraph-image',
     description: 'Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.',
     email: 'Info@insource-eg.com',
-    telephone: '+201033577311',
     address: {
         '@type': 'PostalAddress',
-        streetAddress: '4 Emad El Din Kamel, Awel Abbas',
-        addressLocality: 'Nasr City',
-        addressRegion: 'Cairo',
-        postalCode: '11765',
-        addressCountry: 'EG',
+        addressLocality: 'Dubai',
+        addressCountry: 'AE',
     },
+    location: [
+        {
+            '@type': 'Place',
+            name: 'Insource HQ',
+            address: {
+                '@type': 'PostalAddress',
+                addressLocality: 'Dubai',
+                addressCountry: 'AE',
+            },
+        },
+        {
+            '@type': 'Place',
+            name: 'Insource Egypt Branch',
+            address: {
+                '@type': 'PostalAddress',
+                addressLocality: 'Nasr City',
+                addressRegion: 'Cairo',
+                addressCountry: 'EG',
+            },
+        },
+    ],
     contactPoint: [
         {
             '@type': 'ContactPoint',
-            telephone: '+201033577311',
             contactType: 'sales',
             email: 'Info@insource-eg.com',
             areaServed: ['EG', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'US'],
@@ -498,7 +515,6 @@ const BASE_ORGANIZATION_SCHEMA = {
         },
         {
             '@type': 'ContactPoint',
-            telephone: '+201033577311',
             contactType: 'customer support',
             email: 'Info@insource-eg.com',
             areaServed: ['EG', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'US'],

@@ -341,20 +341,18 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
   },
   'contact.info': {
     label: 'Contact Page & Briefing',
-    description: 'Contact page headline, direct email, phone, HQ address, and form header.',
+    description: 'Contact page headline, direct email, office locations, and form header.',
     fields: [
       { key: 'headline', label: 'Contact Headline', type: 'text' },
       { key: 'description', label: 'Contact Description', type: 'textarea' },
       { key: 'email', label: 'Contact Email', type: 'text' },
-      { key: 'phone', label: 'Contact Phone', type: 'text' },
-      { key: 'address', label: 'HQ Address', type: 'text' },
+      { key: 'address', label: 'Locations (HQ & Branch)', type: 'textarea' },
       { key: 'formHeadline', label: 'Briefing Form Headline', type: 'text' },
     ],
     extractBase: (ui) => ({
       headline: ui.contact.headline,
       description: ui.contact.description,
       email: ui.contact.email,
-      phone: ui.contact.phone,
       address: ui.contact.address,
       formHeadline: ui.contact.formHeadline,
     }),
@@ -362,13 +360,11 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       const headline = readOptStr(ov, 'headline');
       const description = readOptStr(ov, 'description');
       const email = readOptStr(ov, 'email');
-      const phone = readOptStr(ov, 'phone');
       const address = readOptStr(ov, 'address');
       const formHeadline = readOptStr(ov, 'formHeadline');
       if (headline !== undefined && headline.trim()) ui.contact.headline = headline.trim();
       if (description !== undefined && description.trim()) ui.contact.description = description.trim();
       if (email !== undefined && email.trim()) ui.contact.email = email.trim();
-      if (phone !== undefined && phone.trim()) ui.contact.phone = phone.trim();
       if (address !== undefined && address.trim()) ui.contact.address = address.trim();
       if (formHeadline !== undefined && formHeadline.trim())
         ui.contact.formHeadline = formHeadline.trim();
@@ -381,9 +377,8 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       { key: 'ctaHeadline', label: 'Footer CTA Headline', type: 'textarea' },
       { key: 'ctaDescription', label: 'Footer CTA Description', type: 'textarea' },
       { key: 'ctaButtonText', label: 'Footer CTA Button', type: 'text' },
-      { key: 'address', label: 'HQ Address', type: 'text' },
+      { key: 'address', label: 'Locations (HQ & Branch)', type: 'text' },
       { key: 'email', label: 'Corporate Email', type: 'text' },
-      { key: 'phone', label: 'Direct Phone', type: 'text' },
       { key: 'copyright', label: 'Copyright Line', type: 'text' },
       { key: 'ctaImageSrc', label: 'Footer Background Image', type: 'image' },
     ],
@@ -393,7 +388,6 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       ctaButtonText: ui.footer.ctaButtonText,
       address: ui.footer.address,
       email: ui.footer.email,
-      phone: ui.footer.phone,
       copyright: ui.footer.copyright,
       ctaImageSrc: ui.footer.ctaImageSrc,
     }),
@@ -403,7 +397,6 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
       const ctaButtonText = readOptStr(ov, 'ctaButtonText');
       const address = readOptStr(ov, 'address');
       const email = readOptStr(ov, 'email');
-      const phone = readOptStr(ov, 'phone');
       const copyright = readOptStr(ov, 'copyright');
       const ctaImageSrc = readOptStr(ov, 'ctaImageSrc');
       if (ctaHeadline !== undefined && ctaHeadline.trim())
@@ -414,7 +407,6 @@ const SECTION_REGISTRY: Record<CmsSectionKey, SectionMeta> = {
         ui.footer.ctaButtonText = ctaButtonText.trim();
       if (address !== undefined && address.trim()) ui.footer.address = address.trim();
       if (email !== undefined && email.trim()) ui.footer.email = email.trim();
-      if (phone !== undefined && phone.trim()) ui.footer.phone = phone.trim();
       if (copyright !== undefined && copyright.trim()) ui.footer.copyright = copyright.trim();
       if (ctaImageSrc !== undefined && ctaImageSrc.trim())
         ui.footer.ctaImageSrc = validateSafeImageRef(ctaImageSrc, 'footer.global.ctaImageSrc');

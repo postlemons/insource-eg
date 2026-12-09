@@ -922,7 +922,7 @@ const SERVICE_RECORDS: readonly BilingualServiceRecord[] = [
     layoutVariant: 'cadence-anatomy',
     heroImage: '/images/editorial/blog-bant-sales.webp',
     secondaryImage: '/images/editorial/service-digital-sales.webp',
-    ctaBackdropImage: '/images/editorial/about-cairo-reach.webp',
+    ctaBackdropImage: '/images/editorial/about-insource-reach.webp',
     en: {
       name: 'Sales & Growth',
       seoTitle: 'B2B Sales & Outbound Growth | Insource',

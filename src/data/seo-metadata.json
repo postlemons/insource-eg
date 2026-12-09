@@ -25,13 +25,10 @@
         "logo": "https://insource-eg.com/logo.png",
         "description": "Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.",
         "email": "Info@insource-eg.com",
-        "telephone": "+201033577311",
         "address": {
           "@type": "PostalAddress",
-          "streetAddress": "4 Emad El Din Kamel, Awel Abbas",
-          "addressLocality": "Nasr City",
-          "addressRegion": "Cairo",
-          "addressCountry": "EG"
+          "addressLocality": "Dubai",
+          "addressCountry": "AE"
         },
         "areaServed": [
           "Egypt",
@@ -84,7 +81,7 @@
     "twitterDescription": "Over 8 years of delivery and 200+ dedicated specialists serving MENA and U.S. organizations from Egypt.",
     "twitterImage": "https://insource-eg.com/about/twitter-image",
     "twitterImageAlt": "About Insource — Egypt-based CX & Sales Operations Partner",
-    "heroImg": "/images/editorial/about-cairo-reach.webp",
+    "heroImg": "/images/editorial/about-insource-reach.webp",
     "heroImgAlt": "Insource operations hub in Egypt",
     "jsonLd": [
       {
