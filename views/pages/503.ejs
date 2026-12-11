@@ -72,7 +72,6 @@
           <button
             type="button"
             id="error-503-retry-btn"
-            onclick="window.location.reload()"
             class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:hover:bg-white dark:hover:text-[#0b120e] font-semibold text-sm transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
           >
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -90,12 +89,22 @@
             <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
           </a>
         </div>
+        <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
+          (function () {
+            var btn = document.getElementById('error-503-retry-btn');
+            if (btn) {
+              btn.addEventListener('click', function () {
+                window.location.reload();
+              });
+            }
+          })();
+        </script>
       </div>
     </div>
 
     <!-- Direct Offline-Safe Contact Strip (Always Available During Outages) -->
     <div class="pt-12 sm:pt-14">
-      <h2 class="text-sm font-medium text-base-content/55 mb-7">
+      <h2 class="text-sm font-medium text-base-content/75 mb-7">
         <%= err503.directReachHeading %>
       </h2>
 

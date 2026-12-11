@@ -2687,8 +2687,50 @@
     });
   }
 
+  function initMobileDrawer() {
+    var checkbox = document.getElementById('insource-mobile-drawer');
+    if (!checkbox) return;
+
+    var openBtn = document.querySelector('[data-drawer-open="insource-mobile-drawer"]');
+    var closeBtn = document.querySelector('[data-drawer-close="insource-mobile-drawer"]');
+
+    function syncExpanded() {
+      if (openBtn) {
+        openBtn.setAttribute('aria-expanded', checkbox.checked ? 'true' : 'false');
+      }
+    }
+
+    if (openBtn) {
+      openBtn.addEventListener('click', function () {
+        checkbox.checked = !checkbox.checked;
+        syncExpanded();
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        checkbox.checked = false;
+        syncExpanded();
+        if (openBtn) openBtn.focus();
+      });
+    }
+
+    checkbox.addEventListener('change', syncExpanded);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && checkbox.checked) {
+        checkbox.checked = false;
+        syncExpanded();
+        if (openBtn) openBtn.focus();
+      }
+    });
+
+    syncExpanded();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeController();
+    initMobileDrawer();
     initNavbarMegaMenu();
     initSmoothScroll();
     initHeroScrollIndicator();

@@ -134,14 +134,14 @@ function langSwitchHandler(req, res) {
 function registerOgBannerRoutes(app, ogDir) {
     function serveOgBanner(res, filename) {
         const filePath = node_path_1.default.join(ogDir, filename);
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
         if (node_fs_1.default.existsSync(filePath)) {
-            res.setHeader('Content-Type', 'image/png');
-            res.setHeader('Cache-Control', 'public, max-age=86400');
             res.sendFile(filePath);
             return;
         }
         const fallback = node_path_1.default.join(ogDir, 'home-og.png');
-        res.setHeader('Content-Type', 'image/png');
         res.sendFile(fallback);
     }
     app.get('/opengraph-image', (_req, res) => {

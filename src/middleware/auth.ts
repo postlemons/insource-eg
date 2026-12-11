@@ -359,6 +359,7 @@ export function loginRateLimitMiddleware(req: Request, res: Response, next: Next
 export function adminSecurityHeaders(_req: Request, res: Response, next: NextFunction): void {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Referrer-Policy', 'same-origin');

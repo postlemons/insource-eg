@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 require("./utils/loadEnv");
+const node_crypto_1 = __importDefault(require("node:crypto"));
 const express_1 = __importDefault(require("express"));
 const node_path_1 = __importDefault(require("node:path"));
 const i18n_ar_1 = require("./data/i18n-ar");
@@ -24,15 +25,53 @@ const PORT = Number.isFinite(parsedPort) && parsedPort >= 0 ? parsedPort : 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = node_path_1.default.resolve(process.cwd(), 'public');
 const OG_DIR = node_path_1.default.resolve(PUBLIC_DIR, 'images/og');
+const IMMUTABLE_PATH_RE = /(?:^|\/)(?:assets\/_next\/static\/media|fonts|js\/vendor)\//;
+const LONG_CACHE_EXT_RE = /\.(?:woff2?|ttf|eot|webp|png|jpe?g|gif|svg|ico|mp4|webm|mp3)$/i;
+const SHORT_META_EXT_RE = /\.(?:webmanifest|xml|txt)$/i;
+function isHttpsRequest(req) {
+    if (req.secure)
+        return true;
+    const forwarded = req.get('x-forwarded-proto');
+    if (typeof forwarded === 'string') {
+        const first = forwarded.split(',')[0]?.trim().toLowerCase();
+        if (first === 'https')
+            return true;
+    }
+    return false;
+}
 const app = (0, express_1.default)();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', node_path_1.default.resolve(process.cwd(), 'views'));
-// Baseline security headers
-app.use((_req, res, next) => {
+// Baseline security headers & per-request cryptographic CSP nonce
+app.use((req, res, next) => {
+    const nonce = node_crypto_1.default.randomBytes(16).toString('base64');
+    res.locals.cspNonce = nonce;
+    const isHttps = isHttpsRequest(req);
+    const cspDirectives = [
+        "default-src 'self'",
+        `script-src 'nonce-${nonce}' 'strict-dynamic' 'self' https:`,
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https:",
+        "font-src 'self' data:",
+        "media-src 'self' blob:",
+        "connect-src 'self' https:",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ];
+    if (isHttps) {
+        cspDirectives.push('upgrade-insecure-requests');
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    }
+    res.setHeader('Content-Security-Policy', cspDirectives.join('; '));
+    res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
 });
 // 1. Health check (before static & locale middleware)
@@ -47,8 +86,29 @@ app.get('/health', async (_req, res) => {
 // 2. Dynamic SEO routes BEFORE express.static(PUBLIC_DIR)
 app.get('/sitemap.xml', public_1.sitemapHandler);
 app.get('/robots.txt', public_1.robotsHandler);
-// 3. Static public assets (read-only)
-app.use(express_1.default.static(PUBLIC_DIR));
+// 3. Static public assets (read-only) with reasonable Cache-Control lifetimes
+app.use(express_1.default.static(PUBLIC_DIR, {
+    etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+        const normalized = filePath.replace(/\\/g, '/');
+        const reqUrl = res.req?.originalUrl ?? '';
+        const hasVersionParam = /[?&]v=[^&]+/.test(reqUrl);
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        if (hasVersionParam || IMMUTABLE_PATH_RE.test(normalized)) {
+            res.setHeader('Cache-Control', 'public, max-age=2592000');
+        }
+        else if (LONG_CACHE_EXT_RE.test(normalized)) {
+            res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+        }
+        else if (SHORT_META_EXT_RE.test(normalized)) {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+        }
+        else {
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+        }
+    },
+}));
 // 4. OpenGraph & Twitter 1200x630 banners
 (0, public_1.registerOgBannerRoutes)(app, OG_DIR);
 // 5. Zero-dep cookie parser & hardened body parsers (1mb cap — no base64 uploads)

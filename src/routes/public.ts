@@ -155,14 +155,14 @@ export function langSwitchHandler(req: Request, res: Response): void {
 export function registerOgBannerRoutes(app: Express, ogDir: string): void {
   function serveOgBanner(res: Response, filename: string): void {
     const filePath = path.join(ogDir, filename);
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     if (fs.existsSync(filePath)) {
-      res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
       res.sendFile(filePath);
       return;
     }
     const fallback = path.join(ogDir, 'home-og.png');
-    res.setHeader('Content-Type', 'image/png');
     res.sendFile(fallback);
   }
 

@@ -397,6 +397,6 @@
   ></div>
 
   <script id="admin-bootstrap-data" type="application/json"><%- serializeJson(bootstrapPayload) %></script>
-  <script src="/js/admin.js?v=6" defer></script>
+  <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>" src="/js/admin.js?v=6" defer></script>
 </body>
 </html>

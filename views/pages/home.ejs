@@ -44,7 +44,7 @@
       <div class="absolute inset-x-0 bottom-0 h-36 sm:h-48 bg-gradient-to-t from-base-100 via-base-100/60 to-transparent"></div>
     </div>
     <% if (data.hero.videoSrc) { %>
-    <script>
+    <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
       (function () {
         var video = document.getElementById('hero-bg-video');
         var img = document.getElementById('hero-fallback-image');
@@ -263,7 +263,7 @@
         <div class="lg:col-span-5 flex flex-col justify-center">
           <!-- Header Bar with Navigation Controls & Circular Counter -->
           <div class="flex items-center justify-between pb-3.5 mb-2 border-b border-base-content/15">
-            <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-base-content/65">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-base-content/75">
               <%= ui.pillars.drawerLabel %>
             </span>
 
@@ -456,7 +456,7 @@
                     <span class="industry-card-dot w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
                     <span><%= ind.subtitleTag || (cfg && cfg.badge) || '' %></span>
                   </span>
-                  <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-base-content transition-colors tabular-nums">
+                  <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/75 group-hover:text-base-content transition-colors tabular-nums">
                     <%= ind.number %>
                   </span>
                 </div>
@@ -505,7 +505,7 @@
                 <span class="industry-card-dot w-1.5 h-1.5 rounded-full bg-[#95eb4b]" aria-hidden="true"></span>
                 <span><%= ind.subtitleTag || (cfg && cfg.badge) || '' %></span>
               </span>
-              <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/55 group-hover:text-base-content transition-colors tabular-nums">
+              <span dir="ltr" class="font-mono text-[11px] font-bold text-base-content/75 group-hover:text-base-content transition-colors tabular-nums">
                 <%= ind.number %>
               </span>
             </div>
@@ -596,7 +596,7 @@
           <% } %>
         </h2>
 
-        <p class="mt-5 text-base sm:text-[17px] text-base-content/68 leading-relaxed max-w-xl">
+        <p class="mt-5 text-base sm:text-[17px] text-base-content/78 leading-relaxed max-w-xl">
           <%= teaser.body %>
         </p>
 
@@ -607,7 +607,7 @@
               <dt dir="ltr" class="font-display text-2xl sm:text-[1.65rem] font-semibold tracking-[-0.02em] leading-none text-[#16261c] dark:text-[#95eb4b] tabular-nums">
                 <%= metric.rawValue %>
               </dt>
-              <dd class="mt-2 text-[11px] sm:text-xs text-base-content/62 leading-snug">
+              <dd class="mt-2 text-[11px] sm:text-xs text-base-content/75 leading-snug">
                 <%= metric.label %>
               </dd>
             </div>

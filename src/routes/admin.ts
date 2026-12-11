@@ -62,7 +62,7 @@ function renderMinimalAdminLoginHtml(errorMessage: string | null): string {
 </html>`;
 }
 
-function renderMinimalAdminShellHtml(username: string, csrfToken: string): string {
+function renderMinimalAdminShellHtml(username: string, csrfToken: string, nonce: string): string {
   return `<!DOCTYPE html>
 <html lang="en" data-theme="insource-dark">
 <head>
@@ -84,7 +84,7 @@ function renderMinimalAdminShellHtml(username: string, csrfToken: string): strin
     <section id="admin-tab-blog">Blog Manager</section>
     <section id="admin-tab-inbox">Contact Inbox &amp; Webhook</section>
   </main>
-  <script>window.__INSOURCE_CSRF__ = ${safeJsonForHtmlScript(csrfToken)};</script>
+  <script nonce="${escapeHtml(nonce)}">window.__INSOURCE_CSRF__ = ${safeJsonForHtmlScript(csrfToken)};</script>
 </body>
 </html>`;
 }
@@ -211,5 +211,6 @@ adminRouter.get('/', requireAdminHtml, async (req: Request, res: Response): Prom
     return;
   }
 
-  res.status(200).send(renderMinimalAdminShellHtml(username, csrfToken));
+  const nonce = typeof res.locals.cspNonce === 'string' ? res.locals.cspNonce : '';
+  res.status(200).send(renderMinimalAdminShellHtml(username, csrfToken, nonce));
 });

@@ -53,6 +53,7 @@
   const isNoIndexPage = robotsPolicy.toLowerCase().includes('noindex') || (typeof isErrorPage !== 'undefined' && Boolean(isErrorPage));
   const enHref = seoMeta.enCanonical || (typeof enUrl !== 'undefined' ? enUrl : fallbackEnUrl);
   const arHref = seoMeta.arCanonical || (typeof arUrl !== 'undefined' ? arUrl : fallbackArUrl);
+  const nonceVal = (typeof cspNonce === 'string' && cspNonce) ? cspNonce : '';
 %>
 <!DOCTYPE html>
 <html lang="<%= currentLocale %>" dir="<%= currentDir %>">
@@ -60,7 +61,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <script>
+  <script nonce="<%= nonceVal %>">
     (function() {
       try {
         var savedTheme = localStorage.getItem('insource-theme');
@@ -166,6 +167,9 @@
     <meta name="twitter:image:height" content="<%= seoMeta.ogImageHeight %>">
   <% } %>
 
+  <!-- Primary Stylesheet (Discovered Before Secondary Font Preloads for Faster FCP/LCP) -->
+  <link rel="stylesheet" href="/css/style.css?v=37">
+
   <!-- Critical Font & LCP Hero Image Preloads -->
   <link rel="preload" href="/assets/_next/static/media/insource-s.p.356im7s17x643.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/assets/_next/static/media/68d403cf9f2c68c5-s.p.20at88_q9f_kt.woff2" as="font" type="font/woff2" crossorigin>
@@ -178,8 +182,6 @@
     <link rel="preload" as="image" href="<%= seoMeta.heroPreloadImage %>" fetchpriority="high">
   <% } %>
 
-  <link rel="stylesheet" href="/css/style.css?v=36">
-
   <!-- Schema.org JSON-LD Structured Data (Safe Script Serialization) -->
   <% if (Array.isArray(seoMeta.jsonLd)) { %>
     <% seoMeta.jsonLd.forEach(function(schemaObj) { %>
@@ -188,13 +190,13 @@
   <% } %>
 
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
-    <script src="/js/analytics.js?v=2" defer></script>
+    <script nonce="<%= nonceVal %>" src="/js/analytics.js?v=2" defer></script>
     <% if (analytics.umamiWebsiteId && analytics.umamiScriptUrl) { %>
-      <script defer src="<%= analytics.umamiScriptUrl %>" data-website-id="<%= analytics.umamiWebsiteId %>"></script>
+      <script nonce="<%= nonceVal %>" defer src="<%= analytics.umamiScriptUrl %>" data-website-id="<%= analytics.umamiWebsiteId %>"></script>
     <% } %>
     <% if (analytics.ga4MeasurementId) { %>
-      <script async src="https://www.googletagmanager.com/gtag/js?id=<%= encodeURIComponent(analytics.ga4MeasurementId) %>"></script>
-      <script>
+      <script nonce="<%= nonceVal %>" async src="https://www.googletagmanager.com/gtag/js?id=<%= encodeURIComponent(analytics.ga4MeasurementId) %>"></script>
+      <script nonce="<%= nonceVal %>">
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
@@ -204,11 +206,11 @@
   <% } %>
 
   <!-- Choreographed Motion Stack (Vendored Locally): Anime.js, GSAP + ScrollTrigger, Lenis -->
-  <script src="/js/vendor/anime.min.js" defer></script>
-  <script src="/js/vendor/gsap.min.js" defer></script>
-  <script src="/js/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="/js/vendor/lenis.min.js" defer></script>
-  <script src="/js/animations.js?v=23" defer></script>
+  <script nonce="<%= nonceVal %>" src="/js/vendor/anime.min.js" defer></script>
+  <script nonce="<%= nonceVal %>" src="/js/vendor/gsap.min.js" defer></script>
+  <script nonce="<%= nonceVal %>" src="/js/vendor/ScrollTrigger.min.js" defer></script>
+  <script nonce="<%= nonceVal %>" src="/js/vendor/lenis.min.js" defer></script>
+  <script nonce="<%= nonceVal %>" src="/js/animations.js?v=24" defer></script>
 </head>
 <body class="bg-base-100 text-base-content font-sans antialiased overflow-x-clip min-h-screen flex flex-col selection:bg-primary selection:text-primary-content">
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>

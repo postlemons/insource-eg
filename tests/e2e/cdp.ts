@@ -76,10 +76,20 @@ export class CDPPage {
 
     if (method === 'Runtime.exceptionThrown') {
       const details = params.exceptionDetails;
-      const msgText =
-        details?.exception?.description ||
-        details?.text ||
-        'Uncaught runtime exception';
+      const exc = details?.exception;
+      let msgText = exc?.description || details?.text || 'Uncaught runtime exception';
+      if (msgText === 'Object' && Array.isArray(exc?.preview?.properties)) {
+        msgText =
+          'Object{' +
+          exc.preview.properties
+            .map((p: any) => `${p.name}:${p.value ?? p.type}`)
+            .join(', ') +
+          '}';
+      }
+      if (details?.stackTrace?.callFrames?.[0]) {
+        const f = details.stackTrace.callFrames[0];
+        msgText += ` (${f.url || ''}:${f.lineNumber})`;
+      }
       this.errors.push({
         source: 'runtime.exception',
         message: msgText,
@@ -93,11 +103,19 @@ export class CDPPage {
       if (params.type === 'error') {
         const args = Array.isArray(params.args) ? params.args : [];
         const text = args
-          .map((a: any) =>
-            a?.value !== undefined
-              ? String(a.value)
-              : a?.description || a?.type || ''
-          )
+          .map((a: any) => {
+            if (a?.value !== undefined) return String(a.value);
+            if (a?.description === 'Object' && Array.isArray(a?.preview?.properties)) {
+              return (
+                'Object{' +
+                a.preview.properties
+                  .map((p: any) => `${p.name}:${p.value ?? p.type}`)
+                  .join(', ') +
+                '}'
+              );
+            }
+            return a?.description || a?.type || '';
+          })
           .filter(Boolean)
           .join(' ');
         this.errors.push({
@@ -485,6 +503,7 @@ export class HeadlessBrowser {
       '--no-sandbox',
       '--disable-gpu',
       '--disable-dev-shm-usage',
+      '--disable-extensions',
       `--user-data-dir=${this.tmpDir}`,
     ]);
 

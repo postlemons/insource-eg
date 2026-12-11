@@ -50,7 +50,7 @@ function renderMinimalAdminLoginHtml(errorMessage) {
 </body>
 </html>`;
 }
-function renderMinimalAdminShellHtml(username, csrfToken) {
+function renderMinimalAdminShellHtml(username, csrfToken, nonce) {
     return `<!DOCTYPE html>
 <html lang="en" data-theme="insource-dark">
 <head>
@@ -72,7 +72,7 @@ function renderMinimalAdminShellHtml(username, csrfToken) {
     <section id="admin-tab-blog">Blog Manager</section>
     <section id="admin-tab-inbox">Contact Inbox &amp; Webhook</section>
   </main>
-  <script>window.__INSOURCE_CSRF__ = ${(0, blogService_1.safeJsonForHtmlScript)(csrfToken)};</script>
+  <script nonce="${(0, blogService_1.escapeHtml)(nonce)}">window.__INSOURCE_CSRF__ = ${(0, blogService_1.safeJsonForHtmlScript)(csrfToken)};</script>
 </body>
 </html>`;
 }
@@ -171,6 +171,7 @@ exports.adminRouter.get('/', auth_1.requireAdminHtml, async (req, res) => {
         });
         return;
     }
-    res.status(200).send(renderMinimalAdminShellHtml(username, csrfToken));
+    const nonce = typeof res.locals.cspNonce === 'string' ? res.locals.cspNonce : '';
+    res.status(200).send(renderMinimalAdminShellHtml(username, csrfToken, nonce));
 });
 //# sourceMappingURL=admin.js.map

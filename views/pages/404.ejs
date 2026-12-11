@@ -297,7 +297,7 @@
 
 <audio id="nf-lofi-audio" preload="none"></audio>
 <script id="nf-desk-data" type="application/json"><%- serializeJson(deskConfig) %></script>
-<script>
+<script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
   (function () {
     var dataEl = document.getElementById('nf-desk-data');
     var cfg = {
