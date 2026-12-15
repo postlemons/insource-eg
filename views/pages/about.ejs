@@ -20,13 +20,21 @@
         <%= about.hero.description %>
       </p>
 
-      <div class="hero-ctas mt-9 flex justify-center">
+      <div class="hero-ctas mt-9 flex flex-wrap items-center justify-center gap-3.5">
         <a
           href="<%= lp %>/contact"
           class="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
         >
           <span><%= about.hero.ctaText %></span>
           <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+        </a>
+        <a
+          href="/insource-company-profile.pdf"
+          download
+          class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-base-200/80 hover:bg-base-300 border border-base-content/15 text-base-content font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+        >
+          <span><%= rtlActive ? 'تحميل الملف التعريفي للشركة' : 'Download company profile' %></span>
+          <span aria-hidden="true">↓</span>
         </a>
       </div>
     </div>
@@ -114,10 +122,15 @@
           </div>
 
           <div class="reveal-stagger lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 border-t border-base-content/10">
-            <% about.usVerticals.forEach(function(vert, vIdx) { %>
-              <article
-                class="py-7 sm:py-8 border-b border-base-content/10 <%= vIdx % 2 === 1 ? 'sm:border-s sm:border-base-content/10 sm:ps-8' : 'sm:pe-8' %>"
-              >
+            <% about.usVerticals.forEach(function(vert, vIdx) {
+                 const isOddLast = (vIdx === about.usVerticals.length - 1) && (about.usVerticals.length % 2 === 1);
+                 const cellCls = isOddLast
+                   ? 'py-7 sm:py-8 border-b border-base-content/10 sm:col-span-2'
+                   : (vIdx % 2 === 1
+                       ? 'py-7 sm:py-8 border-b border-base-content/10 sm:border-s sm:border-base-content/10 sm:ps-8'
+                       : 'py-7 sm:py-8 border-b border-base-content/10 sm:pe-8');
+            %>
+              <article class="<%= cellCls %>">
                 <h4 class="font-display text-lg sm:text-xl font-medium tracking-[-0.015em] text-base-content">
                   <%= vert.title %>
                 </h4>

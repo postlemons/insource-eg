@@ -1,4 +1,4 @@
-import { type HomeAboutTeaserContent } from '../content/home';
+import { type HomeAboutTeaserContent, type HomeCaseStudiesContent, type HomePartnersGroupedContent } from '../content/home';
 import { type PricingPageContent } from '../content/pricing';
 import { type ServiceEditorialEntry } from '../content/services';
 import type { Locale } from '../types/cms';
@@ -127,6 +127,8 @@ export interface HomePageData {
         cta: RawButton;
     };
     aboutTeaser: HomeAboutTeaserContent;
+    caseStudies: HomeCaseStudiesContent;
+    partnersGrouped: HomePartnersGroupedContent;
     whoIsInsource: {
         badge: string;
         headline: string;

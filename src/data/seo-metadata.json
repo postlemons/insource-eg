@@ -1,18 +1,18 @@
 {
   "/": {
-    "title": "Insource | Customer Experience, Sales & Growth Operations",
-    "description": "Insource builds and runs dedicated customer care, digital CX, B2B outbound sales, technical support, and CRM operations from Egypt across MENA and the U.S.",
+    "title": "Insource | Contact Center & Sales Outsourcing",
+    "description": "Insource is a contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US. Outsource it. Keep the results.",
     "canonical": "https://insource-eg.com",
-    "ogTitle": "Insource | Customer Experience, Sales & Growth Operations",
-    "ogDescription": "Dedicated customer care, digital CX, B2B outbound sales, and operational tech teams running from Egypt across MENA and the U.S.",
+    "ogTitle": "Insource | Contact Center & Sales Outsourcing",
+    "ogDescription": "Outsource it. Keep the results. Contact center, sales outreach, and US lead generation with 200+ agents trained and deployed.",
     "ogImage": "https://insource-eg.com/opengraph-image",
-    "ogImageAlt": "Insource — Customer Experience, Sales & Growth Operations",
+    "ogImageAlt": "Insource — Contact Center & Sales Outsourcing",
     "ogType": "website",
     "twitterCard": "summary_large_image",
-    "twitterTitle": "Insource | Customer Experience, Sales & Growth Operations",
-    "twitterDescription": "Dedicated customer care, digital CX, B2B outbound sales, and operational tech teams running from Egypt across MENA and the U.S.",
+    "twitterTitle": "Insource | Contact Center & Sales Outsourcing",
+    "twitterDescription": "Outsource it. Keep the results. Contact center, sales outreach, and US lead generation with 200+ agents trained and deployed.",
     "twitterImage": "https://insource-eg.com/twitter-image",
-    "twitterImageAlt": "Insource — Customer Experience, Sales & Growth Operations",
+    "twitterImageAlt": "Insource — Contact Center & Sales Outsourcing",
     "heroImg": "/images/brand-hero.webp",
     "heroImgAlt": "Insource operations team",
     "jsonLd": [
@@ -23,18 +23,24 @@
         "name": "Insource",
         "url": "https://insource-eg.com",
         "logo": "https://insource-eg.com/logo.png",
-        "description": "Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.",
-        "email": "Info@insource-eg.com",
+        "description": "Contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US.",
+        "email": "info@insource-eg.com",
         "address": {
           "@type": "PostalAddress",
-          "addressLocality": "Dubai",
-          "addressCountry": "AE"
+          "addressLocality": "Cairo",
+          "addressCountry": "EG"
         },
+        "sameAs": [
+          "https://www.linkedin.com/company/insourceeg",
+          "https://www.facebook.com/insourceeg",
+          "https://www.instagram.com/insource.eg",
+          "https://x.com/InsourceCX",
+          "https://www.tiktok.com/@insource.eg"
+        ],
         "areaServed": [
           "Egypt",
           "Saudi Arabia",
           "United Arab Emirates",
-          "GCC",
           "United States"
         ]
       },
@@ -44,7 +50,7 @@
         "@id": "https://insource-eg.com/#website",
         "name": "Insource",
         "url": "https://insource-eg.com",
-        "description": "Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.",
+        "description": "Contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US.",
         "publisher": {
           "@id": "https://insource-eg.com/#organization"
         },
@@ -55,8 +61,8 @@
         "@type": "WebPage",
         "@id": "https://insource-eg.com/#webpage",
         "url": "https://insource-eg.com/",
-        "name": "Insource | Customer Experience, Sales & Growth Operations",
-        "description": "Insource builds and runs dedicated customer care, digital CX, B2B outbound sales, technical support, and CRM operations from Egypt across MENA and the U.S.",
+        "name": "Insource | Contact Center & Sales Outsourcing",
+        "description": "Insource is a contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US. Outsource it. Keep the results.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -69,18 +75,18 @@
   },
   "/about": {
     "title": "About Us & Success Partners | Insource",
-    "description": "Meet Insource—an Egypt-based B2B sales, customer care, and operations partner with 8+ years of delivery and 200+ specialists serving MENA and U.S. organizations.",
+    "description": "Meet Insource—a contact center and sales outsourcing company with 9+ years of operations and 200+ agents trained and deployed across Egypt, Saudi Arabia, the UAE, and the US.",
     "canonical": "https://insource-eg.com/about",
     "ogTitle": "About Us & Success Partners | Insource",
-    "ogDescription": "Over 8 years of delivery and 200+ dedicated specialists serving MENA and U.S. organizations from Egypt.",
+    "ogDescription": "9+ years in the market and 200+ agents trained and deployed serving Egypt, Saudi Arabia, the UAE, and the US.",
     "ogImage": "https://insource-eg.com/about/opengraph-image",
-    "ogImageAlt": "About Insource — Egypt-based CX & Sales Operations Partner",
+    "ogImageAlt": "About Insource — Contact Center & Sales Outsourcing",
     "ogType": "website",
     "twitterCard": "summary_large_image",
     "twitterTitle": "About Us & Success Partners | Insource",
-    "twitterDescription": "Over 8 years of delivery and 200+ dedicated specialists serving MENA and U.S. organizations from Egypt.",
+    "twitterDescription": "9+ years in the market and 200+ agents trained and deployed serving Egypt, Saudi Arabia, the UAE, and the US.",
     "twitterImage": "https://insource-eg.com/about/twitter-image",
-    "twitterImageAlt": "About Insource — Egypt-based CX & Sales Operations Partner",
+    "twitterImageAlt": "About Insource — Contact Center & Sales Outsourcing",
     "heroImg": "/images/editorial/about-insource-reach.webp",
     "heroImgAlt": "Insource operations hub in Egypt",
     "jsonLd": [
@@ -90,7 +96,7 @@
         "@id": "https://insource-eg.com/about#webpage",
         "url": "https://insource-eg.com/about",
         "name": "About Us & Success Partners",
-        "description": "Meet Insource—an Egypt-based B2B sales, customer care, and operations partner with 8+ years of delivery and 200+ specialists serving MENA and U.S. organizations.",
+        "description": "Meet Insource—a contact center and sales outsourcing company with 9+ years of operations and 200+ agents trained and deployed across Egypt, Saudi Arabia, the UAE, and the US.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -225,7 +231,7 @@
   },
   "/contact": {
     "title": "Contact Us | Insource",
-    "description": "Talk to Insource about dedicated customer care, digital CX, technical support, back-office BPO, or BANT-qualified outbound sales. Our operations lead replies within 3 business days.",
+    "description": "Talk to Insource about Sales, Lead generation, or Contact center operations. Our operations lead replies within 3 business days.",
     "canonical": "https://insource-eg.com/contact",
     "ogTitle": "Contact Us | Insource",
     "ogDescription": "Share your operational brief with Insource—our operations lead reviews every inquiry directly and replies within 3 business days.",
@@ -246,7 +252,7 @@
         "@id": "https://insource-eg.com/contact#webpage",
         "url": "https://insource-eg.com/contact",
         "name": "Contact Us",
-        "description": "Talk to Insource about dedicated customer care, digital CX, technical support, back-office BPO, or BANT-qualified outbound sales. Our operations lead replies within 3 business days.",
+        "description": "Talk to Insource about Sales, Lead generation, or Contact center operations. Our operations lead replies within 3 business days.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -277,16 +283,16 @@
   },
   "/blog": {
     "title": "Operations Journal | Insource Blog",
-    "description": "Practical CX playbooks, BANT outbound sales guides, QA calibration frameworks, and CRM hygiene notes written by Insource delivery leads in Egypt.",
+    "description": "Practical contact center playbooks, sales outreach guides, QA calibration frameworks, and CRM notes written by Insource delivery leads in Egypt.",
     "canonical": "https://insource-eg.com/blog",
     "ogTitle": "Operations Journal | Insource Blog",
-    "ogDescription": "Practical CX playbooks, BANT outbound sales guides, and QA frameworks written by Insource delivery leads.",
+    "ogDescription": "Practical contact center playbooks, sales outreach guides, and QA frameworks written by Insource delivery leads.",
     "ogImage": "https://insource-eg.com/blog/opengraph-image",
     "ogImageAlt": "Insource Operations Journal",
     "ogType": "website",
     "twitterCard": "summary_large_image",
     "twitterTitle": "Operations Journal | Insource Blog",
-    "twitterDescription": "Practical CX playbooks, BANT outbound sales guides, and QA frameworks written by Insource delivery leads.",
+    "twitterDescription": "Practical contact center playbooks, sales outreach guides, and QA frameworks written by Insource delivery leads.",
     "twitterImage": "https://insource-eg.com/blog/twitter-image",
     "twitterImageAlt": "Insource Operations Journal",
     "heroImg": "/images/editorial/blog-bilingual-qa.webp",
@@ -298,7 +304,7 @@
         "@id": "https://insource-eg.com/blog#webpage",
         "url": "https://insource-eg.com/blog",
         "name": "Operations Journal",
-        "description": "Practical CX playbooks, BANT outbound sales guides, QA calibration frameworks, and CRM hygiene notes written by Insource delivery leads in Egypt.",
+        "description": "Practical contact center playbooks, sales outreach guides, QA calibration frameworks, and CRM notes written by Insource delivery leads in Egypt.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -329,16 +335,16 @@
   },
   "/services/digital-cx": {
     "title": "Digital CX Operations | Insource",
-    "description": "Deploy unified omnichannel customer journeys across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
+    "description": "Customer support across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
     "canonical": "https://insource-eg.com/services/digital-cx",
     "ogTitle": "Digital CX Operations | Insource",
-    "ogDescription": "Unified omnichannel customer journeys across chat, WhatsApp, email, and social engineered for speed and loyalty.",
+    "ogDescription": "Customer support across chat, WhatsApp, email, and social engineered for speed and loyalty.",
     "ogImage": "https://insource-eg.com/services/digital-cx/opengraph-image",
     "ogImageAlt": "Insource Digital CX Operations",
     "ogType": "website",
     "twitterCard": "summary_large_image",
     "twitterTitle": "Digital CX Operations | Insource",
-    "twitterDescription": "Unified omnichannel customer journeys across chat, WhatsApp, email, and social engineered for speed and loyalty.",
+    "twitterDescription": "Customer support across chat, WhatsApp, email, and social engineered for speed and loyalty.",
     "twitterImage": "https://insource-eg.com/services/digital-cx/twitter-image",
     "twitterImageAlt": "Insource Digital CX Operations",
     "heroImg": "/images/service-digital-cx.webp",
@@ -350,7 +356,7 @@
         "@id": "https://insource-eg.com/services/digital-cx#webpage",
         "url": "https://insource-eg.com/services/digital-cx",
         "name": "Digital CX",
-        "description": "Deploy unified omnichannel customer journeys across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
+        "description": "Customer support across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -364,7 +370,7 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/digital-cx#service",
         "name": "Digital CX",
-        "description": "Deploy unified omnichannel customer journeys across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
+        "description": "Customer support across chat, WhatsApp, email, and social—run by dedicated specialists from Egypt with documented SLAs.",
         "url": "https://insource-eg.com/services/digital-cx",
         "image": "https://insource-eg.com/images/service-digital-cx.webp",
         "provider": {
@@ -485,16 +491,16 @@
   },
   "/services/sales-growth": {
     "title": "Sales & Outbound Growth | Insource",
-    "description": "Dedicated B2B outbound SDR teams booking BANT-qualified meetings with enterprise decision-makers synced directly to your CRM and sales calendars.",
+    "description": "Dedicated outbound sales teams booking qualified meetings with decision-makers synced directly to Zoho, Odoo, and GoHighLevel.",
     "canonical": "https://insource-eg.com/services/sales-growth",
     "ogTitle": "Sales & Outbound Growth | Insource",
-    "ogDescription": "Dedicated B2B SDR teams delivering BANT-qualified meetings with enterprise decision-makers synced to your CRM.",
+    "ogDescription": "Dedicated outbound sales teams delivering qualified meetings with decision-makers synced to your CRM.",
     "ogImage": "https://insource-eg.com/services/sales-growth/opengraph-image",
     "ogImageAlt": "Insource Sales & Outbound Growth",
     "ogType": "website",
     "twitterCard": "summary_large_image",
     "twitterTitle": "Sales & Outbound Growth | Insource",
-    "twitterDescription": "Dedicated B2B SDR teams delivering BANT-qualified meetings with enterprise decision-makers synced to your CRM.",
+    "twitterDescription": "Dedicated outbound sales teams delivering qualified meetings with decision-makers synced to your CRM.",
     "twitterImage": "https://insource-eg.com/services/sales-growth/twitter-image",
     "twitterImageAlt": "Insource Sales & Outbound Growth",
     "heroImg": "/images/service-sales-growth.webp",
@@ -506,7 +512,7 @@
         "@id": "https://insource-eg.com/services/sales-growth#webpage",
         "url": "https://insource-eg.com/services/sales-growth",
         "name": "Sales & Growth",
-        "description": "Dedicated B2B outbound SDR teams booking BANT-qualified meetings with enterprise decision-makers synced directly to your CRM and sales calendars.",
+        "description": "Dedicated outbound sales teams booking qualified meetings with decision-makers synced directly to Zoho, Odoo, and GoHighLevel.",
         "isPartOf": {
           "@id": "https://insource-eg.com/#website"
         },
@@ -520,7 +526,7 @@
         "@type": "Service",
         "@id": "https://insource-eg.com/services/sales-growth#service",
         "name": "Sales & Growth",
-        "description": "Dedicated B2B outbound SDR teams booking BANT-qualified meetings with enterprise decision-makers synced directly to your CRM and sales calendars.",
+        "description": "Dedicated outbound sales teams booking qualified meetings with decision-makers synced directly to Zoho, Odoo, and GoHighLevel.",
         "url": "https://insource-eg.com/services/sales-growth",
         "image": "https://insource-eg.com/images/service-sales-growth.webp",
         "provider": {
@@ -1024,6 +1030,83 @@
             "position": 3,
             "name": "Business Strategy & Analytics",
             "item": "https://insource-eg.com/services/business-strategy-analytics"
+          }
+        ]
+      }
+    ]
+  },
+  "/services/lead-generation": {
+    "title": "Lead Generation & US Warm Transfers | Insource",
+    "description": "Qualified leads and live warm transfers for the US market across Solar, Real estate, Roofing, ACA, and SSDI—delivering up to 300 qualified warm transfers a day.",
+    "canonical": "https://insource-eg.com/services/lead-generation",
+    "ogTitle": "Lead Generation & US Warm Transfers | Insource",
+    "ogDescription": "Qualified leads and live warm transfers for Solar, Real estate, Roofing, ACA, and SSDI—up to 300 warm transfers a day.",
+    "ogImage": "https://insource-eg.com/services/digital-sales/opengraph-image",
+    "ogImageAlt": "Insource Lead Generation & US Warm Transfers",
+    "ogType": "website",
+    "twitterCard": "summary_large_image",
+    "twitterTitle": "Lead Generation & US Warm Transfers | Insource",
+    "twitterDescription": "Qualified leads and live warm transfers for Solar, Real estate, Roofing, ACA, and SSDI—up to 300 warm transfers a day.",
+    "twitterImage": "https://insource-eg.com/services/digital-sales/twitter-image",
+    "twitterImageAlt": "Insource Lead Generation & US Warm Transfers",
+    "heroImg": "/images/editorial/service-digital-sales.webp",
+    "heroImgAlt": "Insource lead generation and live warm transfer specialists",
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": "https://insource-eg.com/services/lead-generation#webpage",
+        "url": "https://insource-eg.com/services/lead-generation",
+        "name": "Lead Generation",
+        "description": "Qualified leads and live warm transfers for the US market across Solar, Real estate, Roofing, ACA, and SSDI—delivering up to 300 qualified warm transfers a day.",
+        "isPartOf": {
+          "@id": "https://insource-eg.com/#website"
+        },
+        "about": {
+          "@id": "https://insource-eg.com/#organization"
+        },
+        "inLanguage": "en"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": "https://insource-eg.com/services/lead-generation#service",
+        "name": "Lead Generation",
+        "description": "Qualified leads and live warm transfers for the US market across Solar, Real estate, Roofing, ACA, and SSDI—delivering up to 300 qualified warm transfers a day.",
+        "url": "https://insource-eg.com/services/lead-generation",
+        "image": "https://insource-eg.com/images/editorial/service-digital-sales.webp",
+        "provider": {
+          "@id": "https://insource-eg.com/#organization"
+        },
+        "areaServed": [
+          "United States",
+          "Egypt",
+          "Saudi Arabia",
+          "United Arab Emirates"
+        ],
+        "serviceType": "Lead generation and live warm transfers"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://insource-eg.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Services",
+            "item": "https://insource-eg.com/services"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Lead Generation",
+            "item": "https://insource-eg.com/services/lead-generation"
           }
         ]
       }

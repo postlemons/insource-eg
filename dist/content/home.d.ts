@@ -22,9 +22,45 @@ export interface HomeAboutTeaserContent {
     headlineAr: string;
     body: string;
     ctaText: string;
+    profileDownloadText: string;
+    profileDownloadHref: string;
     imageSrc: string;
     imageAlt: string;
     photoCaption: string;
+}
+export interface HomeCaseStudyItem {
+    tag: string;
+    title: string;
+    challengeLabel: string;
+    challenge: string;
+    whatWeDidLabel: string;
+    whatWeDid: string;
+    metricValue: string;
+    metricLabel: string;
+}
+export interface HomeCaseStudiesContent {
+    eyebrow: string;
+    headline: string;
+    description: string;
+    items: HomeCaseStudyItem[];
+    verticalsLabel: string;
+    verticals: string[];
+}
+export interface HomePartnerGroup {
+    title: string;
+    logos: Array<{
+        name: string;
+        logo: string;
+    }>;
+}
+export interface HomePartnersGroupedContent {
+    eyebrow: string;
+    headline: string;
+    description: string;
+    ariaLabel: string;
+    groups: HomePartnerGroup[];
+    alsoServedLabel: string;
+    alsoServed: string[];
 }
 export declare const HOME_HERO: Record<Locale, UiDictionary['hero']>;
 export declare const HOME_METRICS: Record<Locale, UiDictionary['metrics']>;
@@ -33,6 +69,8 @@ export declare const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']>
 export declare const HOME_LEAD_GEN: Record<Locale, UiDictionary['leadGen']>;
 export declare const HOME_QUALIFICATION_SLA: Record<Locale, UiDictionary['sla']>;
 export declare const HOME_ROADMAP: Record<Locale, UiDictionary['roadmap']>;
+export declare const HOME_CASE_STUDIES: Record<Locale, HomeCaseStudiesContent>;
+export declare const HOME_PARTNERS_GROUPED: Record<Locale, HomePartnersGroupedContent>;
 export declare const HOME_ABOUT_TEASER: Record<Locale, HomeAboutTeaserContent>;
 export declare const HOME_COMPANY_META: Record<Locale, UiDictionary['company']>;
 //# sourceMappingURL=home.d.ts.map

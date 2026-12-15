@@ -354,7 +354,7 @@
           </div>
 
           <!-- Bottom CTA -->
-          <div class="flex flex-wrap items-center gap-4">
+          <div class="mt-5 flex flex-wrap items-center gap-4">
             <a
               href="<%= ui.pillars.ctaHref %>"
               class="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-primary text-primary-content font-bold text-xs sm:text-sm uppercase tracking-wider hover:opacity-90 hover:scale-[1.02] shadow-lg shadow-primary/20 transition-[transform,opacity,box-shadow] cursor-pointer"
@@ -367,6 +367,89 @@
       </div>
     </div>
   </section>
+
+  <!-- 03B // CASE STUDIES ("Results we have delivered") -->
+  <% if (data.caseStudies) { const cs = data.caseStudies; %>
+  <section id="case-studies" aria-labelledby="home-case-studies-heading" class="py-20 lg:py-28 px-4 sm:px-6 bg-base-100 border-t border-base-content/10 scroll-mt-24">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
+        <span class="inline-block font-mono text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#233927] dark:text-[#95eb4b] mb-3">
+          <%= cs.eyebrow %>
+        </span>
+        <h2 id="home-case-studies-heading" class="reveal-headline font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.06] text-base-content text-balance">
+          <%= cs.headline %>
+        </h2>
+        <p class="mt-4 <%= rtlActive ? 'font-serif' : 'font-serif italic' %> text-base sm:text-lg text-base-content/75 leading-relaxed">
+          <%= cs.description %>
+        </p>
+      </div>
+
+      <%
+        const csIcons = [
+          '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" stroke="currentColor" stroke-width="2.1" /><line x1="12" y1="22.08" x2="12" y2="12" stroke="currentColor" stroke-width="2.1" />',
+          '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />',
+          '<path d="M3 18v-6a9 9 0 0 1 18 0v6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />'
+        ];
+      %>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch reveal-stagger">
+        <% cs.items.forEach(function(item, csIdx) { %>
+          <article class="insource-card rounded-[24px] bg-base-200/60 border border-base-content/10 p-7 flex flex-col">
+            <div class="flex-1 flex flex-col">
+              <span class="block font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-3">
+                <%= item.tag %>
+              </span>
+              <h3 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-snug text-base-content min-h-[3.5rem]">
+                <%= item.title %>
+              </h3>
+
+              <div class="mt-5 space-y-4 text-sm text-base-content/80 leading-relaxed">
+                <div>
+                  <span class="block font-mono text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-1">
+                    <%= item.challengeLabel %>
+                  </span>
+                  <p><%= item.challenge %></p>
+                </div>
+                <div>
+                  <span class="block font-mono text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#233927] dark:text-[#95eb4b] mb-1">
+                    <%= item.whatWeDidLabel %>
+                  </span>
+                  <p><%= item.whatWeDid %></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-5 border-t border-base-content/12 min-h-[96px] flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-full bg-base-100 dark:bg-white/[0.06] border border-base-content/15 dark:border-white/12 flex items-center justify-center text-[#233927] dark:text-[#95eb4b] shrink-0 shadow-2xs">
+                <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                  <%- csIcons[csIdx] || csIcons[0] %>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <strong dir="ltr" class="block font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-none text-[#16261c] dark:text-[#95eb4b] tabular-nums">
+                  <%= item.metricValue %>
+                </strong>
+                <span class="mt-1.5 block text-xs sm:text-sm font-semibold text-base-content/80 leading-snug">
+                  <%= item.metricLabel %>
+                </span>
+              </div>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+
+      <%# <div class="mt-8 pt-6 border-t border-base-content/10 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 reveal-fade-up"> %>
+        <%# <span class="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-base-content/55 me-1"> %>
+          <%#= cs.verticalsLabel %>
+        <%# </span> %>
+        <%#cs.verticals.forEach(function(vert) { %>
+          <%# <span class="inline-flex items-center px-4 py-1.5 rounded-full bg-base-200/80 border border-base-content/15 text-xs font-semibold text-base-content/85"> %>
+            <%#= vert %>
+          <%# </span> %>
+        <%#}); %>
+      <%# </div> %>
+    </div>
+  </section>
+  <% } %>
 
   <!-- 04 // TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS -->
   <section id="industries-section" class="py-20 lg:py-28 bg-base-100 border-t border-base-content/10 w-full overflow-hidden">
@@ -575,6 +658,44 @@
     </div>
   </section>
 
+  <!-- 07B // OPEN BORDERLESS SUCCESS PARTNERS SHOWCASE (Exact match to About Us page) -->
+  <% if (data.partnersGrouped) { const pg = data.partnersGrouped; const allPartnerLogos = pg.groups.reduce(function(acc, g) { return acc.concat(g.logos); }, []); %>
+  <section id="companies-worked-with" aria-labelledby="home-partners-heading" class="py-20 sm:py-24 lg:py-32 bg-base-100 border-t border-base-content/10 scroll-mt-24">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-8">
+      <div class="max-w-2xl mb-12 lg:mb-16">
+        <h2
+          id="home-partners-heading"
+          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content"
+        >
+          <%= pg.headline %>
+        </h2>
+        <p class="mt-4 text-base text-base-content/65 leading-relaxed">
+          <%= pg.description %>
+        </p>
+      </div>
+
+      <!-- Full-Width Open Monochrome Partner Strip (Full Color on Hover) -->
+      <div class="editorial-partner-band">
+        <ul class="editorial-partner-grid" aria-label="<%= pg.ariaLabel %>">
+          <% allPartnerLogos.forEach(function(partner) { %>
+            <li class="editorial-partner-item" tabindex="0" title="<%= partner.name %>">
+              <img
+                src="<%= partner.logo %>"
+                alt="<%= partner.name %>"
+                width="160"
+                height="64"
+                loading="lazy"
+                decoding="async"
+                class="editorial-partner-logo"
+              />
+            </li>
+          <% }); %>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
   <!-- 08 // SLEEK EDITORIAL ABOUT TEASER BAND (Edit content in src/content/home.ts -> HOME_ABOUT_TEASER) -->
   <% const teaser = data.aboutTeaser; %>
   <section
@@ -614,13 +735,21 @@
           <% }); %>
         </dl>
 
-        <div class="mt-9">
+        <div class="mt-9 flex flex-wrap items-center gap-3.5">
           <a
             href="<%= lp %>/about"
             class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#95eb4b] text-[#0b120e] hover:bg-[#16261c] hover:text-white dark:bg-[#95eb4b] dark:text-[#0b120e] dark:hover:bg-white font-semibold text-sm transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
           >
             <span><%= teaser.ctaText %></span>
             <span aria-hidden="true" class="inline-block rtl:-scale-x-100">→</span>
+          </a>
+          <a
+            href="<%= teaser.profileDownloadHref %>"
+            download
+            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-base-200/80 hover:bg-base-300 border border-base-content/15 text-base-content font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#95eb4b]"
+          >
+            <span><%= teaser.profileDownloadText %></span>
+            <span aria-hidden="true">↓</span>
           </a>
         </div>
       </div>

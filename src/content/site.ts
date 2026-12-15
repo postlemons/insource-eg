@@ -92,7 +92,7 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
     services: {
       cols: [
         {
-          title: 'CUSTOMER EXPERIENCE & CARE',
+          title: 'CONTACT CENTER',
           items: [
             { title: 'Digital CX Solutions', href: '/services/digital-cx', iconKey: 'chat' },
             { title: 'Customer Care Pods', href: '/services/customer-care', iconKey: 'heart' },
@@ -100,9 +100,10 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
           ],
         },
         {
-          title: 'REVENUE & OUTBOUND',
+          title: 'SALES & OUTREACH',
           items: [
             { title: 'Sales & Revenue Growth', href: '/services/sales-growth', iconKey: 'trend' },
+            { title: 'Lead Generation (Warm Transfers)', href: '/services/lead-generation', iconKey: 'cursor' },
             { title: 'Digital Sales & Conversion', href: '/services/digital-sales', iconKey: 'cursor' },
             { title: 'Strategy & BI Analytics', href: '/services/business-strategy-analytics', iconKey: 'chart' },
           ],
@@ -119,13 +120,13 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
     },
     industries: {
       cols: [],
-      viewAllLabel: 'Industries',
+      viewAllLabel: 'Industries we serve',
       spotlight: {
         href: '/#industries-carousel',
         image: '/images/technology.webp',
         imageAlt: 'Insource Industry Frameworks',
-        eyebrow: 'SECTOR PLAYBOOKS — 12 VERTICALS',
-        title: 'Domain-native compliance & outbound engines across Egypt and the GCC.',
+        eyebrow: 'INDUSTRIES WE SERVE — 12 VERTICALS',
+        title: 'Contact center and sales outsourcing across Egypt, Saudi Arabia, the UAE and the US.',
       },
     },
     pricing: {
@@ -133,31 +134,31 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
       tiers: [
         {
           badge: '01',
-          title: 'Customer Care & Digital CX',
-          subtitle: 'Omnichannel support scoped to your hours',
-          href: '/pricing#tailored-plan-card',
-        },
-        {
-          badge: '02',
-          title: 'Outbound Revenue & Lead Gen',
-          subtitle: 'BANT-vetted B2B pipeline meetings',
+          title: 'Sales & Outreach',
+          subtitle: 'Lead lists, outreach & qualified meetings',
           href: '/pricing#tailored-plan-card',
           featured: true,
         },
         {
+          badge: '02',
+          title: 'Lead Generation',
+          subtitle: 'Qualified leads & US warm transfers',
+          href: '/pricing#tailored-plan-card',
+        },
+        {
           badge: '03',
-          title: 'Enterprise Ops & Tech',
-          subtitle: 'CRM architecture, BPO & live QA',
+          title: 'Contact Center',
+          subtitle: 'Phone, chat, WhatsApp, email & social',
           href: '/pricing#tailored-plan-card',
           dark: true,
         },
       ],
       includedTitle: 'TAILORED TO YOUR NEEDS',
       includedItems: [
-        'Flexible Seat Count & Shift Coverage',
-        'CRM, Helpdesk & Telephony Integration',
-        'Custom SLA Targets & Live QA Auditing',
-        '14-Day Turnkey Launch Roadmap',
+        'Egyptian Arabic, Gulf/Saudi Arabic, English B1/B2 & C1',
+        'Maqsam, Zoho, Odoo & GoHighLevel Integration',
+        'Live Dashboards + Daily, Weekly, Monthly & Quarterly Reports',
+        'NDAs, Restricted Access & Written Data Protection Policy',
       ],
       customTitle: 'CONTACT FOR DETAILS',
       customBody:
@@ -177,41 +178,41 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
         {
           num: '01',
           title: 'Who We Are & What Sets Us Apart',
-          subtitle: 'End-to-end B2B sales ownership & pipeline ops',
+          subtitle: '9+ years · 200+ agents trained and deployed',
           href: '/about',
         },
         {
           num: '02',
-          title: 'Success Partners & U.S. Market',
-          subtitle: '12+ regional leaders & proven U.S. vertical experience',
+          title: 'Success Partners & U.S. Verticals',
+          subtitle: 'Solar, Real estate, Roofing, ACA & SSDI',
           href: '/about#success-partners',
         },
         {
           num: '03',
-          title: 'Our 5-Step Methodology',
-          subtitle: 'From ICP definition and GTM setup to closed revenue',
+          title: 'How We Work (5 Steps)',
+          subtitle: 'Discovery, Setup, Training, Go-live, QA & reporting',
           href: '/about#our-approach',
           accent: true,
         },
       ],
-      roadmapTitle: 'IMPLEMENTATION ROADMAP · 04 PHASES',
+      roadmapTitle: 'HOW WE WORK · 04 PHASES',
       roadmapItems: [
         {
           num: 'P1',
-          title: 'Phase 01: Discovery & Strategy',
-          subtitle: 'ICP calibration, SLA charter & workflow audit',
+          title: 'Phase 01: Discovery',
+          subtitle: 'Channels, volumes, hours, KPIs & agreed ICP',
           href: '/#phase-01',
         },
         {
           num: 'P2',
-          title: 'Phase 02: Stack & Playbook Build',
-          subtitle: 'CRM integration, scripts & specialist pod hiring',
+          title: 'Phase 02: Setup & Training',
+          subtitle: 'Maqsam, Zoho, Odoo, GoHighLevel, scripts & tone training',
           href: '/#phase-02',
         },
         {
           num: 'P3–4',
-          title: 'Phases 03–04: Calibration & Scale',
-          subtitle: 'Live QA scorecards, A/B testing & multi-market growth',
+          title: 'Phases 03–04: Go-live, QA & Reporting',
+          subtitle: 'QA scorecards, coaching & live dashboards + full reports',
           href: '/#phase-03',
           dark: true,
         },
@@ -220,8 +221,8 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
         href: '/about',
         image: '/images/partnership-cta.webp',
         imageAlt: 'About Insource & Success Partners',
-        eyebrow: 'ABOUT INSOURCE — MENA & U.S.',
-        title: 'Explore what sets us apart, our 12+ success partners, and our 5-step approach.',
+        eyebrow: 'ABOUT INSOURCE — EGYPT · UAE · USA',
+        title: 'Explore our 9+ years of delivery, companies we have worked with, and how we work.',
       },
     },
   },
@@ -229,7 +230,7 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
     services: {
       cols: [
         {
-          title: 'تجربة العملاء والرعاية',
+          title: 'مركز الاتصال',
           items: [
             { title: 'حلول تجربة العملاء الرقمية', href: '/ar/services/digital-cx', iconKey: 'chat' },
             { title: 'فرق خدمة العملاء', href: '/ar/services/customer-care', iconKey: 'heart' },
@@ -237,9 +238,10 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
           ],
         },
         {
-          title: 'المبيعات وتنمية الإيرادات',
+          title: 'المبيعات والتواصل الخارجي',
           items: [
             { title: 'المبيعات والنمو التجاري', href: '/ar/services/sales-growth', iconKey: 'trend' },
+            { title: 'توليد العملاء والتحويلات المباشرة', href: '/ar/services/lead-generation', iconKey: 'cursor' },
             { title: 'المبيعات الرقمية وتحويل العملاء', href: '/ar/services/digital-sales', iconKey: 'cursor' },
             { title: 'استراتيجيات الأعمال والتحليلات', href: '/ar/services/business-strategy-analytics', iconKey: 'chart' },
           ],
@@ -256,13 +258,13 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
     },
     industries: {
       cols: [],
-      viewAllLabel: 'القطاعات',
+      viewAllLabel: 'القطاعات التي نخدمها',
       spotlight: {
         href: '/ar/#industries-carousel',
         image: '/images/technology.webp',
         imageAlt: 'أطر تشغيل القطاعات في إنسورس',
-        eyebrow: 'أدلة القطاعات — 12 قطاعاً',
-        title: 'منظومات امتثال وتشغيل ومبيعات مصممة لأسواق مصر والخليج.',
+        eyebrow: 'القطاعات التي نخدمها — 12 قطاعاً',
+        title: 'تعهيد مراكز الاتصال والمبيعات عبر مصر والسعودية والإمارات وأمريكا.',
       },
     },
     pricing: {
@@ -270,31 +272,31 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
       tiers: [
         {
           badge: '01',
-          title: 'تجربة وخدمة العملاء الرقمية',
-          subtitle: 'دعم متعدد القنوات وفق ساعات عملك',
-          href: '/ar/pricing#tailored-plan-card',
-        },
-        {
-          badge: '02',
-          title: 'المبيعات الخارجية وتوليد الفرص',
-          subtitle: 'اجتماعات B2B مؤهلة بمعيار BANT',
+          title: 'المبيعات والتواصل الخارجي',
+          subtitle: 'قوائم عملاء، تواصل، واجتماعات مؤهلة',
           href: '/ar/pricing#tailored-plan-card',
           featured: true,
         },
         {
+          badge: '02',
+          title: 'توليد العملاء المحتملين',
+          subtitle: 'عملاء مؤهلون وتحويلات مباشرة للسوق الأمريكي',
+          href: '/ar/pricing#tailored-plan-card',
+        },
+        {
           badge: '03',
-          title: 'العمليات المؤسسية والتقنية',
-          subtitle: 'ربط الـ CRM وفرق BPO ورقابة الجودة',
+          title: 'مركز الاتصال',
+          subtitle: 'هاتف، دردشة، واتساب، بريد وتواصل اجتماعي',
           href: '/ar/pricing#tailored-plan-card',
           dark: true,
         },
       ],
       includedTitle: 'تُصمَّم بالكامل حسب احتياجاتك',
       includedItems: [
-        'تخصيص عدد المقاعد وساعات التغطية المرنة',
-        'الربط المباشر مع أنظمة الـ CRM ومراكز الاتصال',
-        'تحديد مؤشرات SLA ومراقبة الجودة الحية',
-        'خارطة إطلاق وتشغيل فعلي خلال 14 يوماً',
+        'العربية المصرية، الخليجية/السعودية، والإنجليزية B1/B2 وC1',
+        'العمل على Maqsam وZoho وOdoo وGoHighLevel',
+        'لوحات حية + تقارير يومية وأسبوعية وشهرية وربع سنوية',
+        'اتفاقيات سرية NDA ووصول مقيد وسياسة مكتوبة لحماية البيانات',
       ],
       customTitle: 'تواصل معنا للتفاصيل',
       customBody:
@@ -313,42 +315,42 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
       aboutItems: [
         {
           num: '01',
-          title: 'مقدمة وما يميزنا',
-          subtitle: 'شريكك التجاري في المبيعات B2B وتوليد العملاء',
+          title: 'من نحن وما يميزنا',
+          subtitle: 'أكثر من 9 سنوات · أكثر من 200 وكيل تم تدريبهم ونشرهم',
           href: '/ar/about',
         },
         {
           num: '02',
-          title: 'شركاء النجاح والسوق الأمريكي',
-          subtitle: 'أكثر من 12 شريك نجاح وخبرة مثبتة في MENA وأمريكا',
+          title: 'شركات عملنا معها والسوق الأمريكي',
+          subtitle: 'الطاقة الشمسية، العقارات، الأسقف، ACA وSSDI',
           href: '/ar/about#success-partners',
         },
         {
           num: '03',
-          title: 'نهجنا في العمل (5 خطوات)',
-          subtitle: 'من تحديد العميل المثالي وحصر الحسابات حتى إغلاق الصفقات',
+          title: 'كيف نعمل (5 خطوات)',
+          subtitle: 'الاكتشاف، الإعداد، التدريب، الإطلاق الفعلي، QA والتقارير',
           href: '/ar/about#our-approach',
           accent: true,
         },
       ],
-      roadmapTitle: 'خارطة التنفيذ · 04 مراحل',
+      roadmapTitle: 'كيف نعمل · 04 مراحل',
       roadmapItems: [
         {
           num: 'P1',
-          title: 'المرحلة 01: التصميم والميثاق التشغيلي',
-          subtitle: 'تحديد العميل المثالي ومستويات الخدمة ومسارات العمل',
+          title: 'المرحلة 01: الاكتشاف',
+          subtitle: 'تحديد القنوات والحجم والساعات ومؤشرات الأداء والعميل المثالي',
           href: '/ar/#phase-01',
         },
         {
           num: 'P2',
-          title: 'المرحلة 02: التجهيز التقني والدمج',
-          subtitle: 'ربط الـ CRM وإعداد النصوص وتخصيص الفريق',
+          title: 'المرحلة 02: الإعداد والتدريب',
+          subtitle: 'Maqsam وZoho وOdoo وGoHighLevel والنصوص وتدريب الفريق',
           href: '/ar/#phase-02',
         },
         {
           num: 'P3–4',
-          title: 'المراحل 03–04: الإطلاق والتوسع',
-          subtitle: 'مراقبة الجودة الحية والتوسع في الأسواق المستهدفة',
+          title: 'المراحل 03–04: الإطلاق الفعلي، QA والتقارير',
+          subtitle: 'بطاقات الجودة، التوجيه، اللوحات الحية والتقارير الدورية',
           href: '/ar/#phase-03',
           dark: true,
         },
@@ -357,8 +359,8 @@ export const SITE_MEGA_MENU: Record<Locale, UiDictionary['megaMenu']> = {
         href: '/ar/about',
         image: '/images/partnership-cta.webp',
         imageAlt: 'عن إنسورس وشركاء النجاح',
-        eyebrow: 'من نحن — الشرق الأوسط وأمريكا',
-        title: 'تعرّف على ما يميزنا، وشركاء النجاح، ونهجنا في العمل من 5 خطوات.',
+        eyebrow: 'من نحن — مصر · الإمارات · أمريكا',
+        title: 'تعرّف على خبرتنا الممتدة لأكثر من 9 سنوات، والشركات التي عملنا معها، وكيف نعمل.',
       },
     },
   },
@@ -368,7 +370,7 @@ export const SITE_FOOTER: Record<Locale, UiDictionary['footer']> = {
   en: {
     ctaHeadline: 'READY TO BUILD\nAN UNSTOPPABLE PIPELINE?',
     ctaDescription:
-      'Get in touch with Insource today and deploy operations that deliver compound growth.',
+      'Start with a short call about your goals, your channels, or your target market.',
     ctaButtonText: 'Contact Us Now',
     ctaImageSrc: '/images/partnership-cta.webp',
     ctaImageAlt: 'Partnership operations team',
@@ -376,12 +378,12 @@ export const SITE_FOOTER: Record<Locale, UiDictionary['footer']> = {
     hqLabel: 'Locations',
     emailLabel: 'Corporate Email',
     phoneLabel: '',
-    address: 'HQ: Dubai, UAE · Branch: Nasr City, Cairo, Egypt',
-    email: 'Info@insource-eg.com',
+    address: 'Egypt (Operations HQ): Cairo, Egypt · UAE: Dubai, UAE',
+    email: 'info@insource-eg.com',
     phone: '',
     copyright: '© 2026 INSOURCE. ALL RIGHTS RESERVED.',
     tagline:
-      'TRANSFORMING OPERATIONS INTO HIGH-MARGIN GROWTH ENGINES ACROSS THE GCC AND EGYPT.',
+      'CONTACT CENTER AND SALES OUTSOURCING ACROSS EGYPT, SAUDI ARABIA, THE UAE AND THE US.',
     navLinks: [
       { text: 'Home', href: '/' },
       { text: 'Services', href: '/services' },
@@ -394,20 +396,20 @@ export const SITE_FOOTER: Record<Locale, UiDictionary['footer']> = {
   ar: {
     ctaHeadline: 'هل أنت جاهز لبناء\nخط مبيعات وتشغيل لا يتوقف؟',
     ctaDescription:
-      'تواصل مع إنسورس اليوم وشغّل عمليات تحقق نمواً مركباً ومستداماً لشركتك.',
+      'ابدأ بمكالمة قصيرة حول أهدافك أو قنواتك أو السوق المستهدف.',
     ctaButtonText: 'تواصل معنا الآن',
     ctaImageSrc: '/images/partnership-cta.webp',
     ctaImageAlt: 'فريق الشراكات والعمليات في إنسورس',
     reachLabel: 'طرق التواصل المباشر',
-    hqLabel: 'المقر والفرع',
+    hqLabel: 'المقرات والمواقع',
     emailLabel: 'البريد المؤسسي',
     phoneLabel: '',
-    address: 'المقر الرئيسي: دبي، الإمارات · الفرع: مدينة نصر، القاهرة، مصر',
-    email: 'Info@insource-eg.com',
+    address: 'مصر (المقر التشغيلي): القاهرة، مصر · الإمارات: دبي، الإمارات',
+    email: 'info@insource-eg.com',
     phone: '',
     copyright: '© 2026 إنسورس. جميع الحقوق محفوظة.',
     tagline:
-      'نحوّل العمليات التشغيلية إلى محركات نمو عالية العائد في مصر ودول الخليج.',
+      'تعهيد مراكز الاتصال والمبيعات عبر مصر والسعودية والإمارات والولايات المتحدة.',
     navLinks: [
       { text: 'الرئيسية', href: '/ar' },
       { text: 'الخدمات', href: '/ar/services' },
@@ -422,21 +424,21 @@ export const SITE_FOOTER: Record<Locale, UiDictionary['footer']> = {
 export const SITE_DETAIL_UI: Record<Locale, UiDictionary['detail']> = {
   en: {
     servicesCategoryLabel: 'SERVICES',
-    industriesCategoryLabel: 'INDUSTRIES',
+    industriesCategoryLabel: 'INDUSTRIES WE SERVE',
     allServicesLabel: 'All Services',
     allIndustriesLabel: 'All Industries',
     heroStats: [
-      { value: '200+', label: 'Dedicated Specialists' },
-      { value: 'QA', label: 'Documented SLA Charter' },
+      { value: '200+', label: 'Agents Trained and Deployed' },
+      { value: 'QA', label: 'Scorecards & Live Dashboards' },
     ],
     frictionIndexLabel: '01 / THE FRICTION POINT',
     frictionSublabel: 'OPERATIONAL BOTTLENECK DIAGNOSIS',
     solutionIndexLabel: '02 / THE SOLUTION',
     solutionPills: [
-      ['Dedicated Team', 'Documented SLA', 'CRM Integrated'],
-      ['Omnichannel Sync', 'Structured QA', 'Weekly Reporting'],
-      ['Trained Specialists', 'Escalation Playbook', 'Playbook Driven'],
-      ['Flexible Seats', 'ICP Reviewed Output', 'Steady Iteration'],
+      ['Dedicated Team', 'Clear Result Standard', 'Zoho · Odoo · GoHighLevel'],
+      ['Multi-Channel Support', 'QA Scorecards', 'Live Dashboards & Reports'],
+      ['Trained Agents', 'Maqsam Cloud Dialer', 'Playbook Driven'],
+      ['Flexible Seats', 'NDAs & Restricted Access', 'Coaching & Calibration'],
     ],
     methodIndexLabel: '03 / THE METHOD',
     sequenceSuffix: 'SEQUENCE',
@@ -444,7 +446,7 @@ export const SITE_DETAIL_UI: Record<Locale, UiDictionary['detail']> = {
     checkpointPrefix: '✓ CHECKPOINT //',
     whyIndexLabel: '04 / WHY INSOURCE',
     proofPrefix: 'PRINCIPLE //',
-    slaGuaranteedBadge: 'Documented SLA Charter',
+    slaGuaranteedBadge: 'Clear Result Standard',
     actionPlanBadge: '05 / ACTION PLAN',
     relatedServicesTitle: 'EXPLORE ADJACENT SERVICES',
     relatedIndustriesTitle: 'EXPLORE ADJACENT INDUSTRIES',
@@ -454,21 +456,21 @@ export const SITE_DETAIL_UI: Record<Locale, UiDictionary['detail']> = {
   },
   ar: {
     servicesCategoryLabel: 'الخدمات',
-    industriesCategoryLabel: 'القطاعات',
+    industriesCategoryLabel: 'القطاعات التي نخدمها',
     allServicesLabel: 'جميع الخدمات',
     allIndustriesLabel: 'جميع القطاعات',
     heroStats: [
-      { value: '200+', label: 'متخصص في التشغيل' },
-      { value: 'QA', label: 'ميثاق جودة موثق' },
+      { value: '200+', label: 'وكيلاً تم تدريبهم ونشرهم' },
+      { value: 'QA', label: 'بطاقات جودة ولوحات حية' },
     ],
     frictionIndexLabel: '01 / نقطة الاحتكاك',
     frictionSublabel: 'تشخيص العوائق التشغيلية',
     solutionIndexLabel: '02 / الحل التشغيلي',
     solutionPills: [
-      ['فريق مخصص', 'ميثاق SLA موثق', 'ربط CRM'],
-      ['تزامن القنوات', 'رقابة جودة منظمة', 'تقارير أسبوعية'],
-      ['متخصصون مدربون', 'مسارات تصعيد واضحة', 'أدلة عمل موثقة'],
-      ['مقاعد مرنة', 'فحص وفق العميل المثالي', 'تحسين مستمر'],
+      ['فريق مخصص', 'معيار واضح للنتيجة', 'Zoho · Odoo · GoHighLevel'],
+      ['تزامن القنوات', 'بطاقات QA', 'لوحات وتقارير دورية'],
+      ['وكلاء مدربون', 'مقسم Maqsam السحابي', 'أدلة عمل موثقة'],
+      ['مقاعد مرنة', 'اتفاقيات سرية ووصول مقيد', 'توجيه ومعايرة مستمرة'],
     ],
     methodIndexLabel: '03 / منهجية التنفيذ',
     sequenceSuffix: 'مراحل',
@@ -476,7 +478,7 @@ export const SITE_DETAIL_UI: Record<Locale, UiDictionary['detail']> = {
     checkpointPrefix: '✓ نقطة تحقق //',
     whyIndexLabel: '04 / لماذا إنسورس',
     proofPrefix: 'مبدأ //',
-    slaGuaranteedBadge: 'ميثاق SLA موثق',
+    slaGuaranteedBadge: 'معيار واضح للنتيجة',
     actionPlanBadge: '05 / خطة العمل',
     relatedServicesTitle: 'استكشف خدمات أخرى',
     relatedIndustriesTitle: 'استكشف قطاعات أخرى',
@@ -610,45 +612,45 @@ export const SITE_ERROR_503: Record<Locale, UiDictionary['error503']> = {
 
 export const SITE_AR_SEO: Record<string, LocalizedSeoEntry> = {
   '/': {
-    title: 'إنسورس | عمليات تجربة العملاء والمبيعات والنمو للشركات',
+    title: 'إنسورس | تعهيد مراكز الاتصال والمبيعات',
     description:
-      'تبني إنسورس وتدير فرق تجربة العملاء، والدعم الفني، والمبيعات الخارجية، والتقنية من مصر للشركات في الشرق الأوسط والسوق الأمريكي.',
-    ogTitle: 'إنسورس | عمليات تجربة العملاء والمبيعات والنمو للشركات',
+      'إنسورس شركة متخصصة في تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات وأكثر من 200 وكيل تم تدريبهم ونشرهم عبر مصر والسعودية والإمارات والولايات المتحدة.',
+    ogTitle: 'إنسورس | تعهيد مراكز الاتصال والمبيعات',
     ogDescription:
-      'فرق تشغيل مخصصة لتجربة العملاء الرقمية والمبيعات المؤهلة بمعيار BANT من مصر للشرق الأوسط والسوق الأمريكي.',
+      'تعهّد بها واحتفظ بالنتائج. فرق مبيعات وتوليد عملاء ومراكز اتصال من مصر عبر الشرق الأوسط وأمريكا.',
   },
   '/services': {
-    title: 'خدمات تجربة العملاء والنمو التجاري | إنسورس',
+    title: 'خدمات المبيعات وتوليد العملاء ومراكز الاتصال | إنسورس',
     description:
-      'من خدمة العملاء والمبيعات الرقمية إلى الدعم الفني والتحليلات، 9 وحدات تشغيلية مصممة للأداء والتوسع.',
-    ogTitle: 'خدمات تجربة العملاء والنمو التجاري | إنسورس',
-    ogDescription: '9 وحدات تشغيل متخصصة لتجربة العملاء والمبيعات والدعم التقني من مصر.',
+      'المبيعات، وتوليد العملاء المحتملين والتحويلات المباشرة، ودعم العملاء عبر الهاتف والدردشة وواتساب والبريد والتواصل الاجتماعي.',
+    ogTitle: 'خدمات المبيعات وتوليد العملاء ومراكز الاتصال | إنسورس',
+    ogDescription: 'فرق مخصصة للمبيعات وتوليد العملاء ومراكز الاتصال من مصر.',
   },
   '/pricing': {
     title: 'الباقات ونماذج التعاقد | إنسورس',
     description:
-      'خطط تشغيل مخصصة لفرق تجربة العملاء والمبيعات الخارجية B2B دون تكاليف التأسيس الداخلي. تواصل معنا لتفصيل خطتك خلال 3 أيام عمل.',
+      'عروض مخصصة لفرق المبيعات وتوليد العملاء ومراكز الاتصال مع لوحات متابعة حية وتقارير يومية وأسبوعية وشهرية وربع سنوية.',
     ogTitle: 'الباقات ونماذج التعاقد | إنسورس',
-    ogDescription: 'صمّم خطة تشغيلية مخصصة حسب احتياجات فريقك في مصر والخليج وأمريكا.',
+    ogDescription: 'صمّم خطة تشغيلية مخصصة حسب احتياجات فريقك في مصر والسعودية والإمارات وأمريكا.',
   },
   '/about': {
     title: 'من نحن وشركاء النجاح | إنسورس',
     description:
-      'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من مصر للشركات في الشرق الأوسط والسوق الأمريكي بأكثر من 200 متخصص.',
+      'تعرّف على إنسورس، شركة تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات وأكثر من 200 وكيل تم تدريبهم ونشرهم عبر 4 أسواق.',
     ogTitle: 'من نحن وشركاء النجاح | إنسورس',
-    ogDescription: 'أكثر من 8 سنوات خبرة و200 متخصص عبر 4 مراكز تشغيلية في مصر والمنطقة.',
+    ogDescription: 'أكثر من 9 سنوات خبرة وأكثر من 200 وكيل تم تدريبهم ونشرهم عبر 4 أسواق: مصر والسعودية والإمارات وأمريكا.',
   },
   '/contact': {
     title: 'تواصل معنا | إنسورس',
     description:
-      'تواصل مع فريق التشغيل في إنسورس لتصميم فريق الدعم أو المبيعات المناسب لشركتك، ويرد عليك قائد العمليات خلال 3 أيام عمل.',
+      'تواصل مع فريق التشغيل في إنسورس لبدء مشروعك في المبيعات أو توليد العملاء أو مركز الاتصال.',
     ogTitle: 'تواصل معنا | إنسورس',
     ogDescription: 'شاركنا تفاصيل مشروعك وسيرد عليك قائد العمليات خلال 3 أيام عمل.',
   },
   '/blog': {
     title: 'مدونة العمليات والنمو | إنسورس',
     description:
-      'أدلة تشغيلية ومقالات عملية في تجربة العملاء والمبيعات الخارجية وتوسع الأعمال بقلم قادة التشغيل في إنسورس.',
+      'أدلة تشغيلية ومقالات عملية في مراكز الاتصال والمبيعات وتوليد العملاء بقلم قادة التشغيل في إنسورس.',
     ogTitle: 'مدونة العمليات والنمو | إنسورس',
     ogDescription: 'ملاحظات وأدلة ميدانية من فرق التشغيل في إنسورس.',
   },

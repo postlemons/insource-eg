@@ -24,9 +24,46 @@ export interface HomeAboutTeaserContent {
   headlineAr: string;
   body: string;
   ctaText: string;
+  profileDownloadText: string;
+  profileDownloadHref: string;
   imageSrc: string;
   imageAlt: string;
   photoCaption: string;
+}
+
+export interface HomeCaseStudyItem {
+  tag: string;
+  title: string;
+  challengeLabel: string;
+  challenge: string;
+  whatWeDidLabel: string;
+  whatWeDid: string;
+  metricValue: string;
+  metricLabel: string;
+}
+
+export interface HomeCaseStudiesContent {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  items: HomeCaseStudyItem[];
+  verticalsLabel: string;
+  verticals: string[];
+}
+
+export interface HomePartnerGroup {
+  title: string;
+  logos: Array<{ name: string; logo: string }>;
+}
+
+export interface HomePartnersGroupedContent {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  ariaLabel: string;
+  groups: HomePartnerGroup[];
+  alsoServedLabel: string;
+  alsoServed: string[];
 }
 
 /* ============================================================================
@@ -34,11 +71,11 @@ export interface HomeAboutTeaserContent {
  * ============================================================================ */
 export const HOME_HERO: Record<Locale, UiDictionary['hero']> = {
   en: {
-    pageTitle: 'Insource | Customer Experience, Sales & Growth Operations',
-    eyebrow: 'From World-Class Customer Care to High-Margin Sales Pipelines.',
-    headline: 'WE BUILD THE OPERATIONS THAT FUEL YOUR SCALE.',
+    pageTitle: 'Insource | Contact Center & Sales Outsourcing',
+    eyebrow: 'Every conversation counts.',
+    headline: 'OUTSOURCE IT. KEEP THE RESULTS.',
     description:
-      'Insource integrates Digital CX & Customer Care, Sales & Growth, and Strategy & Tech into a single, cohesive engine.',
+      'Insource is a contact center and sales outsourcing company. We run your sales outreach, lead generation, and customer conversations, so you get the results without the burden.',
     primaryCtaText: 'TALK TO AN OPERATIONS EXPERT',
     primaryCtaHref: '/contact',
     secondaryCtaText: 'Request a Custom Plan →',
@@ -50,11 +87,11 @@ export const HOME_HERO: Record<Locale, UiDictionary['hero']> = {
     scrollLabel: 'EXPLORE',
   },
   ar: {
-    pageTitle: 'إنسورس | عمليات تجربة العملاء والمبيعات والنمو للشركات',
-    eyebrow: 'من خدمة عملاء احترافية إلى مبيعات B2B مستمرة.',
-    headline: 'نبني فرق التشغيل التي تدفع نمو شركتك.',
+    pageTitle: 'إنسورس | تعهيد مراكز الاتصال والمبيعات',
+    eyebrow: 'كل محادثة تصنع فرقاً.',
+    headline: 'تعهّد بها. واحتفظ بالنتائج.',
     description:
-      'تدمج إنسورس تجربة وخدمة العملاء الرقمية، ومبيعات الشركات، والتقنية في وحدة تشغيل واحدة مترابطة.',
+      'إنسورس شركة متخصصة في تعهيد مراكز الاتصال والمبيعات. ندير تواصل المبيعات، وتوليد العملاء المحتملين، ومحادثات عملائك لتحقق النتائج دون أعباء التأسيس.',
     primaryCtaText: 'تحدث مع خبير تشغيل',
     primaryCtaHref: '/ar/contact',
     secondaryCtaText: 'اطلب خطة مخصصة ←',
@@ -74,64 +111,64 @@ export const HOME_METRICS: Record<Locale, UiDictionary['metrics']> = {
   en: {
     items: [
       {
-        value: 8,
+        value: 9,
         suffix: '+',
-        rawValue: '8+',
-        label: 'Years of CX & Outbound Leadership',
+        rawValue: '9+',
+        label: 'Years in the Market',
         indexTag: '01 / LEADERSHIP',
       },
       {
         value: 200,
         suffix: '+',
         rawValue: '200+',
-        label: 'Agents, SDRs & Tech Strategists',
+        label: 'Agents Trained and Deployed',
         indexTag: '02 / TALENT',
       },
       {
         value: 4,
         suffix: '',
         rawValue: '4',
-        label: 'Operational Sites Across Egypt & GCC',
-        indexTag: '03 / SITES',
+        label: 'Markets Served: Egypt, Saudi Arabia, UAE & US',
+        indexTag: '03 / MARKETS',
       },
       {
-        value: 100,
-        suffix: '%',
-        rawValue: '100%',
-        label: 'Enterprise Security Standards',
-        indexTag: '04 / SECURITY',
+        value: 0,
+        suffix: '',
+        rawValue: 'NDA',
+        label: 'NDAs, Restricted Access & Written Data Protection Policy',
+        indexTag: '04 / DATA PROTECTION',
       },
     ],
   },
   ar: {
     items: [
       {
-        value: 8,
+        value: 9,
         suffix: '+',
-        rawValue: '8+',
-        label: 'سنوات خبرة في تجربة العملاء والمبيعات الخارجية',
+        rawValue: '9+',
+        label: 'سنوات خبرة في السوق',
         indexTag: '01 / الخبرة',
       },
       {
         value: 200,
         suffix: '+',
         rawValue: '200+',
-        label: 'متخصصاً في الدعم والمبيعات والتقنية',
+        label: 'وكيلاً تم تدريبهم ونشرهم',
         indexTag: '02 / الفريق',
       },
       {
         value: 4,
         suffix: '',
         rawValue: '4',
-        label: 'مراكز تشغيلية في مصر ودول الخليج',
-        indexTag: '03 / المراكز',
+        label: 'أسواق نخدمها: مصر، السعودية، الإمارات وأمريكا',
+        indexTag: '03 / الأسواق',
       },
       {
-        value: 100,
-        suffix: '%',
-        rawValue: '100%',
-        label: 'معايير أمان البيانات المؤسسية',
-        indexTag: '04 / الأمان',
+        value: 0,
+        suffix: '',
+        rawValue: 'NDA',
+        label: 'اتفاقيات سرية، وصول مقيد، وسياسة مكتوبة لحماية البيانات',
+        indexTag: '04 / حماية البيانات',
       },
     ],
   },
@@ -146,7 +183,7 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
     eyebrow: 'SERVICES',
     headline: 'Built for Operational Scale',
     description:
-      'From omnichannel customer care to structured B2B outbound outreach, deploy dedicated teams from Egypt aligned to your tools and KPIs.',
+      'Contact center and sales outsourcing across Egypt, Saudi Arabia, the UAE, and the US—aligned to Maqsam, Zoho, Odoo, and GoHighLevel.',
     drawerLabel: 'OPERATIONAL PODS',
     slideCounterSep: '/',
     prevAria: 'Previous pillar step',
@@ -157,30 +194,14 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
     items: [
       {
         number: '01',
-        title: 'Digital CX & Customer Care',
-        badge: 'Agreed SLAs · Structured QA',
+        title: 'Sales & Outreach',
+        badge: '20 Meetings in Month One',
         description:
-          'Bilingual EN / AR support across voice, chat, email, WhatsApp, and social care—scoped to your coverage hours with structured QA scorecards.',
-        statVal: 'EN / AR',
-        statLabel: 'Omnichannel Care',
-        statVal2: 'QA',
-        statLabel2: 'Structured Scorecards',
-        href: '/services/digital-cx',
-        leftImg: '/images/showcase-digital-cx-left.webp',
-        leftAlt: 'Digital CX and Customer Care Operations',
-        rightImg: '/images/showcase-customer-care-right.webp',
-        rightAlt: 'Omnichannel Customer Care Team',
-      },
-      {
-        number: '02',
-        title: 'Sales & Growth',
-        badge: 'BANT Qualification',
-        description:
-          'Dedicated outbound SDR teams running multi-channel research, outreach, and appointment setting vetted against your agreed ICP criteria.',
-        statVal: 'BANT',
-        statLabel: 'Vetted Criteria',
+          'AI-assisted lead lists, cold email, cold calls, LinkedIn, WhatsApp, and appointment setting with decision makers—delivering 20 meetings in the first month for a B2B SaaS entering Saudi Arabia.',
+        statVal: '20',
+        statLabel: 'Meetings in Month One',
         statVal2: 'CRM',
-        statLabel2: 'Synced Pipeline',
+        statLabel2: 'Zoho, Odoo & GoHighLevel',
         href: '/services/sales-growth',
         leftImg: '/images/showcase-sales-growth-left.webp',
         leftAlt: 'Sales Pipeline and Revenue Growth Analytics',
@@ -188,36 +209,52 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
         rightAlt: 'High-Growth Sales and Revenue Strategy Team',
       },
       {
+        number: '02',
+        title: 'Lead Generation',
+        badge: 'Up to 300 Warm Transfers / Day',
+        description:
+          'Qualified leads and live warm transfers for the US market across Solar, Real estate, Roofing, ACA, and SSDI—delivering up to 300 qualified warm transfers a day for US law firms.',
+        statVal: '300/day',
+        statLabel: 'Qualified Warm Transfers',
+        statVal2: 'US Market',
+        statLabel2: 'Solar, Real Estate, Roofing, ACA, SSDI',
+        href: '/services/lead-generation',
+        leftImg: '/images/showcase-digital-cx-right.webp',
+        leftAlt: 'US Lead Generation and Warm Transfers Team',
+        rightImg: '/images/showcase-customer-care-left.webp',
+        rightAlt: 'Live Qualification and Transfer Operations',
+      },
+      {
         number: '03',
+        title: 'Contact Center',
+        badge: 'Up to 500 Bookings / Month',
+        description:
+          'Customer support across phone, live chat, WhatsApp, email, and social media in Egyptian Arabic, Gulf/Saudi Arabic, English B1/B2, and C1—delivering up to 500 bookings a month for a Saudi dental and dermatology center.',
+        statVal: '500/mo',
+        statLabel: 'Bookings Delivered',
+        statVal2: '4 Dialects',
+        statLabel2: 'EG, Gulf/Saudi AR, EN B1/B2 & C1',
+        href: '/services/digital-cx',
+        leftImg: '/images/showcase-digital-cx-left.webp',
+        leftAlt: 'Contact Center Operations',
+        rightImg: '/images/showcase-customer-care-right.webp',
+        rightAlt: 'Customer Care Team',
+      },
+      {
+        number: '04',
         title: 'Strategy & Tech',
         badge: 'CRM & Workflow Ops',
         description:
-          'CRM setup, clean contact data hygiene, routing workflows, and structured QA governance built around your existing tools.',
+          'CRM setup on Zoho, Odoo, and GoHighLevel, cloud dialer setup on Maqsam, clean contact data hygiene, routing workflows, and live dashboards plus daily, weekly, monthly, and quarterly reports.',
         statVal: 'CRM',
         statLabel: 'Workflow Architecture',
-        statVal2: 'QA',
-        statLabel2: 'Audited Data Hygiene',
+        statVal2: 'Live',
+        statLabel2: 'Dashboards & Reports',
         href: '/services/strategy-tech',
         leftImg: '/images/showcase-strategy-tech-left.webp',
         leftAlt: 'Strategy and Technology Infrastructure',
         rightImg: '/images/showcase-strategy-tech-right.webp',
         rightAlt: 'Systems Architecture and Software Engineering',
-      },
-      {
-        number: '04',
-        title: 'B2B Growth',
-        badge: 'ABM & Pipeline Engine',
-        description:
-          'Account-based enterprise outreach, ICP account research, and decision-maker appointment setting across MENA and the U.S.',
-        statVal: '4-Point',
-        statLabel: 'BANT Qualification',
-        statVal2: 'MENA & US',
-        statLabel2: 'Outbound Reach',
-        href: '/services/digital-sales',
-        leftImg: '/images/showcase-digital-cx-right.webp',
-        leftAlt: 'B2B Growth Account Strategy Team',
-        rightImg: '/images/showcase-customer-care-left.webp',
-        rightAlt: 'B2B Enterprise Pipeline Operations',
       },
     ],
   },
@@ -225,7 +262,7 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
     eyebrow: 'الخدمات',
     headline: 'منظومات مصممة للتشغيل واسع النطاق',
     description:
-      'من خدمة العملاء متعددة القنوات إلى فرق المبيعات الخارجية B2B، نشغّل فرقاً مخصصة من مصر متوافقة مع أدواتك وأهدافك.',
+      'تعهيد مراكز الاتصال والمبيعات عبر مصر والسعودية والإمارات والولايات المتحدة.',
     drawerLabel: 'وحدات التشغيل',
     slideCounterSep: '/',
     prevAria: 'الركيزة السابقة',
@@ -236,30 +273,14 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
     items: [
       {
         number: '01',
-        title: 'تجربة وخدمة العملاء الرقمية',
-        badge: 'معايير SLA متفق عليها · رقابة جودة',
+        title: 'المبيعات والتواصل الخارجي',
+        badge: '20 اجتماعاً في الشهر الأول',
         description:
-          'دعم ثنائي اللغة بالعربية والإنجليزية عبر الصوت والدردشة وواتساب والبريد والتواصل الاجتماعي وفق ساعات التغطية المطلوبة ومعايير جودة واضحة.',
-        statVal: 'EN / AR',
-        statLabel: 'رعاية متعددة القنوات',
-        statVal2: 'QA',
-        statLabel2: 'مراجعة جودة منتظمة',
-        href: '/ar/services/digital-cx',
-        leftImg: '/images/showcase-digital-cx-left.webp',
-        leftAlt: 'تصميم وتشغيل تجربة وخدمة العملاء الرقمية',
-        rightImg: '/images/showcase-customer-care-right.webp',
-        rightAlt: 'فريق رعاية وتجربة العملاء',
-      },
-      {
-        number: '02',
-        title: 'المبيعات والنمو',
-        badge: 'تأهيل وفق معيار BANT',
-        description:
-          'فرق SDR مخصصة للتواصل الخارجي والبحث وجدولة اجتماعات مؤهلة وفق شروط العميل المثالي المتفق عليها.',
-        statVal: 'BANT',
-        statLabel: 'تأهيل رباعي منظم',
+          'قوائم عملاء مدعومة بالذكاء الاصطناعي، وبريد بارد، ومكالمات، ولينكدإن، وواتساب، وحجز اجتماعات مع صناع القرار—بنتائج وصلت إلى 20 اجتماعاً في الشهر الأول لشركة SaaS تدخل السوق السعودي.',
+        statVal: '20',
+        statLabel: 'اجتماعاً في الشهر الأول',
         statVal2: 'CRM',
-        statLabel2: 'مزامنة مباشرة للفرص',
+        statLabel2: 'Zoho وOdoo وGoHighLevel',
         href: '/ar/services/sales-growth',
         leftImg: '/images/showcase-sales-growth-left.webp',
         leftAlt: 'تحليلات المبيعات ونمو الإيرادات',
@@ -267,36 +288,52 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
         rightAlt: 'فريق استراتيجية المبيعات والنمو',
       },
       {
+        number: '02',
+        title: 'توليد العملاء المحتملين',
+        badge: 'حتى 300 تحويل مباشر يومياً',
+        description:
+          'عملاء محتملون مؤهلون وتحويلات مباشرة (Warm Transfers) للسوق الأمريكي في الطاقة الشمسية، والعقارات، والأسقف (Roofing)، وACA، وSSDI—بمعدل يصل إلى 300 تحويل مؤهل يومياً لمكاتب محاماة أمريكية.',
+        statVal: '300/يوم',
+        statLabel: 'تحويل مباشر مؤهل',
+        statVal2: 'السوق الأمريكي',
+        statLabel2: 'الطاقة الشمسية، العقارات، Roofing، ACA، SSDI',
+        href: '/ar/services/lead-generation',
+        leftImg: '/images/showcase-digital-cx-right.webp',
+        leftAlt: 'فريق توليد العملاء والتحويلات المباشرة للسوق الأمريكي',
+        rightImg: '/images/showcase-customer-care-left.webp',
+        rightAlt: 'عمليات التأهيل والتحويل الفوري',
+      },
+      {
         number: '03',
+        title: 'مركز الاتصال',
+        badge: 'حتى 500 حجز شهرياً',
+        description:
+          'دعم العملاء عبر الهاتف، والدردشة الحية، وواتساب، والبريد، والتواصل الاجتماعي بالعربية المصرية، والخليجية/السعودية، والإنجليزية B1/B2 وC1—بنتائج وصلت إلى 500 حجز شهرياً لمركز طبي في السعودية.',
+        statVal: '500/شهر',
+        statLabel: 'حجز مؤكد شهرياً',
+        statVal2: '4 مستويات لغوية',
+        statLabel2: 'مصرية، خليجية/سعودية، إنجليزية B1/B2 وC1',
+        href: '/ar/services/digital-cx',
+        leftImg: '/images/showcase-digital-cx-left.webp',
+        leftAlt: 'عمليات مركز الاتصال وخدمة العملاء',
+        rightImg: '/images/showcase-customer-care-right.webp',
+        rightAlt: 'فريق رعاية وتجربة العملاء',
+      },
+      {
+        number: '04',
         title: 'الاستراتيجية والتقنية',
         badge: 'هيكلة CRM وسير العمل',
         description:
-          'تجهيز أنظمة الـ CRM، وتنظيف قواعد البيانات، وبناء مسارات التوجيه وحوكمة الجودة بما يتكامل مع أدواتك الحالية.',
+          'تجهيز أنظمة الـ CRM (Zoho وOdoo وGoHighLevel) والاتصال السحابي (Maqsam)، وتنظيف قواعد البيانات، ومسارات التوجيه، ولوحات المتابعة الحية والتقارير اليومية والأسبوعية والشهرية والربع سنوية.',
         statVal: 'CRM',
         statLabel: 'بنية سير العمل',
-        statVal2: 'QA',
-        statLabel2: 'جودة وتدقيق البيانات',
+        statVal2: 'حية',
+        statLabel2: 'لوحات وتقارير دورية',
         href: '/ar/services/strategy-tech',
         leftImg: '/images/showcase-strategy-tech-left.webp',
         leftAlt: 'البنية التقنية والاستراتيجية',
         rightImg: '/images/showcase-strategy-tech-right.webp',
         rightAlt: 'هندسة الأنظمة والبرمجيات',
-      },
-      {
-        number: '04',
-        title: 'نمو أعمال الشركات B2B',
-        badge: 'استهداف الحسابات الكبرى',
-        description:
-          'تواصل مؤسسي قائم على الحسابات المستهدفة، وأبحاث العملاء المثاليين، وحجز اجتماعات مع صناع القرار في الشرق الأوسط والسوق الأمريكي.',
-        statVal: '4 نقاط',
-        statLabel: 'تأهيل BANT منظم',
-        statVal2: 'MENA & US',
-        statLabel2: 'تغطية إقليمية ودولية',
-        href: '/ar/services/digital-sales',
-        leftImg: '/images/showcase-digital-cx-right.webp',
-        leftAlt: 'فريق استراتيجية نمو أعمال الشركات B2B',
-        rightImg: '/images/showcase-customer-care-left.webp',
-        rightAlt: 'عمليات تطوير خط مبيعات الشركات',
       },
     ],
   },
@@ -307,10 +344,10 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
  * ============================================================================ */
 export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
   en: {
-    eyebrow: 'INDUSTRIES',
-    headline: 'TAILORED FRAMEWORKS FOR HIGH-GROWTH SECTORS',
+    eyebrow: 'INDUSTRIES WE SERVE',
+    headline: 'INDUSTRIES WE SERVE ACROSS MENA & THE US',
     description:
-      'Operational flows, outreach models, and customer journeys built around the realities of your vertical.',
+      'Operational flows, outreach models, and customer journeys built around the realities of the industries we serve.',
     showMore: 'Show more',
     showLess: 'Show less',
     exploreCta: 'EXPLORE',
@@ -354,16 +391,16 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
         subtitleTag: 'Scalable customer communications',
         description:
           'Expand voice and chat handling capacity, manage seasonal overflow, and track QA across channels.',
-        badge: 'OMNICHANNEL VOICE & QUEUE OPS',
-        nodeLabel: 'Omnichannel Router',
+        badge: 'VOICE & QUEUE OPS',
+        nodeLabel: 'Multi-Channel Router',
       },
       {
         slug: 'b2b-tech-software',
         title: 'B2B TECH & SOFTWARE',
         subtitleTag: 'Qualified enterprise pipeline',
         description:
-          'BANT-qualified outbound pipeline development for technical organizations expanding across MENA and the U.S.',
-        badge: 'BANT OUTBOUND PIPELINE',
+          'Qualified outbound pipeline development for technical organizations expanding across MENA and the U.S.',
+        badge: 'QUALIFIED OUTBOUND PIPELINE',
         nodeLabel: 'Outbound Pipeline',
       },
       {
@@ -441,17 +478,17 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
     ],
   },
   ar: {
-    eyebrow: 'القطاعات',
-    headline: 'أطر تشغيل متخصصة للقطاعات سريعة النمو',
+    eyebrow: 'القطاعات التي نخدمها',
+    headline: 'القطاعات التي نخدمها في الشرق الأوسط وأمريكا',
     description:
-      'مسارات تشغيل ونماذج تواصل وتجارب عملاء مصممة وفق طبيعة قطاعك ومتطلبات السوق.',
+      'مسارات تشغيل ونماذج تواصل وتجارب عملاء مصممة وفق طبيعة القطاعات التي نخدمها ومتطلبات السوق.',
     showMore: 'عرض المزيد',
     showLess: 'عرض أقل',
     exploreCta: 'استكشف',
     allCtaText: 'استكشف جميع القطاعات',
     allCtaHref: '/ar/industries',
     hubTitle: 'عمليات متخصصة حسب القطاع | إنسورس',
-    hubHeroHeadline: 'خبرة تنفيذية عميقة عبر القطاعات عالية النمو',
+    hubHeroHeadline: 'خبرة تنفيذية عميقة عبر القطاعات التي نخدمها',
     hubHeroDescription:
       'أطر تشغيلية، وتجارب عملاء، وأنظمة مبيعات مبنية على تحديات وواقع سوقك الفعلي.',
     hubHeroImage: '/images/healthcare.webp',
@@ -460,7 +497,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
     hubSecondaryCta: 'تصفح القطاعات',
     hubIntroHeading: 'اختر القطاع الذي تستهدف النمو فيه.',
     hubHeroStats: [
-      { value: '12 قطاعاً', label: 'أدلة تشغيل متخصصة' },
+      { value: '12 قطاعاً', label: 'القطاعات التي نخدمها' },
       { value: 'مصر والخليج وأمريكا', label: 'عمليات إقليمية ودولية' },
     ],
     items: [
@@ -492,8 +529,8 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
         slug: 'b2b-tech-software',
         title: 'تقنية الأعمال والبرمجيات',
         subtitleTag: 'مبيعات شركات مؤهلة',
-        description: 'بناء فرص مبيعات BANT منظمة لشركات التقنية المتوسعة في الشرق الأوسط والسوق الأمريكي.',
-        badge: 'خط مبيعات BANT للشركات',
+        description: 'بناء فرص مبيعات مؤهلة لشركات التقنية المتوسعة في الشرق الأوسط والسوق الأمريكي.',
+        badge: 'خط مبيعات مؤهل للشركات',
         nodeLabel: 'خط المبيعات الخارجية',
       },
       {
@@ -608,15 +645,15 @@ export const HOME_LEAD_GEN: Record<Locale, UiDictionary['leadGen']> = {
       },
       {
         number: '06',
-        title: 'BANT QUALIFICATION',
+        title: 'RESULT QUALIFICATION',
         description:
-          'Rigorous live discovery auditing Budget, Authority, Need, and Timeline so unvetted inquiries are filtered out.',
+          'Live screening against your agreed standard: confirms real need, fit, and readiness to talk so only qualified prospects count.',
       },
       {
         number: '07',
         title: 'MEETING DELIVERY',
         description:
-          'Warm calendar handoff complete with a pre-call intelligence brief, stakeholder notes, and confirmed decision-maker attendance.',
+          'Warm calendar handoff or live warm transfer with full notes, synced directly in Zoho, Odoo, or GoHighLevel.',
       },
     ],
   },
@@ -660,60 +697,60 @@ export const HOME_LEAD_GEN: Record<Locale, UiDictionary['leadGen']> = {
       },
       {
         number: '06',
-        title: 'التأهيل وفق معيار BANT',
+        title: 'التأهيل وفق معيار النتيجة',
         description:
-          'مكالمات فحص دقيقة للتحقق من الميزانية والصلاحية والاحتياج والجدول الزمني واستبعاد غير المؤهلين.',
+          'فحص مباشر وفق المعيار المتفق عليه قبل البدء للتأكد من ملاءمة العميل وجاهزيته للتحدث الآن.',
       },
       {
         number: '07',
-        title: 'تسليم الاجتماع المؤكد',
+        title: 'تسليم الاجتماع أو التحويل المباشر',
         description:
-          'تثبيت الموعد على تقويم فريقك مرفقاً بملف تعريفي شامل وتأكيد حضور صاحب القرار.',
+          'تثبيت الاجتماع أو تحويل العميل مباشرة لفريقك مع ملاحظات كاملة مسجلة في Zoho أو Odoo أو GoHighLevel.',
       },
     ],
   },
 };
 
 /* ============================================================================
- * 06 // QUALIFICATION SLA CHARTER (Not a Lead vs. Qualified Opportunity)
+ * 06 // QUALIFICATION SLA CHARTER ("What counts as a result")
  * ============================================================================ */
 export const HOME_QUALIFICATION_SLA: Record<Locale, UiDictionary['sla']> = {
   en: {
-    eyebrow: 'QUALIFICATION STANDARDS',
-    headline: 'THE INSOURCE QUALIFICATION CHARTER',
-    description: 'We protect your sales team’s calendar by filtering out noise before handoff.',
-    negativeTitle: 'WHAT IS NOT A LEAD TO US',
+    eyebrow: 'OUR STANDARD',
+    headline: 'WHAT COUNTS AS A RESULT',
+    description: 'Every service has a clear standard, agreed with you before we start. We only count what meets it.',
+    negativeTitle: 'WHAT DOES NOT COUNT',
     negativeItems: [
-      'Unverified or bounced contact records',
-      'Non-decision-makers without budget authority',
-      'Passive email replies with no buying intent',
-      'Prospects outside your target ticket size or region',
+      'Unverified contacts or prospects who do not know your business before the call',
+      'Prospects outside your qualifying criteria or not ready to talk',
+      'Unlogged interactions or calls handled outside your tone and policies',
+      'Leads handed over without live transfer or complete notes',
     ],
-    positiveTitle: 'WHAT AN INSOURCE OPPORTUNITY LOOKS LIKE',
+    positiveTitle: 'WHAT COUNTS AS A RESULT AT INSOURCE',
     positiveItems: [
-      'Confirmed calendar meeting with a C-suite, VP, or relevant decision-maker',
-      'Structured 4-point BANT qualification (Budget, Authority, Need, Timeline)',
-      'Pre-call context brief synced to your CRM ahead of each scheduled meeting',
-      'Off-ICP or disqualified leads reviewed and excluded from counted handoffs under agreed criteria',
+      'Sales (Qualified meeting): Knows your business before the call, wants to learn more about your offer, and fits your target and can buy',
+      'Lead generation (Qualified lead): Meets your qualifying criteria, is interested and ready to talk now, and is handed to your team live or with full notes',
+      'Customer service (Well-handled interaction): Answered in your tone and policies, logged in your system, and scored by our QA team',
+      'Tracked transparently on Maqsam, Zoho, Odoo, and GoHighLevel with recorded calls and live dashboards',
     ],
   },
   ar: {
-    eyebrow: 'معايير التأهيل',
-    headline: 'ميثاق تأهيل الفرص في إنسورس',
-    description: 'نحمي وقت فريق المبيعات لديك عبر تصفية الفرص غير المطابقة قبل التسليم.',
-    negativeTitle: 'ما لا نعتبره فرصة بيعية',
+    eyebrow: 'معيارنا',
+    headline: 'ما يُحتسب كنتيجة فعلية',
+    description: 'لكل خدمة معيار واضح نتفق عليه معك قبل البدء، ولا نحتسب إلا ما يطابقه بالكامل.',
+    negativeTitle: 'ما لا يُحتسب كنتيجة',
     negativeItems: [
-      'بيانات اتصال غير محققة أو عناوين بريد مرتدة',
-      'موظفون لا يملكون صلاحية القرار أو الميزانية',
-      'ردود بريدية عابرة دون نية شراء فعلية',
-      'شركات خارج نطاق حجم الصفقة أو السوق المستهدف',
+      'جهات اتصال غير موثقة أو عملاء لا يعرفون نشاطك قبل المكالمة',
+      'عملاء خارج معايير التأهيل المتفق عليها أو غير جاهزين للتحدث الآن',
+      'محادثات غير مسجلة في نظامك أو لا تلتزم بنبرة علامتك وسياساتك',
+      'فرص تُسلَّم دون تحويل مباشر أو ملاحظات كاملة لفريقك',
     ],
-    positiveTitle: 'مواصفات الفرصة المعتمدة من إنسورس',
+    positiveTitle: 'ما يُحتسب كنتيجة في إنسورس',
     positiveItems: [
-      'اجتماع مؤكد على التقويم مع مدير تنفيذي أو نائب رئيس أو صاحب قرار ذي صلة',
-      'تقييم منظم وفق معيار BANT الرباعي (الميزانية، الصلاحية، الاحتياج، الجدول الزمني)',
-      'ملخص تمهيدي مسجل في نظام الـ CRM قبل موعد الاجتماع لمساعدة فريق البيع',
-      'مراجعة واستبعاد أي فرصة غير مطابقة لمعايير العميل المثالي المتفق عليها',
+      'المبيعات (اجتماع مؤهل): يعرف نشاطك قبل المكالمة، ويرغب في معرفة المزيد عن عرضك، ويناسب فئتك المستهدفة وقادر على الشراء',
+      'توليد العملاء (عميل مؤهل): يطابق معايير التأهيل لديك، ومهتم وجاهز للتحدث الآن، ويُسلَّم لفريقك مباشرة أو بملاحظات كاملة',
+      'خدمة العملاء (تفاعل مُدار باحتراف): يُجاب عليه بنبرة علامتك وسياساتك، ويُسجَّل في نظامك، ويُقيَّم عبر فريق الجودة QA',
+      'متابعة شفافة عبر Maqsam وZoho وOdoo وGoHighLevel مع تسجيل المكالمات ولوحات متابعة حية',
     ],
   },
 };
@@ -723,80 +760,234 @@ export const HOME_QUALIFICATION_SLA: Record<Locale, UiDictionary['sla']> = {
  * ============================================================================ */
 export const HOME_ROADMAP: Record<Locale, UiDictionary['roadmap']> = {
   en: {
-    headline: 'FROM CONCEPT TO LAUNCH',
-    description: 'A disciplined, phased approach to validate, test, and scale cleanly.',
+    headline: 'HOW WE WORK',
+    description: 'Discovery, Setup, Training, Go-live, and QA & reporting—a clear process from day one.',
     ctaText: 'START A PARTNERSHIP',
     phases: [
       {
         number: '01',
         phaseLabel: 'PHASE 01',
-        title: 'SERVICE DESIGN',
-        description: 'Define SLAs, scope, messaging, and pricing.',
+        title: 'DISCOVERY',
+        description: 'We map your channels, volumes, hours, KPIs, offer, market, and ICP before anything launches.',
       },
       {
         number: '02',
         phaseLabel: 'PHASE 02',
-        title: 'TECH SETUP & ONBOARDING',
-        description: 'Assign the team and integrate CRM, telephony, and outbound infrastructure.',
+        title: 'SETUP & TRAINING',
+        description: 'Tools (Maqsam, Zoho, Odoo, GoHighLevel), scripts, workflows, and team are put in place—then agents learn your product, policies, and tone.',
       },
       {
         number: '03',
         phaseLabel: 'PHASE 03',
-        title: 'PILOT LAUNCH',
-        description: 'Launch campaigns, monitor KPIs, and refine live processes.',
+        title: 'GO-LIVE',
+        description: 'The team starts outreach and launches on your channels with close daily supervision.',
       },
       {
         number: '04',
         phaseLabel: 'PHASE 04',
-        title: 'OPTIMIZATION & SCALE',
-        description: 'Expand targets, regions, and verticals to increase volume.',
+        title: 'QA & REPORTING',
+        description: 'Scored interactions, coaching loop, calibration with you, live dashboards, plus daily, weekly, monthly, and quarterly reports.',
       },
     ],
   },
   ar: {
-    headline: 'من الفكرة إلى التشغيل الفعلي',
-    description: 'منهجية مرحلية منضبطة للإطلاق والاختبار والتوسع دون تعقيد.',
+    headline: 'كيف نعمل',
+    description: 'الاكتشاف، الإعداد، التدريب، الإطلاق الفعلي، ومراقبة الجودة والتقارير—منهجية واضحة منذ اليوم الأول.',
     ctaText: 'ابدأ شراكتك التشغيلية',
     phases: [
       {
         number: '01',
         phaseLabel: 'المرحلة 01',
-        title: 'تصميم الخدمة',
-        description: 'تحديد مستويات الخدمة SLA، ونطاق العمل، والرسائل، ونموذج الاشتراك.',
+        title: 'الاكتشاف',
+        description: 'نحدد قنواتك، وحجم التفاعلات، وساعات العمل، ومؤشرات الأداء، وعرضك التجاري، والعميل المثالي ICP.',
       },
       {
         number: '02',
         phaseLabel: 'المرحلة 02',
-        title: 'الإعداد التقني والتأهيل',
-        description: 'تخصيص الفريق وربط أنظمة الـ CRM والاتصالات وبنية التواصل الخارجي.',
+        title: 'الإعداد والتدريب',
+        description: 'نجهز الأدوات (Maqsam وZoho وOdoo وGoHighLevel) والنصوص ومسارات العمل والفريق، ثم يتدرب الوكلاء على منتجك وسياساتك ونبرتك.',
       },
       {
         number: '03',
         phaseLabel: 'المرحلة 03',
-        title: 'الإطلاق التجريبي',
-        description: 'تشغيل الحملات ومراقبة مؤشرات الأداء وتحسين المسارات يومياً.',
+        title: 'الإطلاق الفعلي',
+        description: 'يبدأ الفريق التواصل والتشغيل على قنواتك تحت إشراف مباشر ومكثف.',
       },
       {
         number: '04',
         phaseLabel: 'المرحلة 04',
-        title: 'التحسين والتوسع',
-        description: 'توسيع قوائم الاستهداف والأسواق والقطاعات لمضاعفة حجم النتائج.',
+        title: 'مراقبة الجودة والتقارير',
+        description: 'تقييم المكالمات، والتدريب المستمر، وجلسات المعايرة معك، ولوحات متابعة حية مع تقارير يومية وأسبوعية وشهرية وربع سنوية.',
       },
     ],
   },
 };
 
 /* ============================================================================
- * 08 // HOMEPAGE ABOUT TEASER (Above Pre-Footer CTA)
+ * 08 // HOMEPAGE CASE STUDIES ("Results we have delivered")
+ * ============================================================================ */
+export const HOME_CASE_STUDIES: Record<Locale, HomeCaseStudiesContent> = {
+  en: {
+    eyebrow: 'CASE STUDIES',
+    headline: 'RESULTS WE HAVE DELIVERED',
+    description: 'Measured outcomes across B2B SaaS market entry, healthcare booking, and US lead generation.',
+    items: [
+      {
+        tag: 'B2B SAAS · MARKET ENTRY',
+        title: 'A software company entering the Saudi market',
+        challengeLabel: 'CHALLENGE',
+        challenge: 'A B2B SaaS company wanted to enter Saudi Arabia without building a local sales team.',
+        whatWeDidLabel: 'WHAT WE DID',
+        whatWeDid:
+          'Built a custom ICP, trained a dedicated team on the product and the client’s tone, then reached the right decision makers.',
+        metricValue: '20',
+        metricLabel: 'meetings with decision makers in the first month',
+      },
+      {
+        tag: 'HEALTHCARE · SAUDI ARABIA',
+        title: 'A medical center for dental and dermatology care',
+        challengeLabel: 'CHALLENGE',
+        challenge: 'The center was getting leads from social media and needed a team to turn them into appointments.',
+        whatWeDidLabel: 'WHAT WE DID',
+        whatWeDid:
+          'Worked every lead from the social media campaigns, qualified it and booked it with the right doctor.',
+        metricValue: 'Up to 500',
+        metricLabel: 'bookings a month',
+      },
+      {
+        tag: 'LEAD GENERATION · US',
+        title: 'Qualified SSDI leads for US law firms',
+        challengeLabel: 'CHALLENGE',
+        challenge: 'US law firms handling Social Security Disability (SSDI) claims needed a steady flow of qualified claimants.',
+        whatWeDidLabel: 'WHAT WE DID',
+        whatWeDid:
+          'Screened prospects against each firm’s criteria and transferred qualified ones live to the firm’s intake team.',
+        metricValue: 'Up to 300',
+        metricLabel: 'qualified warm transfers a day',
+      },
+    ],
+    verticalsLabel: 'US LEAD GENERATION VERTICALS',
+    verticals: ['Solar', 'Real estate', 'Roofing', 'ACA', 'SSDI'],
+  },
+  ar: {
+    eyebrow: 'دراسات حالة',
+    headline: 'نتائج حققناها لعملائنا',
+    description: 'نتائج تشغيلية مثبتة في دخول السوق السعودي، وحجوزات العيادات، وتوليد العملاء في السوق الأمريكي.',
+    items: [
+      {
+        tag: 'شركات SaaS · دخول سوق جديد',
+        title: 'شركة برمجيات تدخل السوق السعودي',
+        challengeLabel: 'التحدي',
+        challenge: 'أرادت شركة B2B SaaS دخول السوق السعودي دون تأسيس فريق مبيعات محلي.',
+        whatWeDidLabel: 'ما قمنا به',
+        whatWeDid:
+          'بنينا ملف العميل المثالي ICP، ودرّبنا فريقاً مخصصاً على المنتج ونبرة العلامة، ثم وصلنا إلى صناع القرار المناسبين.',
+        metricValue: '20',
+        metricLabel: 'اجتماعاً مع صناع القرار في الشهر الأول',
+      },
+      {
+        tag: 'الرعاية الصحية · السعودية',
+        title: 'مركز طبي لطب الأسنان والجلدية',
+        challengeLabel: 'التحدي',
+        challenge: 'كان المركز يستقبل استفسارات من التواصل الاجتماعي ويحتاج فريقاً لتحويلها إلى مواعيد مؤكدة.',
+        whatWeDidLabel: 'ما قمنا به',
+        whatWeDid:
+          'تابعنا كل عميل من حملات التواصل الاجتماعي، وأهّلناه، وحجزنا موعده مع الطبيب المناسب.',
+        metricValue: 'حتى 500',
+        metricLabel: 'حجز شهرياً',
+      },
+      {
+        tag: 'توليد العملاء · أمريكا',
+        title: 'عملاء SSDI مؤهلون لمكاتب محاماة أمريكية',
+        challengeLabel: 'التحدي',
+        challenge: 'احتاجت مكاتب محاماة أمريكية متخصصة في مطالبات الإعاقة (SSDI) إلى تدفق مستمر من الحالات المؤهلة.',
+        whatWeDidLabel: 'ما قمنا به',
+        whatWeDid:
+          'فحصنا المتقدمين وفق معايير كل مكتب وحوّلنا المؤهلين منهم مباشرة على الخط لفريق الاستقبال بالمكتب.',
+        metricValue: 'حتى 300',
+        metricLabel: 'تحويل مباشر مؤهل يومياً',
+      },
+    ],
+    verticalsLabel: 'قطاعات توليد العملاء في السوق الأمريكي',
+    verticals: ['الطاقة الشمسية (Solar)', 'العقارات (Real estate)', 'الأسقف (Roofing)', 'ACA', 'SSDI'],
+  },
+};
+
+/* ============================================================================
+ * 09 // HOMEPAGE GROUPED PARTNER LOGOS ("Companies we have worked with")
+ * ============================================================================ */
+const EXHIBITIONS_LOGOS = [
+  { name: 'Afro Plast', logo: '/images/partners/afro-plast.png' },
+  { name: 'North Africa Plast', logo: '/images/partners/north-africa-plast.png' },
+  { name: 'Vision Fairs', logo: '/images/partners/vision-fairs.png' },
+  { name: 'Business Plus Fairs', logo: '/images/partners/business-plus-fairs.png' },
+  { name: 'ACG-ITF', logo: '/images/partners/acg-itf.png' },
+  { name: 'EGY Beauty Africa', logo: '/images/partners/egy-beauty-africa.png' },
+  { name: 'AquaEnergy Expo', logo: '/images/partners/aquaenergy-expo.png' },
+  { name: 'Stone Africa', logo: '/images/partners/stone-africa.png' },
+];
+
+const TECH_SERVICES_LOGOS = [
+  { name: 'BeWell', logo: '/images/partners/bewell.png' },
+  { name: 'Izdaher', logo: '/images/partners/izdaher.png' },
+  { name: 'Anzemah', logo: '/images/partners/anzemah.png' },
+  { name: 'EVA Agriculture', logo: '/images/partners/eva-agriculture.png' },
+];
+
+export const HOME_PARTNERS_GROUPED: Record<Locale, HomePartnersGroupedContent> = {
+  en: {
+    eyebrow: 'EXPERIENCE',
+    headline: 'COMPANIES WE HAVE WORKED WITH',
+    description: 'Operational experience supporting companies across several sectors in MENA and the US.',
+    ariaLabel: 'Companies we have worked with',
+    groups: [
+      { title: 'Exhibitions and events', logos: EXHIBITIONS_LOGOS },
+      { title: 'Technology, services and industry', logos: TECH_SERVICES_LOGOS },
+    ],
+    alsoServedLabel: 'Also served',
+    alsoServed: [
+      'US healthcare providers',
+      'US law firms',
+      'Saudi medical center',
+      'US solar companies',
+      'US real estate companies',
+      'US roofing companies',
+    ],
+  },
+  ar: {
+    eyebrow: 'خبراتنا',
+    headline: 'شركات عملنا معها',
+    description: 'خبرة تشغيلية في دعم الشركات عبر عدة قطاعات في الشرق الأوسط والولايات المتحدة.',
+    ariaLabel: 'شركات عملنا معها',
+    groups: [
+      { title: 'المعارض والفعاليات', logos: EXHIBITIONS_LOGOS },
+      { title: 'التقنية والخدمات والصناعة', logos: TECH_SERVICES_LOGOS },
+    ],
+    alsoServedLabel: 'قطاعات أخرى خدمناها',
+    alsoServed: [
+      'مزودو الرعاية الصحية في أمريكا',
+      'مكاتب محاماة أمريكية',
+      'مركز طبي في السعودية',
+      'شركات الطاقة الشمسية في أمريكا',
+      'شركات العقارات في أمريكا',
+      'شركات الأسقف (Roofing) في أمريكا',
+    ],
+  },
+};
+
+/* ============================================================================
+ * 10 // HOMEPAGE ABOUT TEASER (Above Pre-Footer CTA)
  * ============================================================================ */
 export const HOME_ABOUT_TEASER: Record<Locale, HomeAboutTeaserContent> = {
   en: {
-    headlinePrefix: 'The Egypt-based operators running the ',
-    headlineItalic: 'pipeline',
-    headlineSuffix: ' behind the work.',
+    headlinePrefix: 'A full team, not a ',
+    headlineItalic: 'single',
+    headlineSuffix: ' hire.',
     headlineAr: '',
-    body: 'We operate from Egypt as a dedicated extension for B2B teams across MENA and the United States—built around clear playbooks, daily supervision, and transparent weekly QA.',
+    body: 'Insource is a contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US—with live dashboards plus daily, weekly, monthly, and quarterly reports.',
     ctaText: 'About Insource',
+    profileDownloadText: 'Download company profile',
+    profileDownloadHref: '/insource-company-profile.pdf',
     imageSrc: '/images/editorial/about-insource-reach.webp',
     imageAlt: 'Golden-hour view over Historic Cairo domes, minarets, and modern skyline in Egypt',
     photoCaption: 'Historic Cairo skyline at golden hour, Egypt',
@@ -805,9 +996,11 @@ export const HOME_ABOUT_TEASER: Record<Locale, HomeAboutTeaserContent> = {
     headlinePrefix: '',
     headlineItalic: '',
     headlineSuffix: '',
-    headlineAr: 'فرق تشغيلية من مصر تدير المبيعات وتجربة العملاء بملكية كاملة كل يوم.',
-    body: 'نعمل من مصر كامتداد فعلي لفرق الشركات في الشرق الأوسط والسوق الأمريكي—بأدلة عمل واضحة، وإشراف يومي، ومراجعة جودة أسبوعية شفافة.',
+    headlineAr: 'فريق متكامل، وليس مجرد موظف واحد.',
+    body: 'إنسورس شركة متخصصة في تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات عبر مصر والسعودية والإمارات وأمريكا—مع لوحات متابعة حية وتقارير يومية وأسبوعية وشهرية وربع سنوية.',
     ctaText: 'تعرّف على إنسورس',
+    profileDownloadText: 'تحميل الملف التعريفي للشركة',
+    profileDownloadHref: '/insource-company-profile.pdf',
     imageSrc: '/images/editorial/about-insource-reach.webp',
     imageAlt: 'منظر بانورامي لأفق القاهرة التاريخية ومآذن مسجد السلطان حسن في مصر',
     photoCaption: 'أفق القاهرة التاريخية عند الغروب، مصر',
@@ -821,15 +1014,15 @@ export const HOME_COMPANY_META: Record<Locale, UiDictionary['company']> = {
   en: {
     sectionHeadline: 'OPERATIONAL RIGOR BUILT FOR STEADY SCALE',
     sectionDescription:
-      'Explore our foundation in Egypt, structured workflows, and delivery governance.',
+      'Contact center and sales outsourcing with 9+ years of operations across MENA and the US.',
     card1: {
       badge: 'ABOUT US',
       headline: 'WHO IS\nINSOURCE',
       description:
-        "We bring dedicated talent, structured workflows, and daily operational discipline directly into our clients' teams. Integration, not delegation.",
+        'Insource is a contact center and sales outsourcing company with 9+ years of operations across MENA and the US.',
       stats: [
-        { value: '8+', label: 'Years of CX & Outbound Leadership' },
-        { value: '200+', label: 'Agents, SDRs & Tech Strategists' },
+        { value: '9+', label: 'Years in the Market' },
+        { value: '200+', label: 'Agents Trained and Deployed' },
       ],
       imageAlts: [
         'Insource collaborative team',
@@ -841,10 +1034,10 @@ export const HOME_COMPANY_META: Record<Locale, UiDictionary['company']> = {
       badge: 'WHY INSOURCE',
       headline: 'WHY CHOOSE\nUS',
       description:
-        'We invest in coaching our teams because stronger operators deliver steadier outcomes. CRM structure and AI-assisted research enhance execution without replacing human accountability.',
+        'We invest in onboarding training, QA scorecards, a coaching loop, and calibration with you—backed by Maqsam, Zoho, Odoo, and GoHighLevel.',
       stats: [
-        { value: '4', label: 'Operational Sites Across Egypt & GCC' },
-        { value: '100%', label: 'Enterprise Security Standards' },
+        { value: '4', label: 'Markets Served: Egypt, Saudi Arabia, UAE & US' },
+        { value: 'NDA', label: 'NDAs, Restricted Access & Written Policy' },
       ],
       imageAlts: [
         'High-growth sales team',
@@ -856,28 +1049,28 @@ export const HOME_COMPANY_META: Record<Locale, UiDictionary['company']> = {
       number: '03.',
       headline: 'BUILT FOR STEADY OPERATIONAL SCALE.',
       description:
-        'Integrate dedicated teams directly into your CRM, helpdesk, and reporting workflows. Backed by documented SLA charters, recurring QA reviews, and transparent weekly reporting.',
+        'Integrate dedicated teams on Maqsam, Zoho, Odoo, and GoHighLevel—backed by clear result standards, QA scorecards, and live dashboards plus daily, weekly, monthly, and quarterly reports.',
       stats: [
-        { value: 'BANT', label: 'Structured Qualification' },
-        { value: 'Weekly', label: 'QA & Reporting Cadence' },
+        { value: 'QA', label: 'Clear Result Standard' },
+        { value: 'Live', label: 'Dashboards & Reports' },
       ],
       primaryCta: 'Book A Strategy Session',
       secondaryCta: 'Explore Capabilities',
       commitments: [
         {
-          title: 'Agreed Response SLAs',
+          title: 'Multilingual Contact Center',
           description:
-            'Omnichannel support scoped around your coverage hours across voice, chat, email, and WhatsApp.',
+            'Egyptian Arabic, Gulf/Saudi Arabic, English B1/B2, and C1 across phone, live chat, WhatsApp, email, and social media.',
         },
         {
-          title: 'BANT-Qualified Handoffs',
+          title: 'Clear Result Standard',
           description:
-            'Sales meetings vetted against your agreed budget, authority, need, and timeline criteria.',
+            'Every meeting, lead, and customer interaction is counted only when it meets the standard agreed with you before we start.',
         },
         {
-          title: 'Structured Delivery Governance',
+          title: 'Data Protection Rules',
           description:
-            'Dedicated team leads and recurring QA audits without adding internal management overhead.',
+            'Signed NDAs with every client and team member, restricted project-only access, and a documented data protection policy.',
         },
       ],
     },
@@ -885,15 +1078,15 @@ export const HOME_COMPANY_META: Record<Locale, UiDictionary['company']> = {
   ar: {
     sectionHeadline: 'انضباط تشغيلي مصمم للنمو المستقر',
     sectionDescription:
-      'اكتشف ركائز تأسيسنا في مصر، ومسارات العمل المنظمة، ومعايير الحوكمة اليومية.',
+      'تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات في الشرق الأوسط والسوق الأمريكي.',
     card1: {
       badge: 'من نحن',
       headline: 'من هي\nإنسورس',
       description:
-        'ندمج الكوادر المتخصصة والأنظمة ومسارات العمل المنظمة مباشرة داخل البنية التشغيلية لعملائنا. تكامل فعلي وليس مجرد تفويض.',
+        'إنسورس شركة متخصصة في تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات في الشرق الأوسط وأمريكا.',
       stats: [
-        { value: '8+', label: 'سنوات خبرة في تجربة العملاء والمبيعات' },
-        { value: '200+', label: 'متخصصاً في الدعم والمبيعات والتقنية' },
+        { value: '9+', label: 'سنوات خبرة في السوق' },
+        { value: '200+', label: 'وكيلاً تم تدريبهم ونشرهم' },
       ],
       imageAlts: [
         'فريق العمل التعاوني في إنسورس',
@@ -905,10 +1098,10 @@ export const HOME_COMPANY_META: Record<Locale, UiDictionary['company']> = {
       badge: 'لماذا إنسورس',
       headline: 'لماذا\nتختارنا',
       description:
-        'نستثمر في تدريب كوادرنا لأن الفريق المنظم يحقق نتائج أكثر استقراراً. نستخدم هيكلة الـ CRM والأبحاث المدعومة بالبيانات لتعزيز التنفيذ مع الحفاظ على المساءلة البشرية.',
+        'نستثمر في التدريب التأسيسي وبطاقات تقييم الجودة QA وحلقات التوجيه وجلسات المعايرة معك، بدعم من Maqsam وZoho وOdoo وGoHighLevel.',
       stats: [
-        { value: '4', label: 'مراكز تشغيلية في مصر ودول الخليج' },
-        { value: '100%', label: 'معايير أمان البيانات المؤسسية' },
+        { value: '4', label: 'أسواق نخدمها: مصر، السعودية، الإمارات وأمريكا' },
+        { value: 'NDA', label: 'اتفاقيات سرية، وصول مقيد، وسياسة مكتوبة' },
       ],
       imageAlts: [
         'فريق نمو المبيعات',
@@ -920,25 +1113,25 @@ export const HOME_COMPANY_META: Record<Locale, UiDictionary['company']> = {
       number: '03.',
       headline: 'توسّع بانضباط تشغيلي واضح.',
       description:
-        'ادمج فرق تشغيل مخصصة مباشرة مع أنظمة الـ CRM ومراكز الدعم لديك، وفق ميثاق SLA موثق، ومراجعات جودة دورية، وتقارير أسبوعية شفافة.',
+        'ادمج فرق تشغيل مخصصة عبر Maqsam وZoho وOdoo وGoHighLevel مع معيار واضح لما يُحتسب كنتيجة، ولوحات متابعة حية وتقارير يومية وأسبوعية وشهرية وربع سنوية.',
       stats: [
-        { value: 'BANT', label: 'معيار تأهيل منظم' },
-        { value: 'أسبوعياً', label: 'تقارير وجودة منتظمة' },
+        { value: 'QA', label: 'معيار واضح للنتيجة' },
+        { value: 'حية', label: 'لوحات وتقارير دورية' },
       ],
       primaryCta: 'احجز جلسة استراتيجية',
       secondaryCta: 'استكشف القدرات',
       commitments: [
         {
-          title: 'معايير استجابة متفق عليها',
-          description: 'تغطية متعددة القنوات عبر الصوت والدردشة والبريد وواتساب وفق ساعات التغطية المطلوبة.',
+          title: 'مركز اتصال متعدد اللهجات واللغات',
+          description: 'العربية المصرية، والعربية الخليجية/السعودية، والإنجليزية B1/B2 وC1 عبر الهاتف والدردشة وواتساب والبريد والتواصل الاجتماعي.',
         },
         {
-          title: 'تسليم مؤهل وفق معيار BANT',
-          description: 'اجتماعات مبيعات مفحوصة وفق شروط الميزانية والصلاحية والاحتياج والتوقيت المتفق عليها.',
+          title: 'معيار واضح لما يُحتسب كنتيجة',
+          description: 'لا نحتسب أي اجتماع أو عميل محتمل أو تفاعل إلا عند مطابقته للمعيار المتفق عليه معك قبل البدء.',
         },
         {
-          title: 'حوكمة تشغيلية منظمة',
-          description: 'قادة فرق مخصصون ومراجعة جودة دورية دون إضافة عبء إداري داخلي عليك.',
+          title: 'قواعد واضحة لحماية البيانات',
+          description: 'اتفاقيات سرية NDA مع كل عميل وكل عضو فريق، ووصول مقيد بفريق المشروع فقط، وسياسة مكتوبة لحماية البيانات.',
         },
       ],
     },

@@ -81,24 +81,24 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
     pageTitle: 'About Us & Success Partners | Insource',
     hero: {
       headlineHtml:
-        'Operational teams built for <em class="font-serif italic font-light">steady</em> commercial growth.',
+        'A full team, not a <em class="font-serif italic font-light">single</em> hire.',
       description:
-        'Based in Egypt, Insource runs dedicated outbound sales, appointment setting, and customer operations across MENA and the United States—backed by 8+ years of leadership and 200+ specialists.',
+        'Insource is a contact center and sales outsourcing company with 9+ years of operations across MENA and the US—with 200+ agents trained and deployed.',
       ctaText: 'Talk to our team',
       imageSrc: '/images/editorial/blog-pod-launch.webp',
       imageAlt: 'Minimal sunlit glass office corridor reflecting modern enterprise operations',
-      pillStart: '4 Operational Sites Across Egypt & GCC',
-      pillEnd: '200+ Specialists · 100% Enterprise Security',
+      pillStart: 'Egypt (Operations HQ) · UAE (Dubai) · 4 Markets Served',
+      pillEnd: '200+ Agents Trained & Deployed · NDAs, Restricted Access & Written Policy',
     },
     apartHeadingHtml:
-      'Built around ownership, clarity, and <em class="font-serif italic font-light">international</em> reach.',
+      'Built around ownership, clarity, and <em class="font-serif italic font-light">measurable</em> results.',
     apartAriaLabel: 'What sets Insource apart',
     differentiators: [
       {
         num: '1',
-        title: 'End-to-end ownership',
+        title: 'Proven results across MENA & the US',
         description:
-          'We run the outbound cycle from ICP research and multi-channel outreach through appointment setting and agreed KPI reviews.',
+          'We run sales, lead generation, and contact center operations end to end—delivering 20 meetings in month one for a B2B SaaS entering Saudi Arabia, up to 500 bookings a month for a Saudi medical center, and up to 300 qualified warm transfers a day for US law firms.',
         image: '/images/editorial/about-ownership.webp',
         imageAlt: 'Operations and outbound planning team mapping a campaign board',
         iconPath:
@@ -106,9 +106,9 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
       },
       {
         num: '2',
-        title: 'Structured data & reporting',
+        title: 'Tools that keep everything visible',
         description:
-          'Disciplined CRM hygiene, AI-assisted account research, and clear weekly reporting keep pipeline visibility grounded in reality.',
+          'We operate on Maqsam, Zoho, Odoo, and GoHighLevel with recorded calls, QA scorecards, and live dashboards plus daily, weekly, monthly, and quarterly reports.',
         image: '/images/editorial/about-analytics.webp',
         imageAlt: 'Minimal glass corporate towers representing structured reporting architecture',
         iconPath:
@@ -116,101 +116,106 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
       },
       {
         num: '3',
-        title: 'Egypt base, MENA & U.S. reach',
+        title: '4 markets served, 4 language tiers',
         description:
-          'Operating across 4 operational sites in Egypt and the GCC, our 200+ specialists run B2B operations across MENA alongside dedicated campaigns in the U.S. market.',
+          'With Egypt (Operations HQ) and UAE (Dubai), our 200+ agents trained and deployed serve Egypt, Saudi Arabia, the UAE, and the US in Egyptian Arabic, Gulf/Saudi Arabic, English B1/B2, and English C1.',
         image: '/images/editorial/about-insource-reach.webp',
         imageAlt: 'Historic Cairo skyline at golden hour in Egypt',
         iconPath:
           'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
       },
     ],
-    partnersHeading: 'Organizations we have partnered with.',
-    partnersSubtitle: 'Industrial exhibitions, healthcare providers, enterprise technology, and regional B2B leaders.',
+    partnersHeading: 'Companies we have worked with.',
+    partnersSubtitle:
+      'Exhibitions and events, technology, services and industry—plus US healthcare providers, US law firms, Saudi medical center, US solar, real estate, and roofing companies.',
     partnersAriaLabel: 'Success partner logos',
-    usHeading: 'Proven execution in the U.S. market.',
+    usHeading: 'US lead generation verticals.',
     usSubtitle:
-      'Alongside our MENA operations, our teams run targeted appointment setting and outbound sales programs across four U.S. verticals.',
+      'Alongside our MENA operations, our teams run qualified lead generation and live warm transfers across five U.S. verticals.',
     usVerticals: [
       {
-        title: 'Solar energy',
-        description: 'Structured outreach and consultation booking for residential and commercial solar providers.',
+        title: 'Solar',
+        description: 'Qualified homeowner leads and live warm transfers for residential and commercial solar companies.',
       },
       {
-        title: 'Healthcare',
-        description: 'Patient intake coordination, appointment booking, and follow-up calls for clinics.',
+        title: 'Real estate',
+        description: 'Motivated prospect screening, qualification, and live transfers for US real estate teams.',
       },
       {
-        title: 'Housing & property',
-        description: 'Prospect qualification and consultation scheduling for real estate and brokerage teams.',
+        title: 'Roofing',
+        description: 'Homeowner qualification and estimate appointment setting for US roofing companies.',
       },
       {
-        title: 'Home improvement',
-        description: 'Outbound homeowner outreach and in-home estimate booking for remodeling contractors.',
+        title: 'ACA',
+        description: 'Compliant Affordable Care Act (ACA) lead screening and live warm transfers.',
+      },
+      {
+        title: 'SSDI',
+        description: 'Social Security Disability (SSDI) claimant screening delivering up to 300 qualified warm transfers a day for US law firms.',
       },
     ],
-    approachHeading: 'Five disciplined steps from alignment to daily execution.',
+    approachHeading: 'Five clear steps: Discovery, Setup, Training, Go-live, and QA & reporting.',
     approachSubtitle:
-      'Every engagement follows written playbooks, supervised calibration, and weekly visibility rather than ad-hoc outsourcing.',
+      'Quality is managed, not hoped for—9+ years of contact center and sales operations behind every project.',
     approachStageLabel: 'Current stage',
     approachSteps: [
       {
         num: '01',
-        title: 'Discovery & alignment',
+        title: 'Discovery',
         description:
-          'We review your offer, target customer profile, brand tone, and qualification criteria before launching so outreach and replies stay focused from day one.',
-        output: 'Output: Written scope charter, ICP rules, and voice guardrails',
+          'We map your channels, volumes, hours, KPIs, offer, target market, and ideal customer profile before launching.',
+        output: 'Output: Agreed ICP, channels, KPIs, and clear result standard',
       },
       {
         num: '02',
-        title: 'Operational blueprint',
+        title: 'Setup',
         description:
-          'We map messaging playbooks, objection responses, escalation paths, and required CRM or helpdesk fields directly around the tools your team already uses.',
-        output: 'Output: Playbooks, ticket/call dispositions, and escalation tree',
+          'Tools (Maqsam, Zoho, Odoo, GoHighLevel), scripts, workflows, and your dedicated team are put in place under signed NDAs and restricted access.',
+        output: 'Output: Configured dialer, CRM workflows, scripts, and assigned team',
       },
       {
         num: '03',
-        title: 'Team setup & calibration',
+        title: 'Training',
         description:
-          'We assign dedicated specialists calibrated to your sector and shift hours, then run scored roleplay calls and sandbox tickets before going live.',
-        output: 'Output: Certified specialists verified on live workflows',
+          'Every agent is trained on your product, your scripts, your policies, and your tone before going live.',
+        output: 'Output: Certified agents calibrated to your brand tone and qualifying criteria',
       },
       {
         num: '04',
-        title: 'Daily execution & QA',
+        title: 'Go-live',
         description:
-          'Daily outbound or customer care execution runs under active team leads in Egypt with recurring quality audits on call recordings, written replies, and CRM notes.',
-        output: 'Output: Managed daily coverage and recurring QA scorecards',
+          'The team starts outreach and launches on your channels with close supervision from day one.',
+        output: 'Output: Active daily operations with live supervision and call recording',
       },
       {
         num: '05',
-        title: 'Weekly reporting & iteration',
+        title: 'QA and reporting',
         description:
-          'Structured weekly reports surface conversion trends, recurring buyer objections, and ticket root causes so messaging and staffing improve steadily over time.',
-        output: 'Output: Weekly review cadence and iterative playbook updates',
+          'Calls are recorded and scored against agreed QA scorecards, with a one-to-one coaching loop, calibration sessions with you, live dashboards, and daily, weekly, monthly, and quarterly reports.',
+        output: 'Output: QA scorecards, calibration sessions, live dashboards & full reporting cadence',
       },
     ],
   },
   ar: {
     pageTitle: 'من نحن وشركاء النجاح | إنسورس',
     hero: {
-      headlineHtml: 'فرق تشغيلية من مصر تُدير المبيعات وتجربة العملاء بانضباط يومي.',
+      headlineHtml: 'فريق متكامل، وليس مجرد موظف واحد.',
       description:
-        'تعمل إنسورس من مصر كشريك تشغيلي للشركات في الشرق الأوسط والسوق الأمريكي—بخبرة تمتد لأكثر من 8 سنوات وفريق يضم أكثر من 200 متخصص عبر 4 مراكز تشغيلية.',
+        'إنسورس شركة متخصصة في تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات في الشرق الأوسط وأمريكا—مع أكثر من 200 وكيل تم تدريبهم ونشرهم.',
       ctaText: 'تحدث مع فريقنا',
       imageSrc: '/images/editorial/blog-pod-launch.webp',
       imageAlt: 'ممر عمل حديث يعكس بيئة التشغيل المؤسسية في إنسورس',
-      pillStart: '4 مراكز تشغيلية في مصر ودول الخليج',
-      pillEnd: 'أكثر من 200 متخصص · معايير أمان مؤسسية 100%',
+      pillStart: 'مصر (المقر التشغيلي) · الإمارات (دبي) · 4 أسواق نخدمها',
+      pillEnd: 'أكثر من 200 وكيل تم تدريبهم ونشرهم · اتفاقيات سرية ووصول مقيد وسياسة مكتوبة',
     },
-    apartHeadingHtml: 'مبنية على الملكية، ووضوح البيانات، والانتشار الدولي.',
+    apartHeadingHtml: 'مبنية على الملكية، ووضوح البيانات، والنتائج القابلة للقياس.',
     apartAriaLabel: 'ما يميز إنسورس',
     differentiators: [
       {
         num: '1',
-        title: 'الملكية الكاملة لدورة المبيعات',
+        title: 'نتائج مثبتة في الشرق الأوسط وأمريكا',
         description:
-          'ندير مسار المبيعات من أبحاث العميل المثالي والتواصل متعدد القنوات حتى حجز الاجتماعات ومراجعة مؤشرات الأداء المتفق عليها.',
+          'ندير المبيعات وتوليد العملاء ومراكز الاتصال بالكامل—حققنا 20 اجتماعاً في الشهر الأول لشركة SaaS تدخل السعودية، وحتى 500 حجز شهرياً لمركز طبي بالسعودية، وحتى 300 تحويل مباشر مؤهل يومياً لمكاتب محاماة أمريكية.',
         image: '/images/editorial/about-ownership.webp',
         imageAlt: 'فريق المبيعات والتخطيط التشغيلي يناقش مسار العمل',
         iconPath:
@@ -218,9 +223,9 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
       },
       {
         num: '2',
-        title: 'بيانات منظمة وتقارير واضحة',
+        title: 'أدوات تمنحك رؤية كاملة دون عناء',
         description:
-          'نحافظ على نظافة مراحل الـ CRM ونجمع بين الأبحاث المساندة والتقارير الأسبوعية حتى ترى أين يتحرك خط المبيعات فعلياً.',
+          'نعمل على مقسم (Maqsam) وZoho وOdoo وGoHighLevel مع تسجيل كل مكالمة، وبطاقات تقييم QA، ولوحات متابعة حية بالإضافة إلى تقارير يومية وأسبوعية وشهرية وربع سنوية.',
         image: '/images/editorial/about-analytics.webp',
         imageAlt: 'عمارة مكاتب أعمال حديثة تعكس الانضباط الهيكلي في التقارير',
         iconPath:
@@ -228,78 +233,83 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
       },
       {
         num: '3',
-        title: 'تغطية إقليمية وأمريكية من مصر',
+        title: '4 أسواق نخدمها و4 مستويات لغوية',
         description:
-          'نعمل عبر 4 مراكز تشغيلية في مصر ودول الخليج لدعم الشركات في المنطقة إلى جانب حملات مبيعات خارجية مخصصة في السوق الأمريكي.',
+          'عبر مصر (المقر التشغيلي) والإمارات (دبي)، يخدم أكثر من 200 وكيل تم تدريبهم ونشرهم أسواق مصر والسعودية والإمارات وأمريكا بالعربية المصرية، والخليجية/السعودية، والإنجليزية B1/B2 وC1.',
         image: '/images/editorial/about-insource-reach.webp',
         imageAlt: 'أفق القاهرة التاريخية في مصر',
         iconPath:
           'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
       },
     ],
-    partnersHeading: 'جهات وشركات تعاونّا معها في المنطقة.',
-    partnersSubtitle: 'المعارض الصناعية الدولية، والرعاية الصحية، وتقنية الأعمال، والشركات الإقليمية.',
+    partnersHeading: 'شركات عملنا معها.',
+    partnersSubtitle:
+      'المعارض والفعاليات، والتقنية والخدمات والصناعة—إلى جانب مزودي الرعاية الصحية في أمريكا، ومكاتب المحاماة الأمريكية، ومراكز طبية في السعودية، وشركات الطاقة الشمسية والعقارات والأسقف في أمريكا.',
     partnersAriaLabel: 'شعارات شركاء النجاح',
-    usHeading: 'خبرة تنفيذية مباشرة في السوق الأمريكي.',
+    usHeading: 'قطاعات توليد العملاء في السوق الأمريكي.',
     usSubtitle:
-      'إلى جانب عملياتنا في الشرق الأوسط، تدير فرقنا حملات مبيعات وحجز مواعيد متخصصة عبر أربعة قطاعات في الولايات المتحدة.',
+      'إلى جانب عملياتنا في الشرق الأوسط، تدير فرقنا توليد العملاء المؤهلين والتحويلات المباشرة عبر خمسة قطاعات في الولايات المتحدة.',
     usVerticals: [
       {
-        title: 'الطاقة الشمسية',
-        description: 'تواصل منظم وحجز مواعيد استشارات لمزودي أنظمة الطاقة الشمسية.',
+        title: 'الطاقة الشمسية (Solar)',
+        description: 'عملاء محتملون مؤهلون وتحويلات مباشرة لشركات الطاقة الشمسية السكنية والتجارية في أمريكا.',
       },
       {
-        title: 'الرعاية الصحية',
-        description: 'تنسيق استقبال المرضى وحجز المواعيد والمتابعة الدورية للعيادات.',
+        title: 'العقارات (Real estate)',
+        description: 'فحص وتأهيل العملاء المهتمين وتحويلهم مباشرة لفرق العقارات في السوق الأمريكي.',
       },
       {
-        title: 'العقارات والإسكان',
-        description: 'تأهيل المشترين والمستثمرين وجدولة المعاينات والمكالمات المباشرة.',
+        title: 'الأسقف (Roofing)',
+        description: 'تأهيل ملاك المنازل وحجز مواعيد المعاينة والتسعير لشركات الأسقف الأمريكية.',
       },
       {
-        title: 'تحسين المنازل',
-        description: 'حملات استقطاب وحجز مواعيد معاينة لشركات المقاولات والتطوير المنزلي.',
+        title: 'التأمين الصحي (ACA)',
+        description: 'فحص وتأهيل عملاء برامج الرعاية الصحية ACA مع تحويلات مباشرة وفق المعايير.',
+      },
+      {
+        title: 'مطالبات الإعاقة (SSDI)',
+        description: 'فحص المتقدمين لمطالبات SSDI وتحويل ما يصل إلى 300 حالة مؤهلة يومياً لمكاتب المحاماة الأمريكية.',
       },
     ],
-    approachHeading: 'خمس خطوات عملية من تحديد النطاق إلى التشغيل اليومي.',
+    approachHeading: 'خمس خطوات واضحة: الاكتشاف، الإعداد، التدريب، الإطلاق الفعلي، ومراقبة الجودة والتقارير.',
     approachSubtitle:
-      'لا نعتمد على تسليم عشوائي أو وعود عامة؛ كل فريق يعمل وفق دليل واضح وتدريب مسبق ومراجعة أسبوعية.',
+      'الجودة تُدار ولا تُترك للصدفة—أكثر من 9 سنوات من تشغيل مراكز الاتصال والمبيعات خلف كل مشروع.',
     approachStageLabel: 'المرحلة الحالية',
     approachSteps: [
       {
         num: '01',
-        title: 'الاكتشاف والمواءمة',
+        title: 'الاكتشاف',
         description:
-          'نراجع عرضك التجاري والجمهور المستهدف ونبرة التواصل ومعايير التأهيل قبل بدء أي نشاط، حتى نمنع أي تشتت في الرسائل أو استهداف غير دقيق.',
-        output: 'المخرج: وثيقة النطاق ومعايير التأهيل ونبرة العلامة',
+          'نحدد قنواتك، وحجم التفاعلات، وساعات العمل، ومؤشرات الأداء، وعرضك التجاري، والعميل المثالي ICP قبل البدء.',
+        output: 'المخرج: تحديد العميل المثالي والقنوات ومؤشرات الأداء ومعيار النتيجة',
       },
       {
         num: '02',
-        title: 'التخطيط التشغيلي وبناء الأدلة',
+        title: 'الإعداد',
         description:
-          'نوثق أدلة العمل ونصوص المكالمات والردود ومسارات التصعيد وهيكل الحقول داخل الـ CRM أو مكتب المساعدة بما يطابق أدواتك اليومية.',
-        output: 'المخرج: دليل التشغيل ونصوص المحادثات ومصفوفة التصعيد',
+          'نجهز الأدوات (Maqsam وZoho وOdoo وGoHighLevel) والنصوص ومسارات العمل والفريق المخصص تحت اتفاقيات سرية NDA ووصول مقيد.',
+        output: 'المخرج: إعداد أنظمة الاتصال والـ CRM والنصوص وتخصيص الفريق',
       },
       {
         num: '03',
-        title: 'تشكيل ومعايرة الفريق',
+        title: 'التدريب',
         description:
-          'نخصص فرقاً متمرسة متوافقة مع طبيعة قطاعك وساعات التغطية المطلوبة، ثم نجري اختبارات عملية ومكالمات تجريبية مقيمة قبل الإطلاق.',
-        output: 'المخرج: فريق معتمد جاهز على أنظمتك الفعلية',
+          'يتدرب كل وكيل على منتجك ونصوص المكالمات وسياساتك ونبرة علامتك قبل الإطلاق الفعلي.',
+        output: 'المخرج: وكلاء معتمدون ومتقنون لنبرة علامتك ومعايير التأهيل',
       },
       {
         num: '04',
-        title: 'التنفيذ اليومي ومراقبة الجودة',
+        title: 'الإطلاق الفعلي',
         description:
-          'نطلق التشغيل اليومي تحت إشراف مباشر من قادة الفرق في مصر مع تقييم دوري لعينات المكالمات والتذاكر والتزام كامل بتوثيق السجلات.',
-        output: 'المخرج: تشغيل يومي منضبط وبطاقات تقييم جودة مستمرة',
+          'يبدأ الفريق التواصل والتشغيل على قنواتك تحت إشراف مباشر ومكثف منذ اليوم الأول.',
+        output: 'المخرج: تشغيل يومي نشط مع إشراف مباشر وتسجيل كامل للمكالمات',
       },
       {
         num: '05',
-        title: 'التقارير الأسبوعية والتحسين المستمر',
+        title: 'مراقبة الجودة والتقارير',
         description:
-          'نشارك تقارير أسبوعية شفافة توضح نشاط التواصل وأسباب الاعتراضات ونقاط الاختناق، ثم نعدّل النصوص أو التوجيه بناءً على ما يظهر في السوق فعلياً.',
-        output: 'المخرج: اجتماع مراجعة أسبوعي وتحديثات عملية للرسائل والأداء',
+          'تسجيل المكالمات وتقييمها ببطاقات QA متفق عليها، مع جلسات توجيه فردية، ومعايرة دورية معك، ولوحات متابعة حية، وتقارير يومية وأسبوعية وشهرية وربع سنوية.',
+        output: 'المخرج: بطاقات QA وجلسات معايرة ولوحات حية وتقارير شاملة',
       },
     ],
   },

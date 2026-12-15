@@ -327,6 +327,8 @@ async function getHomePageData(locale = 'en', preloadedUi) {
             },
         },
         aboutTeaser: home_1.HOME_ABOUT_TEASER[locale],
+        caseStudies: home_1.HOME_CASE_STUDIES[locale],
+        partnersGrouped: home_1.HOME_PARTNERS_GROUPED[locale],
         whoIsInsource: {
             badge: ui.company.card1.badge,
             headline: ui.company.card1.headline,
@@ -477,31 +479,37 @@ const BASE_ORGANIZATION_SCHEMA = {
         height: 620,
     },
     image: 'https://insource-eg.com/opengraph-image',
-    description: 'Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.',
-    email: 'Info@insource-eg.com',
+    description: 'Contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US.',
+    email: 'info@insource-eg.com',
     address: {
         '@type': 'PostalAddress',
-        addressLocality: 'Dubai',
-        addressCountry: 'AE',
+        addressLocality: 'Cairo',
+        addressCountry: 'EG',
     },
+    sameAs: [
+        'https://www.linkedin.com/company/insourceeg',
+        'https://www.facebook.com/insourceeg',
+        'https://www.instagram.com/insource.eg',
+        'https://x.com/InsourceCX',
+        'https://www.tiktok.com/@insource.eg',
+    ],
     location: [
         {
             '@type': 'Place',
-            name: 'Insource HQ',
+            name: 'Insource Egypt (Operations HQ)',
             address: {
                 '@type': 'PostalAddress',
-                addressLocality: 'Dubai',
-                addressCountry: 'AE',
+                addressLocality: 'Cairo',
+                addressCountry: 'EG',
             },
         },
         {
             '@type': 'Place',
-            name: 'Insource Egypt Branch',
+            name: 'Insource UAE (Dubai)',
             address: {
                 '@type': 'PostalAddress',
-                addressLocality: 'Nasr City',
-                addressRegion: 'Cairo',
-                addressCountry: 'EG',
+                addressLocality: 'Dubai',
+                addressCountry: 'AE',
             },
         },
     ],
@@ -509,19 +517,19 @@ const BASE_ORGANIZATION_SCHEMA = {
         {
             '@type': 'ContactPoint',
             contactType: 'sales',
-            email: 'Info@insource-eg.com',
-            areaServed: ['EG', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'US'],
+            email: 'info@insource-eg.com',
+            areaServed: ['EG', 'SA', 'AE', 'US'],
             availableLanguage: ['English', 'Arabic'],
         },
         {
             '@type': 'ContactPoint',
             contactType: 'customer support',
-            email: 'Info@insource-eg.com',
-            areaServed: ['EG', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'US'],
+            email: 'info@insource-eg.com',
+            areaServed: ['EG', 'SA', 'AE', 'US'],
             availableLanguage: ['English', 'Arabic'],
         },
     ],
-    areaServed: ['Egypt', 'Saudi Arabia', 'United Arab Emirates', 'GCC', 'United States'],
+    areaServed: ['Egypt', 'Saudi Arabia', 'United Arab Emirates', 'United States'],
 };
 function buildWebsiteSchema(locale) {
     return {
@@ -531,8 +539,8 @@ function buildWebsiteSchema(locale) {
         name: locale === 'ar' ? 'إنسورس | Insource' : 'Insource',
         url: 'https://insource-eg.com',
         description: locale === 'ar'
-            ? 'عمليات تجربة العملاء والمبيعات والتمكين الرقمي من مصر للشركات في الشرق الأوسط والسوق الأمريكي.'
-            : 'Customer experience, B2B sales, and digital operations partner running dedicated teams from Egypt across MENA and the United States.',
+            ? 'شركة تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات عبر مصر والسعودية والإمارات وأمريكا.'
+            : 'Contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US.',
         publisher: { '@id': 'https://insource-eg.com/#organization' },
         inLanguage: locale,
     };
@@ -613,12 +621,12 @@ async function getSeoMetadata(routeKey, locale = 'en', override, preloadedUi) {
         arSeoEntry?.description ||
         scraped?.description ||
         (locale === 'ar'
-            ? 'تبني إنسورس وتدير فرق تجربة العملاء، والدعم الفني، والمبيعات الخارجية، والتقنية من مصر للشركات في الشرق الأوسط والسوق الأمريكي.'
-            : 'Insource builds and runs dedicated customer care, digital CX, B2B outbound sales, technical support, and CRM operations from Egypt across MENA and the U.S.'));
+            ? 'إنسورس شركة متخصصة في تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات وأكثر من 200 وكيل تم تدريبهم ونشرهم عبر مصر والسعودية والإمارات وأمريكا.'
+            : 'Insource is a contact center and sales outsourcing company with 9+ years of operations across Egypt, Saudi Arabia, the UAE, and the US.'));
     if (normalizedRoute === '/blog' && !override?.title && locale === 'en') {
         pageTitle = 'Operations Journal | Insource Blog';
         description =
-            'Practical CX playbooks, BANT outbound sales guides, QA calibration frameworks, and CRM hygiene notes written by Insource delivery leads in Egypt.';
+            'Practical contact center playbooks, sales outreach guides, QA calibration frameworks, and CRM notes written by Insource delivery leads in Egypt.';
     }
     else if (normalizedRoute === '/about' && !override?.title) {
         pageTitle =
@@ -627,8 +635,8 @@ async function getSeoMetadata(routeKey, locale = 'en', override, preloadedUi) {
                 : 'About Us & Success Partners | Insource';
         description =
             locale === 'ar'
-                ? 'تعرّف على إنسورس، شريك المبيعات وتجربة العملاء من مصر للشركات في الشرق الأوسط والسوق الأمريكي بأكثر من 200 متخصص.'
-                : 'Meet Insource—an Egypt-based B2B sales, customer care, and operations partner with 8+ years of delivery and 200+ specialists serving MENA and U.S. organizations.';
+                ? 'تعرّف على إنسورس، شركة تعهيد مراكز الاتصال والمبيعات بخبرة تتجاوز 9 سنوات وأكثر من 200 وكيل تم تدريبهم ونشرهم عبر 4 أسواق.'
+                : 'Meet Insource—a contact center and sales outsourcing company with 9+ years of operations and 200+ agents trained and deployed across Egypt, Saudi Arabia, the UAE, and the US.';
     }
     const normalizeOverrideImage = (rawImg) => rawImg.startsWith('http://') || rawImg.startsWith('https://')
         ? rawImg

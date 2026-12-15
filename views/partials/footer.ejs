@@ -8,9 +8,9 @@
     ctaButton: { text: 'Contact Us Now', href: lp + '/contact' },
     ctaImage: { src: '/images/partnership-cta.webp', alt: 'Partnership operations team' },
     reachLabel: 'HOW TO REACH US',
-    address: 'HQ: Dubai, UAE · Branch: Nasr City, Cairo, Egypt',
-    email: 'Info@insource-eg.com',
-    emailHref: 'mailto:Info@insource-eg.com',
+    address: 'Egypt (Operations HQ): Cairo, Egypt · UAE: Dubai, UAE',
+    email: 'info@insource-eg.com',
+    emailHref: 'mailto:info@insource-eg.com',
     copyright: '© 2026 INSOURCE. ALL RIGHTS RESERVED.',
     labels: {
       ctaNowText: 'Contact Us Now'
@@ -94,17 +94,13 @@
   </div>
 
   <div class="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-6">
-    <!-- 2. Compact Executive Contact & Legal Bar -->
-    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-x-8 gap-y-4 text-xs sm:text-[13px] text-white/75">
-      <address class="not-italic flex flex-wrap items-center gap-x-6 gap-y-2.5">
-        <span class="inline-flex items-start sm:items-center gap-2 text-white/85">
-          <svg class="w-4 h-4 shrink-0 mt-0.5 sm:mt-0 text-[#95eb4b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <span class="leading-snug"><%= footer.address %></span>
-        </span>
-
+    <!-- 2. Compact Executive Contact, Social & Legal Bar -->
+    <%
+      const currentYear = new Date().getFullYear();
+      const dynamicCopyright = String(footer.copyright || '').replace(/\b20\d{2}\b/, String(currentYear));
+    %>
+    <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-x-8 gap-y-5 text-xs sm:text-[13px] text-white/75">
+      <address class="not-italic flex flex-col items-start gap-2">
         <a
           href="<%= footer.emailHref %>"
           class="inline-flex items-center gap-2 font-medium text-white hover:text-[#95eb4b] transition-colors"
@@ -115,9 +111,87 @@
           </svg>
           <span dir="ltr" class="underline decoration-[#95eb4b]/50 underline-offset-4 break-all"><%= footer.email %></span>
         </a>
+
+        <span class="inline-flex items-start sm:items-center gap-2 text-white/85">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 sm:mt-0 text-[#95eb4b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span class="leading-snug"><%= footer.address %></span>
+        </span>
       </address>
 
-      <p class="shrink-0 uppercase tracking-wider text-[11px] text-white/75"><%= footer.copyright %></p>
+      <div class="flex flex-col items-start lg:items-end justify-end gap-2">
+        <nav aria-label="<%= currentLocale === 'ar' ? 'حسابات التواصل الاجتماعي' : 'Social media' %>" class="flex flex-wrap items-center lg:justify-end gap-x-4 gap-y-2">
+          <a
+            href="https://www.linkedin.com/company/insourceeg"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="LinkedIn"
+            class="inline-flex items-center gap-1.5 text-white/80 hover:text-[#95eb4b] transition-colors"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+              <rect width="4" height="12" x="2" y="9" />
+              <circle cx="4" cy="4" r="2" />
+            </svg>
+            <span dir="ltr">LinkedIn</span>
+          </a>
+          <a
+            href="https://www.facebook.com/insourceeg"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Facebook"
+            class="inline-flex items-center gap-1.5 text-white/80 hover:text-[#95eb4b] transition-colors"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+            </svg>
+            <span dir="ltr">Facebook</span>
+          </a>
+          <a
+            href="https://www.instagram.com/insource.eg"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
+            class="inline-flex items-center gap-1.5 text-white/80 hover:text-[#95eb4b] transition-colors"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+              <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+            </svg>
+            <span dir="ltr">Instagram</span>
+          </a>
+          <a
+            href="https://x.com/InsourceCX"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="X"
+            class="inline-flex items-center gap-1.5 text-white/80 hover:text-[#95eb4b] transition-colors"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M4 4l16 16" />
+              <path d="M20 4L4 20" />
+            </svg>
+            <span dir="ltr">X</span>
+          </a>
+          <a
+            href="https://www.tiktok.com/@insource.eg"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="TikTok"
+            class="inline-flex items-center gap-1.5 text-white/80 hover:text-[#95eb4b] transition-colors"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+            </svg>
+            <span dir="ltr">TikTok</span>
+          </a>
+        </nav>
+
+        <p class="shrink-0 uppercase tracking-wider text-[11px] text-white/75"><%= dynamicCopyright %></p>
+      </div>
     </div>
   </div>
 

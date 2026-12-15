@@ -1,5 +1,6 @@
 export interface SectorFeatureConfig {
     bgGrad: string;
+    lightGrad: string;
     darkGlow: string;
     darkAccent: string;
     darkBorder: string;

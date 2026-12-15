@@ -12,36 +12,36 @@ import type { UiDictionary } from "../types/i18n";
 
 export const SERVICES_HUB_UI: Record<"en" | "ar", UiDictionary["services"]> = {
   en: {
-    hubTitle: "Customer Experience & Growth Services | Insource",
+    hubTitle: "Contact Center & Sales Outsourcing Services | Insource",
     hubHeroHeadline: "Dedicated teams for customer care, sales, and operations.",
     hubHeroDescription:
       "Operating from Egypt, we run dedicated teams across customer support, outbound sales, technical helpdesks, and back-office operations.",
     hubHeroImage: "/images/editorial/service-strategy.webp",
-    hubHeroImageAlt: "Insource customer care and growth operations team",
+    hubHeroImageAlt: "Insource contact center and sales outsourcing team",
     hubPrimaryCta: "Talk to our operations team",
     hubSecondaryCta: "Browse all services",
-    hubIntroHeading: "Nine focused operational practices.",
+    hubIntroHeading: "Sales, lead generation, and contact center practices.",
     exploreCta: "View service",
     hubHeroStats: [
-      { value: "9 Services", label: "Specialized CX & Revenue" },
-      { value: "200+", label: "Dedicated Specialists" },
+      { value: "3 Pillars", label: "Sales, Lead Gen & Contact Center" },
+      { value: "200+", label: "Agents Trained and Deployed" },
     ],
     items: [],
   },
   ar: {
-    hubTitle: "خدمات تجربة العملاء والنمو التجاري | إنسورس",
+    hubTitle: "خدمات المبيعات وتوليد العملاء ومراكز الاتصال | إنسورس",
     hubHeroHeadline: "عمليات متخصصة لخدمة العملاء والمبيعات والتقنية.",
     hubHeroDescription:
       "نعمل من مصر لبناء وتشغيل فرق مخصصة تتكامل مع أدواتك اليومية دون أعباء التأسيس الداخلي.",
     hubHeroImage: "/images/editorial/service-strategy.webp",
-    hubHeroImageAlt: "فرق العمليات وتجربة العملاء في إنسورس",
+    hubHeroImageAlt: "فرق المبيعات ومراكز الاتصال في إنسورس",
     hubPrimaryCta: "تحدث مع فريق التشغيل",
     hubSecondaryCta: "تصفح جميع الخدمات",
-    hubIntroHeading: "اختر المسار التشغيلي الذي تحتاجه.",
+    hubIntroHeading: "المبيعات، وتوليد العملاء المحتملين، ومركز الاتصال.",
     exploreCta: "عرض التفاصيل",
     hubHeroStats: [
-      { value: "9 خدمات", label: "حلول متخصصة للنمو والدعم" },
-      { value: "200+", label: "متخصص في التشغيل" },
+      { value: "3 محاور", label: "المبيعات، توليد العملاء، ومركز الاتصال" },
+      { value: "200+", label: "وكيلاً تم تدريبهم ونشرهم" },
     ],
     items: [],
   },
@@ -957,9 +957,9 @@ const SERVICE_RECORDS: readonly BilingualServiceRecord[] = [
           },
           {
             num: '03',
-            title: 'Live Qualification & BANT Check',
+            title: 'Live Qualification & Result Check',
             description:
-              'Interested prospects are screened on a live conversation for role authority, active operational pain, budget fit, and evaluation window before booking your AE.',
+              'Interested prospects are screened on a live conversation to confirm they know your business, want to learn more, and fit your target before booking your team.',
             artifact: 'Artifact: Scored qualification scorecard logged inside your CRM',
           },
           {
@@ -3358,6 +3358,344 @@ const SERVICE_RECORDS: readonly BilingualServiceRecord[] = [
       closingSubtitle:
         'شاركنا منصاتك النشطة وجدول حملاتك لنصمم لك مكتب إشراف ورعاية مخصصاً.',
       closingCtaText: 'صمّم مكتب رعاية العلامة',
+    },
+  },
+  /* ============================================================================
+   * 10 // LEAD GENERATION (WARM TRANSFERS)  (Layout: cadence-anatomy)
+   * ============================================================================ */
+  {
+    slug: 'lead-generation',
+    number: '10',
+    layoutVariant: 'cadence-anatomy',
+    heroImage: '/images/editorial/service-digital-sales.webp',
+    ctaBackdropImage: '/images/editorial/service-sales-growth.webp',
+    en: {
+      name: 'Lead Generation',
+      seoTitle: 'Lead Generation & US Warm Transfers | Insource',
+      seoDescription:
+        'Qualified leads and live warm transfers for the US market across Solar, Real estate, Roofing, ACA, and SSDI—up to 300 qualified warm transfers a day.',
+      hubSummary:
+        'Qualified leads and live warm transfers for the US market across Solar, Real estate, Roofing, ACA, and SSDI.',
+      heroHeadline: 'Qualified leads and live warm transfers for the US market.',
+      heroDescription:
+        'We screen prospects against your exact qualifying criteria and hand interested, ready-to-talk leads live to your intake or closing team—delivering up to 300 qualified warm transfers a day for US law firms.',
+      heroCtaText: 'Scope your Lead Generation team',
+      heroImageAlt: 'Insource lead generation and live warm transfer specialists',
+      cadenceSection: {
+        heading: 'How every lead is screened before it reaches your team',
+        intro:
+          'Every service has a clear standard, agreed with you before we start. We only count leads that meet your criteria and are ready to talk now.',
+        stages: [
+          {
+            num: '01',
+            title: 'Discovery & Qualifying Criteria',
+            description:
+              'We map your vertical (Solar, Real estate, Roofing, ACA, or SSDI), target geography, qualifying questions, and intake hours before launching.',
+            artifact: 'Artifact: Written qualifying criteria & transfer scorecard',
+          },
+          {
+            num: '02',
+            title: 'Setup on Maqsam & Your CRM',
+            description:
+              'Cloud dialer (Maqsam), call recording, scripts, and direct logging into Zoho, Odoo, or GoHighLevel are configured under signed NDAs and restricted access.',
+            artifact: 'Artifact: Configured dialer, CRM fields & call recording',
+          },
+          {
+            num: '03',
+            title: 'Agent Training & Tone Calibration',
+            description:
+              'English B1/B2 and C1 agents are trained on your script, qualifying rules, and brand tone before taking live calls.',
+            artifact: 'Artifact: Certified agents verified on live mock transfers',
+          },
+          {
+            num: '04',
+            title: 'Live Screening & Warm Transfer',
+            description:
+              'Prospects are verified against your criteria and handed directly to your team live on the call—or delivered with full notes when preferred.',
+            artifact: 'Artifact: Live warm transfers + complete CRM call notes',
+          },
+        ],
+      },
+      deepDiveSection: {
+        heading: 'What counts as a qualified lead',
+        intro:
+          'We hold every warm transfer and delivered lead to three clear rules agreed with you before launch.',
+        items: [
+          {
+            num: '01',
+            title: 'Meets your qualifying criteria',
+            description:
+              'Every prospect is screened against the exact eligibility, property, coverage, or claim requirements your team needs before transfer.',
+            output: 'Verified: Full qualifying checklist completed on call',
+          },
+          {
+            num: '02',
+            title: 'Interested and ready to talk now',
+            description:
+              'No cold drops or confused callbacks—prospects confirm active interest and readiness to speak with your specialist before the live handoff.',
+            output: 'Verified: Confirmed live intent and warm introduction',
+          },
+          {
+            num: '03',
+            title: 'Handed to your team live or with full notes',
+            description:
+              'Transferred seamlessly to your intake line or logged directly in Zoho, Odoo, or GoHighLevel with complete context and recorded audio.',
+            output: 'Verified: Live transfer + CRM record + call recording',
+          },
+        ],
+      },
+      capabilitiesHeading: 'US verticals and operational coverage',
+      capabilities: [
+        {
+          title: 'Solar',
+          description:
+            'Homeowner screening, utility and roof eligibility checks, and live warm transfers for residential and commercial solar providers.',
+          deliverable: 'Qualified solar leads & live transfers',
+        },
+        {
+          title: 'Real estate',
+          description:
+            'Motivated seller and buyer screening, property context capture, and live transfers for US real estate teams.',
+          deliverable: 'Screened real estate leads with full notes',
+        },
+        {
+          title: 'Roofing',
+          description:
+            'Homeowner qualification and estimate scheduling for US roofing contractors.',
+          deliverable: 'Qualified roofing appointments & transfers',
+        },
+        {
+          title: 'ACA & SSDI',
+          description:
+            'Structured screening for Affordable Care Act (ACA) inquiries and Social Security Disability (SSDI) claimants—delivering up to 300 qualified warm transfers a day for US law firms.',
+          deliverable: 'High-volume compliant warm transfers',
+        },
+      ],
+      processHeading: 'Discovery, Setup, Training, Go-live, QA and reporting',
+      processSteps: [
+        {
+          num: '01',
+          title: 'Discovery & Setup',
+          description:
+            'We lock in your qualifying criteria, transfer hours, Maqsam dialer setup, and Zoho, Odoo, or GoHighLevel logging under signed NDAs and restricted access.',
+          image: '/images/editorial/about-ownership.webp',
+          imageAlt: 'Campaign discovery and setup',
+          iconPath: ICON_AUDIT,
+        },
+        {
+          num: '02',
+          title: 'Training & Go-live',
+          description:
+            'Agents are trained on your script, policies, and tone, then go live on your campaigns with close daily supervision.',
+          image: '/images/editorial/service-digital-sales.webp',
+          imageAlt: 'Lead generation agents in live operation',
+          iconPath: ICON_TARGET,
+        },
+        {
+          num: '03',
+          title: 'QA and reporting',
+          description:
+            'Every call is recorded and scored against agreed QA scorecards, backed by coaching, calibration with you, live dashboards, and daily, weekly, monthly, and quarterly reports.',
+          image: '/images/editorial/about-analytics.webp',
+          imageAlt: 'Live dashboards and QA reporting',
+          iconPath: ICON_CADENCE,
+        },
+      ],
+      scopeHeading: 'Operating specifications',
+      scopeSpecs: [
+        { label: 'US Verticals', value: 'Solar, Real estate, Roofing, ACA, SSDI' },
+        { label: 'Proven Volume', value: 'Up to 300 qualified warm transfers a day (US SSDI law firms)' },
+        { label: 'Languages', value: 'English B1/B2 and English C1 (plus Egyptian & Gulf/Saudi Arabic)' },
+        { label: 'Tools & CRM', value: 'Maqsam cloud dialer · Zoho, Odoo & GoHighLevel' },
+        { label: 'Reporting', value: 'Live dashboards + daily, weekly, monthly & quarterly reports' },
+        { label: 'Data Protection', value: 'NDAs, restricted project access & written data protection policy' },
+      ],
+      faqsHeading: 'Lead generation questions',
+      faqs: [
+        {
+          question: 'Which US verticals do you run lead generation and warm transfers for?',
+          answer:
+            'We run qualified lead generation and live warm transfers across five US verticals: Solar, Real estate, Roofing, ACA, and SSDI.',
+        },
+        {
+          question: 'How do you make sure transfers actually meet our criteria?',
+          answer:
+            'Before launch we agree on your exact qualifying standard. Every call is recorded on Maqsam, scored by our QA team, and calibrated with you regularly—we only count leads that meet the agreed standard.',
+        },
+        {
+          question: 'How do we track daily transfer volume and quality?',
+          answer:
+            'You get live dashboards plus daily, weekly, monthly, and quarterly reports, with every lead and call note logged in Zoho, Odoo, or GoHighLevel.',
+        },
+      ],
+      closingHeadline: 'Get qualified warm transfers without building an internal call floor.',
+      closingSubtitle:
+        'Share your vertical, qualifying criteria, and daily transfer targets—we will build a customized proposal.',
+      closingCtaText: 'Scope your Lead Generation team',
+    },
+    ar: {
+      name: 'توليد العملاء المحتملين',
+      seoTitle: 'توليد العملاء المحتملين والتحويلات المباشرة للسوق الأمريكي | إنسورس',
+      seoDescription:
+        'عملاء محتملون مؤهلون وتحويلات مباشرة (Warm Transfers) للسوق الأمريكي في الطاقة الشمسية والعقارات والأسقف وACA وSSDI—بمعدل يصل إلى 300 تحويل مؤهل يومياً.',
+      hubSummary:
+        'عملاء محتملون مؤهلون وتحويلات مباشرة للسوق الأمريكي في الطاقة الشمسية، والعقارات، والأسقف (Roofing)، وACA، وSSDI.',
+      heroHeadline: 'عملاء محتملون مؤهلون وتحويلات مباشرة للسوق الأمريكي.',
+      heroDescription:
+        'نفحص العملاء وفق معايير التأهيل الدقيقة لديك ونحوّل المهتمين والجاهزين للتحدث مباشرة إلى فريقك—بنتائج وصلت إلى 300 تحويل مباشر مؤهل يومياً لمكاتب محاماة أمريكية.',
+      heroCtaText: 'صمّم فريق توليد العملاء',
+      heroImageAlt: 'فريق توليد العملاء والتحويلات المباشرة في إنسورس',
+      cadenceSection: {
+        heading: 'كيف نؤهل كل عميل قبل وصوله إلى فريقك',
+        intro:
+          'لكل خدمة معيار واضح نتفق عليه قبل البدء. لا نحتسب إلا العميل الذي يطابق معاييرك وجاهز للتحدث الآن.',
+        stages: [
+          {
+            num: '01',
+            title: 'الاكتشاف ومعايير التأهيل',
+            description:
+              'نحدد قطاعك (الطاقة الشمسية، العقارات، الأسقف، ACA أو SSDI) والنطاق الجغرافي وأسئلة الفحص وساعات التحويل قبل البدء.',
+            artifact: 'المخرج: وثيقة معايير التأهيل وبطاقة التحويل',
+          },
+          {
+            num: '02',
+            title: 'الإعداد على Maqsam ونظام الـ CRM',
+            description:
+              'تهيئة نظام الاتصال السحابي مقسم (Maqsam) وتسجيل المكالمات والنصوص والربط مع Zoho أو Odoo أو GoHighLevel تحت اتفاقيات سرية NDA ووصول مقيد.',
+            artifact: 'المخرج: إعداد الاتصال والـ CRM وتسجيل المكالمات',
+          },
+          {
+            num: '03',
+            title: 'تدريب الوكلاء ومعايرة النبرة',
+            description:
+              'يتدرب وكلاء الإنجليزية بمستويات B1/B2 وC1 على النصوص وقواعد الفحص ونبرة علامتك قبل الإطلاق الفعلي.',
+            artifact: 'المخرج: وكلاء معتمدون بعد اختبارات تحويل عملية',
+          },
+          {
+            num: '04',
+            title: 'الفحص والتحويل المباشر',
+            description:
+              'يُفحص العميل وفق معاييرك ويُحوَّل مباشرة على الخط لفريقك أو يُسلَّم بملاحظات كاملة حسب اختيارك.',
+            artifact: 'المخرج: تحويلات مباشرة + ملاحظات كاملة في الـ CRM',
+          },
+        ],
+      },
+      deepDiveSection: {
+        heading: 'ما يُحتسب كعميل محتمل مؤهل',
+        intro:
+          'نلتزم بثلاث قواعد واضحة متفق عليها معك قبل البدء في كل تحويل مباشر أو عميل مُسلَّم.',
+        items: [
+          {
+            num: '01',
+            title: 'يطابق معايير التأهيل لديك',
+            description:
+              'يتم التحقق من كل شروط الأهلية والبيانات المطلوبة لقطاعك قبل إجراء أي تحويل.',
+            output: 'موثق: استكمال قائمة الفحص بالكامل أثناء المكالمة',
+          },
+          {
+            num: '02',
+            title: 'مهتم وجاهز للتحدث الآن',
+            description:
+              'لا تحويلات باردة أو عملاء غير مستعدين؛ يؤكد العميل اهتمامه واستعداده للتحدث مع فريقك قبل التحويل المباشر.',
+            output: 'موثق: تأكيد الاهتمام وتقديم تمهيدي مباشر',
+          },
+          {
+            num: '03',
+            title: 'يُسلَّم لفريقك مباشرة أو بملاحظات كاملة',
+            description:
+              'تحويل سلس إلى خط الاستقبال لديك أو تسجيل مباشر في Zoho أو Odoo أو GoHighLevel مع كامل السياق وتسجيل المكالمة.',
+            output: 'موثق: تحويل مباشر + سجل CRM + تسجيل صوتي',
+          },
+        ],
+      },
+      capabilitiesHeading: 'القطاعات الأمريكية التي نخدمها',
+      capabilities: [
+        {
+          title: 'الطاقة الشمسية (Solar)',
+          description:
+            'فحص ملاك المنازل والتحقق من أهلية العقار والفاتورة مع تحويلات مباشرة لشركات الطاقة الشمسية.',
+          deliverable: 'عملاء طاقة شمسية مؤهلون وتحويلات مباشرة',
+        },
+        {
+          title: 'العقارات (Real estate)',
+          description:
+            'تأهيل البائعين والمشترين الجادين وتوثيق تفاصيل العقار وتحويلهم مباشرة لفرق العقارات الأمريكية.',
+          deliverable: 'عملاء عقارات مؤهلون بملاحظات كاملة',
+        },
+        {
+          title: 'الأسقف (Roofing)',
+          description:
+            'تأهيل ملاك المنازل وحجز مواعيد المعاينة والتسعير لشركات الأسقف في أمريكا.',
+          deliverable: 'مواعيد وتحويلات مؤهلة لقطاع الأسقف',
+        },
+        {
+          title: 'ACA وSSDI',
+          description:
+            'فحص منظم لطلبات ACA ومطالبات الإعاقة SSDI—بنتائج تصل إلى 300 تحويل مباشر مؤهل يومياً لمكاتب المحاماة الأمريكية.',
+          deliverable: 'تحويلات مباشرة عالية الحجم وفق المعايير',
+        },
+      ],
+      processHeading: 'الاكتشاف، الإعداد، التدريب، الإطلاق الفعلي، ومراقبة الجودة والتقارير',
+      processSteps: [
+        {
+          num: '01',
+          title: 'الاكتشاف والإعداد',
+          description:
+            'نحدد معايير التأهيل وساعات التحويل ونجهز Maqsam وZoho أو Odoo أو GoHighLevel تحت اتفاقيات سرية NDA ووصول مقيد.',
+          image: '/images/editorial/about-ownership.webp',
+          imageAlt: 'الاكتشاف والإعداد لحملات توليد العملاء',
+          iconPath: ICON_AUDIT,
+        },
+        {
+          num: '02',
+          title: 'التدريب والإطلاق الفعلي',
+          description:
+            'يتدرب الوكلاء على النصوص والسياسات ونبرة العلامة ثم يبدؤون التشغيل الفعلي تحت إشراف يومي مباشر.',
+          image: '/images/editorial/service-digital-sales.webp',
+          imageAlt: 'وكلاء توليد العملاء أثناء التشغيل الفعلي',
+          iconPath: ICON_TARGET,
+        },
+        {
+          num: '03',
+          title: 'مراقبة الجودة والتقارير',
+          description:
+            'تسجيل كل مكالمة وتقييمها ببطاقات QA مع جلسات توجيه ومعايرة دورية معك، ولوحات متابعة حية وتقارير يومية وأسبوعية وشهرية وربع سنوية.',
+          image: '/images/editorial/about-analytics.webp',
+          imageAlt: 'لوحات المتابعة الحية وتقارير الجودة',
+          iconPath: ICON_CADENCE,
+        },
+      ],
+      scopeHeading: 'مواصفات التشغيل',
+      scopeSpecs: [
+        { label: 'القطاعات الأمريكية', value: 'الطاقة الشمسية، العقارات، الأسقف (Roofing)، ACA، SSDI' },
+        { label: 'حجم مثبت', value: 'حتى 300 تحويل مباشر مؤهل يومياً (مكاتب محاماة SSDI أمريكية)' },
+        { label: 'اللغات', value: 'الإنجليزية B1/B2 وC1 (بالإضافة للعربية المصرية والخليجية/السعودية)' },
+        { label: 'الأدوات والـ CRM', value: 'مقسم Maqsam السحابي · Zoho وOdoo وGoHighLevel' },
+        { label: 'التقارير', value: 'لوحات متابعة حية + تقارير يومية وأسبوعية وشهرية وربع سنوية' },
+        { label: 'حماية البيانات', value: 'اتفاقيات سرية NDA، وصول مقيد بالمشروع، وسياسة مكتوبة لحماية البيانات' },
+      ],
+      faqsHeading: 'أسئلة شائعة حول توليد العملاء',
+      faqs: [
+        {
+          question: 'ما القطاعات الأمريكية التي تقدمون لها توليد العملاء والتحويلات المباشرة؟',
+          answer:
+            'نقدم توليد العملاء المؤهلين والتحويلات المباشرة عبر خمسة قطاعات أمريكية: الطاقة الشمسية (Solar)، العقارات (Real estate)، الأسقف (Roofing)، ACA، وSSDI.',
+        },
+        {
+          question: 'كيف تضمنون مطابقة التحويلات لمعاييرنا؟',
+          answer:
+            'نتفق معك قبل البدء على معيار واضح لما يُحتسب كعميل مؤهل، وتُسجَّل كل مكالمة على Maqsam وتُقيَّم عبر فريق الجودة QA مع جلسات معايرة دورية معك.',
+        },
+        {
+          question: 'كيف نتابع حجم التحويلات وجودتها يومياً؟',
+          answer:
+            'تحصل على لوحات متابعة حية بالإضافة إلى تقارير يومية وأسبوعية وشهرية وربع سنوية، مع توثيق كل عميل ومكالمة في Zoho أو Odoo أو GoHighLevel.',
+        },
+      ],
+      closingHeadline: 'احصل على تحويلات مباشرة مؤهلة دون بناء مركز اتصال داخلي.',
+      closingSubtitle:
+        'شاركنا قطاعك ومعايير التأهيل وحجم التحويلات اليومي المطلوب لنجهز لك عرضاً مخصصاً.',
+      closingCtaText: 'صمّم فريق توليد العملاء',
     },
   },
 ];

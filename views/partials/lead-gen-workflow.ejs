@@ -70,8 +70,8 @@
       id: 'stage-06',
       stepLabel: '06.',
       num: '06',
-      title: 'BANT QUALIFICATION',
-      description: 'Rigorous live discovery auditing Budget, Authority, Need, and Timeline so unvetted inquiries are filtered out.',
+      title: 'RESULT QUALIFICATION',
+      description: 'Live screening against your agreed standard: confirms real need, fit, and readiness to talk so only qualified prospects count.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
       side: 'right',
@@ -113,88 +113,76 @@
   });
 
   const stageSvgs = [
-    `<svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <circle cx="90" cy="90" r="76" fill="#ffffff" stroke="#0b120e" stroke-width="2.2"/>
-      <circle cx="90" cy="90" r="50" fill="#ffffff" stroke="#0b120e" stroke-width="2"/>
-      <line x1="90" y1="26" x2="90" y2="52" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="90" y1="128" x2="90" y2="154" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="26" y1="90" x2="52" y2="90" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="128" y1="90" x2="154" y2="90" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="90" cy="90" r="24" fill="#95eb4b" stroke="#0b120e" stroke-width="2.2"/>
-    </svg>`,
-    `<svg viewBox="0 0 190 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <path d="M114 124 L164 174 C168 178 175 178 179 174 C183 170 183 163 179 159 L129 109 Z" fill="#ffffff" stroke="#0b120e" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="78" cy="78" r="58" fill="#ffffff" stroke="#0b120e" stroke-width="2.2"/>
-      <circle cx="78" cy="78" r="44" fill="#f8fafc" stroke="#0b120e" stroke-width="2"/>
-      <path d="M48 66 A 32 32 0 0 1 74 46" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <path d="M104 68 A 28 28 0 0 1 106 86" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-    </svg>`,
-    `<svg viewBox="0 0 190 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <g transform="rotate(-8 95 95)">
-        <rect x="20" y="20" width="150" height="150" rx="10" fill="#ffffff" stroke="#0b120e" stroke-width="2.2"/>
-        <circle cx="32" cy="31" r="2.2" fill="#0b120e"/>
-        <circle cx="40" cy="31" r="2.2" fill="#0b120e"/>
-        <circle cx="48" cy="31" r="2.2" fill="#0b120e"/>
-        <rect x="32" y="48" width="38" height="18" rx="3" fill="#95eb4b" stroke="#0b120e" stroke-width="2"/>
-        <rect x="32" y="74" width="38" height="18" rx="3" fill="#95eb4b" stroke="#0b120e" stroke-width="2"/>
-        <path d="M70 57 H80 V83 H70" stroke="#0b120e" stroke-width="2" stroke-linejoin="round"/>
-        <line x1="80" y1="70" x2="92" y2="70" stroke="#0b120e" stroke-width="2"/>
-        <rect x="92" y="59" width="42" height="22" rx="11" fill="#0b120e"/>
-        <path d="M134 70 H146 V102" stroke="#0b120e" stroke-width="2" stroke-linejoin="round"/>
-        <line x1="51" y1="92" x2="51" y2="106" stroke="#0b120e" stroke-width="2"/>
-        <path d="M51 104 L73 124 L51 144 L29 124 Z" fill="#0b120e"/>
-        <path d="M73 124 H96 V138" stroke="#0b120e" stroke-width="2" stroke-linejoin="round"/>
-        <rect x="76" y="138" width="40" height="10" rx="5" fill="#ffffff" stroke="#0b120e" stroke-width="2"/>
-        <rect x="122" y="102" width="38" height="8" rx="4" fill="#95eb4b" stroke="#0b120e" stroke-width="1.8"/>
-        <rect x="122" y="116" width="38" height="8" rx="4" fill="#95eb4b" stroke="#0b120e" stroke-width="1.8"/>
-        <rect x="122" y="130" width="38" height="8" rx="4" fill="#95eb4b" stroke="#0b120e" stroke-width="1.8"/>
+    /* 01 // Market Intelligence — Radar sweep (-9deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(-9 32 32)">
+        <circle cx="32" cy="32" r="24" class="fill-base-100 dark:fill-[#101914]"/>
+        <path d="M32 32 L49 15 A24 24 0 0 1 56 32 Z" fill="#95eb4b" fill-opacity="0.3"/>
+        <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M32 32 L49 15" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+        <path d="M49 15 A24 24 0 0 1 56 32" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="4" fill="#95eb4b" stroke="currentColor" stroke-width="2.4"/>
       </g>
     </svg>`,
-    `<svg viewBox="0 0 210 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <path d="M92 114 H28 C16 114 16 138 28 138 H156 C172 138 172 164 156 164 H44" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <g transform="translate(92, 114) rotate(42)">
-        <path d="M0 0 L-11 -26 L11 -26 Z" fill="#ffffff" stroke="#0b120e" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M0 0 L-5 -12 L5 -12 Z" fill="#0b120e"/>
-        <rect x="-11" y="-114" width="22" height="88" fill="#0b120e" stroke="#0b120e" stroke-width="2.2"/>
-        <rect x="-3.5" y="-102" width="7" height="66" rx="3.5" fill="#95eb4b"/>
-        <path d="M-11 -114 H11 V-126 C11 -132 -11 -132 -11 -126 Z" fill="#ffffff" stroke="#0b120e" stroke-width="2.2"/>
+    /* 02 // ICP & Account Setup — Precision search lens (+7deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(7 32 32)">
+        <circle cx="29" cy="29" r="20" class="fill-base-100 dark:fill-[#101914]"/>
+        <circle cx="29" cy="29" r="15" fill="#95eb4b" fill-opacity="0.22"/>
+        <circle cx="29" cy="29" r="20" stroke="currentColor" stroke-width="3"/>
+        <path d="M22 29 A7 7 0 0 1 29 22" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="29" cy="29" r="9" stroke="#22c55e" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M44 44 L55 55" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
       </g>
     </svg>`,
-    `<svg viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <line x1="28" y1="56" x2="18" y2="38" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="50" y1="42" x2="42" y2="22" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="74" y1="34" x2="70" y2="14" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="100" y1="32" x2="100" y2="12" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="126" y1="34" x2="130" y2="14" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="150" y1="42" x2="158" y2="22" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <line x1="172" y1="56" x2="182" y2="38" stroke="#0b120e" stroke-width="2" stroke-linecap="round"/>
-      <path d="M14 94 C 52 44, 148 44, 186 94 C 148 144, 52 144, 14 94 Z" fill="#ffffff" stroke="#0b120e" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="100" cy="94" r="34" fill="#0b120e"/>
-      <polygon points="100,76 115,85 115,103 100,112 85,103 85,85" fill="#ffffff"/>
-    </svg>`,
-    `<svg viewBox="0 0 190 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <g transform="rotate(7 95 95)">
-        <path d="M28 34 H162 L114 98 V152 H76 V98 Z" fill="#ffffff" stroke="#0b120e" stroke-width="2.2" stroke-linejoin="round"/>
-        <line x1="42" y1="48" x2="148" y2="48" stroke="#0b120e" stroke-width="2" stroke-dasharray="6 5"/>
-        <circle cx="95" cy="76" r="24" fill="#95eb4b" stroke="#0b120e" stroke-width="2.2"/>
-        <path d="M95 76 L108 63" stroke="#0b120e" stroke-width="2.5" stroke-linecap="round"/>
-        <circle cx="95" cy="76" r="4" fill="#0b120e"/>
-        <rect x="68" y="120" width="54" height="14" rx="7" fill="#0b120e"/>
+    /* 03 // Decision-Maker Mapping — Verified stakeholder shield (-10deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(-10 32 32)">
+        <path d="M32 8 L52 15 V31 C52 44 43 52 32 56 C21 52 12 44 12 31 V15 L32 8 Z" class="fill-base-100 dark:fill-[#101914]"/>
+        <path d="M32 8 L52 15 V31 C52 44 43 52 32 56 C21 52 12 44 12 31 V15 L32 8 Z" fill="#95eb4b" fill-opacity="0.2"/>
+        <path d="M12 15 V31 C12 44 21 52 32 56 C43 52 52 44 52 31 V15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 15 L32 8 L52 15" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="32" cy="26" r="6" fill="#95eb4b" fill-opacity="0.35" stroke="currentColor" stroke-width="2.8"/>
+        <path d="M21 43 C23 37 27 35 32 35 C37 35 41 37 43 43" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
       </g>
     </svg>`,
-    `<svg viewBox="0 0 190 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
-      <g transform="rotate(-7 95 95)">
-        <rect x="28" y="34" width="124" height="122" rx="12" fill="#ffffff" stroke="#0b120e" stroke-width="2.2"/>
-        <path d="M28 46 C28 39.4 33.4 34 40 34 H140 C146.6 34 152 39.4 152 46 V60 H28 Z" fill="#95eb4b" stroke="#0b120e" stroke-width="2.2"/>
-        <rect x="52" y="20" width="10" height="24" rx="5" fill="#0b120e"/>
-        <rect x="118" y="20" width="10" height="24" rx="5" fill="#0b120e"/>
-        <rect x="46" y="78" width="22" height="18" rx="4" fill="#ffffff" stroke="#0b120e" stroke-width="2"/>
-        <rect x="79" y="78" width="22" height="18" rx="4" fill="#95eb4b" stroke="#0b120e" stroke-width="2"/>
-        <rect x="112" y="78" width="22" height="18" rx="4" fill="#ffffff" stroke="#0b120e" stroke-width="2"/>
-        <rect x="46" y="108" width="22" height="18" rx="4" fill="#ffffff" stroke="#0b120e" stroke-width="2"/>
-        <rect x="79" y="108" width="22" height="18" rx="4" fill="#ffffff" stroke="#0b120e" stroke-width="2"/>
-        <circle cx="142" cy="140" r="28" fill="#95eb4b" stroke="#0b120e" stroke-width="2.2"/>
-        <path d="M130 140 L138 148 L155 131" stroke="#0b120e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    /* 04 // Personalized Outreach — Clean envelope (+9deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(9 32 32)">
+        <rect x="8" y="14" width="48" height="36" rx="7" class="fill-base-100 dark:fill-[#101914]"/>
+        <path d="M10 18 L32 34 L54 18 V22 L32 38 L10 22 Z" fill="#95eb4b" fill-opacity="0.3"/>
+        <rect x="8" y="14" width="48" height="36" rx="7" fill="#95eb4b" fill-opacity="0.14" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M10 18 L32 35 L54 18" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>`,
+    /* 05 // Multi-Channel Nurture — Connected globe (-6deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(-6 32 32)">
+        <circle cx="32" cy="32" r="22" class="fill-base-100 dark:fill-[#101914]"/>
+        <circle cx="32" cy="32" r="22" fill="#95eb4b" fill-opacity="0.18"/>
+        <path d="M54 32 A22 22 0 1 1 32 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <path d="M32 10 A22 22 0 0 1 54 32" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="32" cy="32" rx="10" ry="22" stroke="currentColor" stroke-width="2.4" stroke-opacity="0.55"/>
+        <path d="M11 25 H53 M11 39 H53" stroke="currentColor" stroke-width="2.4" stroke-opacity="0.55" stroke-linecap="round"/>
+      </g>
+    </svg>`,
+    /* 06 // Result Qualification — Shield with green checkmark (+8deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(8 32 32)">
+        <path d="M32 8 L52 15 V31 C52 44 43 52 32 56 C21 52 12 44 12 31 V15 L32 8 Z" class="fill-base-100 dark:fill-[#101914]"/>
+        <path d="M32 8 L52 15 V31 C52 44 43 52 32 56 C21 52 12 44 12 31 V15 L32 8 Z" fill="#95eb4b" fill-opacity="0.22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M23 32 L29.5 38.5 L42 25.5" stroke="#22c55e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>`,
+    /* 07 // Meeting Delivery — Launch rocket (-8deg) */
+    `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" class="w-full h-full">
+      <g transform="rotate(-8 32 32)">
+        <path d="M40 12 C48 12 52 16 52 24 C52 33 43 42 32 45 L19 32 C22 21 31 12 40 12 Z" class="fill-base-100 dark:fill-[#101914]"/>
+        <path d="M40 12 C48 12 52 16 52 24 C52 33 43 42 32 45 L19 32 C22 21 31 12 40 12 Z" fill="#95eb4b" fill-opacity="0.22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="38" cy="26" r="4.2" fill="#95eb4b" stroke="currentColor" stroke-width="2.4"/>
+        <path d="M19 32 L11 35 L16 40 M32 45 L29 53 L24 48" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18 46 C14 48 12 51 12 52 C13 52 16 50 18 46 Z" fill="#95eb4b" stroke="#22c55e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
     </svg>`
   ];
@@ -255,10 +243,10 @@
             class="stack-card leadgen-stage-card relative sticky top-24 sm:top-28 rounded-[28px] sm:rounded-[34px] py-10 sm:py-12 lg:py-14 px-6 sm:px-16 md:px-28 lg:px-36 border text-[#0b120e] dark:text-[#f5f8f3] will-change-transform scroll-mt-28 overflow-visible <%= cardSurfaceCls %>"
             style="z-index: <%= zIndex %>;"
           >
-            <!-- Bespoke Edge-Straddling Vector Illustration -->
+            <!-- Floating Edge-Straddling Duotone Line Icon -->
             <div
               data-stage-visual="true"
-              class="leadgen-stage-visual w-28 h-28 sm:w-32 sm:h-32 md:w-44 md:h-44 lg:w-48 lg:h-48 mx-auto mb-4 md:mb-0 md:mx-0 md:absolute z-20 pointer-events-none select-none drop-shadow-[0_12px_24px_rgba(11,18,14,0.18)] <%= stage.posClass %>"
+              class="leadgen-stage-visual w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 lg:w-40 lg:h-40 mx-auto mb-4 md:mb-0 md:mx-0 md:absolute z-20 pointer-events-none select-none drop-shadow-[0_12px_24px_rgba(11,18,14,0.22)] text-[#16261c] dark:text-[#f5f8f3] <%= stage.posClass %>"
             >
               <%- stageSvgs[idx] %>
             </div>

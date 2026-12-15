@@ -6,9 +6,19 @@
   const rtlActive = currentLocale === 'ar';
   const lp = typeof localePrefix === 'string' ? localePrefix : (rtlActive ? '/ar' : '');
 
-  const contactFocusOptions = (data && Array.isArray(data.servicesList) && data.servicesList.length > 0)
-    ? data.servicesList.map(function(s) { return { slug: s.slug, value: s.title, label: s.title }; })
-    : undefined;
+  const contactFocusOptions = rtlActive
+    ? [
+        { slug: 'sales', value: 'Sales', label: 'المبيعات' },
+        { slug: 'lead-generation', value: 'Lead generation', label: 'توليد العملاء المحتملين' },
+        { slug: 'contact-center', value: 'Contact center', label: 'مركز الاتصال' },
+        { slug: 'other', value: 'Other', label: 'أخرى' },
+      ]
+    : [
+        { slug: 'sales', value: 'Sales', label: 'Sales' },
+        { slug: 'lead-generation', value: 'Lead generation', label: 'Lead generation' },
+        { slug: 'contact-center', value: 'Contact center', label: 'Contact center' },
+        { slug: 'other', value: 'Other', label: 'Other' },
+      ];
   const activeSelectedService = (typeof selectedServiceSlug === 'string' && selectedServiceSlug) ? selectedServiceSlug : '';
 %>
 
