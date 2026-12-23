@@ -74,6 +74,7 @@ export const SUCCESS_PARTNERS: readonly PartnerLogo[] = [
   { name: 'AquaEnergy Expo', logo: '/images/partners/aquaenergy-expo.png' },
   { name: 'North Africa Plast', logo: '/images/partners/north-africa-plast.png' },
   { name: 'Izdaher', logo: '/images/partners/izdaher.png' },
+  { name: 'Spix', logo: '/images/partners/spix.png' },
 ];
 
 export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {

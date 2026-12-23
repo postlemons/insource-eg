@@ -932,6 +932,7 @@ const TECH_SERVICES_LOGOS = [
   { name: 'Izdaher', logo: '/images/partners/izdaher.png' },
   { name: 'Anzemah', logo: '/images/partners/anzemah.png' },
   { name: 'EVA Agriculture', logo: '/images/partners/eva-agriculture.png' },
+  { name: 'Spix', logo: '/images/partners/spix.png' },
 ];
 
 export const HOME_PARTNERS_GROUPED: Record<Locale, HomePartnersGroupedContent> = {
