@@ -16,6 +16,7 @@ const locale_1 = require("../middleware/locale");
 const analyticsService_1 = require("../services/analyticsService");
 const blogService_1 = require("../services/blogService");
 const leadService_1 = require("../services/leadService");
+const spamService_1 = require("../services/spamService");
 const cms_1 = require("../types/cms");
 const about_1 = require("../content/about");
 const services_1 = require("../content/services");
@@ -254,6 +255,7 @@ function createPublicRouter(locale) {
             title: data.title,
             currentPath: '/pricing',
             data,
+            contactFormToken: (0, spamService_1.createContactFormToken)(),
         });
     });
     router.get('/contact', async (req, res) => {
@@ -267,6 +269,7 @@ function createPublicRouter(locale) {
             currentPath: '/contact',
             data,
             selectedServiceSlug,
+            contactFormToken: (0, spamService_1.createContactFormToken)(),
             submitted: false,
             submissionData: null,
             errorMessage: null,
@@ -306,7 +309,13 @@ function createPublicRouter(locale) {
             }, {
                 referrerHost: (0, analyticsService_1.extractReferrerHost)(req.get('referer')),
                 deviceClass: (0, analyticsService_1.classifyDevice)(req.get('user-agent')),
+            }, {
+                honeypotValue: readStr('websiteUrl'),
+                formToken: readStr('_formToken'),
+                clientIp: req.ip || req.socket.remoteAddress || '',
+                userAgent: req.get('user-agent') || '',
             });
+            // Silent quarantine: never reveal spam detection to submitter so bots cannot adapt
             const submission = {
                 id: lead.id,
                 referenceId: lead.referenceId,
@@ -319,7 +328,7 @@ function createPublicRouter(locale) {
                 sourcePage: lead.sourcePage,
                 message: lead.message,
                 locale: lead.locale,
-                webhookStatus: lead.webhookStatus,
+                webhookStatus: lead.isSpam ? 'pending' : lead.webhookStatus,
             };
             if (wantsJson) {
                 res.status(200).json({
@@ -335,6 +344,7 @@ function createPublicRouter(locale) {
                 title: data.title,
                 currentPath: '/contact',
                 data,
+                contactFormToken: (0, spamService_1.createContactFormToken)(),
                 submitted: true,
                 submissionData: submission,
                 errorMessage: null,
@@ -355,6 +365,7 @@ function createPublicRouter(locale) {
                 title: data.title,
                 currentPath: '/contact',
                 data,
+                contactFormToken: (0, spamService_1.createContactFormToken)(),
                 submitted: false,
                 submissionData: null,
                 errorMessage: message,

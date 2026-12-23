@@ -19,6 +19,28 @@
       botRatePct: 0
     },
     localeSplit: { enPct: 0, arPct: 0 },
+    comparison: {
+      days: 30,
+      prevPageviews: 0,
+      pageviewsDelta: 0,
+      pageviewsDeltaPct: null,
+      prevHumanViews: 0,
+      humanViewsDelta: 0,
+      humanViewsDeltaPct: null,
+      prevUniqueSessions: 0,
+      uniqueSessionsDelta: 0,
+      uniqueSessionsDeltaPct: null,
+      prevConversions: 0,
+      conversionsDelta: 0,
+      conversionsDeltaPct: null,
+      prevAvgScrollPct: 0,
+      avgScrollDelta: 0
+    },
+    funnel: [],
+    weekdayDistribution: [],
+    peakViewsDay: '—',
+    peakConversionsDay: '—',
+    insights: [],
     topPages: [],
     dailySeries: [],
     topSections: [],
@@ -33,13 +55,26 @@
     topReferrers: [],
     topClicks: []
   };
-  const s = typeof settings !== 'undefined' && settings ? settings : {
-    umamiWebsiteId: '',
-    umamiScriptUrl: '',
-    ga4MeasurementId: ''
-  };
-  const umamiConfigured = Boolean(s.umamiWebsiteId && s.umamiWebsiteId.trim().length > 0);
-  const ga4Configured = Boolean(s.ga4MeasurementId && s.ga4MeasurementId.trim().length > 0);
+  const v = typeof visuals !== 'undefined' && visuals ? visuals : null;
+  const comp = a.comparison || { days: 30, pageviewsDelta: 0, pageviewsDeltaPct: null, uniqueSessionsDelta: 0, conversionsDelta: 0 };
+  const funnel = Array.isArray(a.funnel) && a.funnel.length > 0 ? a.funnel : [
+    { key: 'total_views', label: 'Total Visits', count: Number(a.totals.pageviews || 0), conversionFromPrevPct: 100, dropOffPct: 0, shareOfTotalPct: 100 },
+    { key: 'human_views', label: 'Human Visits', count: Number(a.totals.humanViews || 0), conversionFromPrevPct: 0, dropOffPct: 0, shareOfTotalPct: 0 },
+    { key: 'engaged', label: 'Engaged Readers', count: 0, conversionFromPrevPct: 0, dropOffPct: 0, shareOfTotalPct: 0 },
+    { key: 'cta_clicks', label: 'CTA Interactions', count: 0, conversionFromPrevPct: 0, dropOffPct: 0, shareOfTotalPct: 0 },
+    { key: 'qualified_leads', label: 'Qualified Leads', count: Number(a.totals.conversions || 0), conversionFromPrevPct: 0, dropOffPct: 0, shareOfTotalPct: 0 }
+  ];
+  const weekdays = Array.isArray(a.weekdayDistribution) && a.weekdayDistribution.length === 7
+    ? a.weekdayDistribution
+    : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) { return { day: d, views: 0, sessions: 0, conversions: 0 }; });
+  const insights = Array.isArray(a.insights) && a.insights.length > 0 ? a.insights : [{
+    badge: 'Traffic quality',
+    metric: '100%',
+    headline: 'Analytics & bot intelligence ready',
+    body: 'Browse public EN or AR routes to populate live funnel, geo flags, and trend insights.',
+    tone: 'positive'
+  }];
+
   const daily = Array.isArray(a.dailySeries) ? a.dailySeries : [];
   const topPages = Array.isArray(a.topPages) ? a.topPages : [];
   const topSections = Array.isArray(a.topSections) ? a.topSections : [];
@@ -55,10 +90,15 @@
   const topClicks = Array.isArray(a.topClicks) ? a.topClicks : [];
 
   const maxDailyViews = daily.reduce(function (m, pt) { return Math.max(m, Number(pt.pageviews || 0)); }, 1);
+  const maxFunnelVal = funnel.reduce(function (m, s) { return Math.max(m, Number(s.count || 0)); }, 1);
   const maxTopViews = topPages.reduce(function (m, r) { return Math.max(m, Number(r.views || 0)); }, 1);
   const maxSectionReads = topSections.reduce(function (m, r) { return Math.max(m, Number(r.reads || 0)); }, 1);
   const maxCountryVisits = topCountries.reduce(function (m, r) { return Math.max(m, Number(r.visits || 0)); }, 1);
   const crawlersTotal = Number(a.totals.verifiedCrawlers || 0) + Number(a.totals.aiCrawlers || 0);
+  const totalViewsSafe = Math.max(1, Number(a.totals.pageviews || 0));
+  const humanSharePct = a.totals.pageviews > 0 ? Math.round((Number(a.totals.humanViews || 0) / totalViewsSafe) * 100) : 0;
+  const botsTotalCount = Number(a.totals.suspectedBots || 0) + crawlersTotal;
+  const botsSharePct = a.totals.pageviews > 0 ? Math.round((botsTotalCount / totalViewsSafe) * 100) : 0;
 
   function fmtDur(secInput) {
     const sec = Math.max(0, Math.round(Number(secInput || 0)));
@@ -66,6 +106,20 @@
     const mins = Math.floor(sec / 60);
     const rem = sec % 60;
     return mins > 0 ? (mins + 'm ' + (rem < 10 ? '0' : '') + rem + 's') : (rem + 's');
+  }
+
+  function fmtCompact(numInput) {
+    const n = Number(numInput || 0);
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 10000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return n.toLocaleString('en-US');
+  }
+
+  function fmtSignedDelta(val) {
+    const n = Number(val || 0);
+    if (n > 0) return '+' + n.toLocaleString('en-US');
+    if (n < 0) return n.toLocaleString('en-US');
+    return '0';
   }
 
   function fmtDeviceLabel(dev) {
@@ -82,22 +136,38 @@
     return 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0';
   }
 
+  function botStatusDot(cat) {
+    if (cat === 'suspected_bot') return 'status-error';
+    if (cat === 'ai_crawler') return 'status-warning';
+    if (cat === 'verified_crawler') return 'status-info';
+    return 'status-success';
+  }
+
   function botShortLabel(cat) {
     if (cat === 'suspected_bot') return 'Suspected bot';
     if (cat === 'ai_crawler') return 'AI crawler';
     if (cat === 'verified_crawler') return 'Verified bot';
     return 'Human';
   }
+
+  const viewsDeltaPct = comp.pageviewsDeltaPct;
+  const viewsDeltaCls = viewsDeltaPct === null ? 'is-flat' : (viewsDeltaPct > 0 ? 'is-up' : (viewsDeltaPct < 0 ? 'is-down' : 'is-flat'));
+  const viewsDeltaArrow = viewsDeltaPct === null ? '•' : (viewsDeltaPct > 0 ? '▲' : (viewsDeltaPct < 0 ? '▼' : '•'));
+  const viewsDeltaText = viewsDeltaPct === null ? 'Baseline' : (Math.abs(viewsDeltaPct) + '%');
+
+  const maxSessionWd = weekdays.reduce(function (m, w) { return Math.max(m, Number(w.views || 0)); }, 1);
+  const maxConvWd = weekdays.reduce(function (m, w) { return Math.max(m, Number(w.conversions || 0)); }, 1);
+  const firstInsight = insights[0];
 %>
-<div class="space-y-6 sm:space-y-8">
-  <!-- Header & Touch-Friendly Period / Archive Controls -->
+<div class="space-y-6 sm:space-y-7">
+  <!-- Header & Period / Archive Controls -->
   <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
     <div class="min-w-0">
-      <h2 class="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.03em] text-base-content">
-        Traffic &amp; visitor overview
+      <h2 class="font-display text-2xl sm:text-[1.85rem] font-semibold tracking-[-0.03em] text-base-content">
+        Overview
       </h2>
-      <p class="text-xs sm:text-sm text-base-content/60 mt-1 leading-relaxed">
-        Live site traffic, engagement, visitor signals, and quick controls to archive items or hide cards from your view.
+      <p class="text-xs sm:text-sm text-base-content/60 mt-0.5 leading-relaxed">
+        Live traffic funnel, regional signals, audience breakdown, and bot intelligence compared against the prior window.
       </p>
     </div>
 
@@ -106,7 +176,7 @@
       <select
         id="analytics-days-select"
         aria-label="Analytics time range"
-        class="select select-sm h-10 w-auto rounded-full bg-base-200/75 border-base-content/12 text-base-content font-medium ps-4 pe-9 text-xs sm:text-sm"
+        class="select select-sm h-10 w-auto rounded-full bg-base-100 border-base-content/12 text-base-content font-medium ps-4 pe-9 text-xs sm:text-sm shadow-2xs"
       >
         <option value="7">Last 7 days</option>
         <option value="30" selected>Last 30 days</option>
@@ -116,7 +186,7 @@
       <button
         id="analytics-refresh-btn"
         type="button"
-        class="btn btn-sm h-10 btn-ghost rounded-full border border-base-content/12 font-medium text-xs px-4 gap-1.5 shrink-0"
+        class="btn btn-sm h-10 btn-ghost rounded-full border border-base-content/12 bg-base-100/70 font-medium text-xs px-4 gap-1.5 shrink-0"
       >
         <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
@@ -128,7 +198,7 @@
       <button
         id="analytics-archived-btn"
         type="button"
-        class="btn btn-sm h-10 btn-ghost rounded-full border border-base-content/12 font-medium text-xs px-3.5 gap-1.5 shrink-0"
+        class="btn btn-sm h-10 btn-ghost rounded-full border border-base-content/12 bg-base-100/70 font-medium text-xs px-3.5 gap-1.5 shrink-0"
         title="View and restore archived analytics items or hidden cards"
       >
         <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -142,7 +212,7 @@
     </div>
   </div>
 
-  <!-- Sub-View Quick Filter Pills (1-Tap Section Focus on Mobile & Desktop) -->
+  <!-- Sub-View Quick Filter Pills -->
   <div class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
     <div
       id="analytics-view-tabs"
@@ -186,256 +256,520 @@
       >
         Visitors &amp; Bots
       </button>
-      <button
-        type="button"
-        role="tab"
-        data-analytics-view="tracking"
-        aria-selected="false"
-        class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70"
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       HERO BENTO ROW 1: Hatched Funnel/Daily Flow (Left) + Traffic Volume (Right)
+       ======================================================================= -->
+  <div data-analytics-group="traffic" class="space-y-5">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+      <!-- Left Hero Card: 5-Stage Visitor Funnel / Daily Hatched Bars -->
+      <div
+        data-analytics-card="daily-activity"
+        data-analytics-card-label="Visitor flow & daily activity"
+        data-analytics-group="traffic"
+        class="xl:col-span-8 dash-card p-5 sm:p-6 flex flex-col justify-between gap-4"
       >
-        Tracking
-      </button>
-    </div>
-  </div>
-
-  <!-- Clean Rounded KPI Cards (Mobile-First 2-Col Grid, Desktop 4-Col Grid) -->
-  <div data-analytics-group="traffic" class="space-y-3">
-    <!-- Primary 4 KPIs -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
-        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Total page views</p>
-        <p id="analytics-total-views" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-base-content">
-          <%= Number(a.totals.pageviews || 0).toLocaleString('en-US') %>
-        </p>
-        <p class="mt-1.5 text-[11px] sm:text-xs text-base-content/55">Public EN &amp; AR visits</p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
-        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Contact submissions</p>
-        <p id="analytics-conversions" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-base-content">
-          <%= Number(a.totals.conversions || 0).toLocaleString('en-US') %>
-        </p>
-        <p id="analytics-conversion-rate-desc" class="mt-1.5 text-[11px] sm:text-xs text-base-content/55 tabular-nums">
-          <%= a.totals.conversionRate %>% conversion rate
-        </p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
-        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Likely human views</p>
-        <p id="analytics-human-views" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-[#233927] dark:text-[#95eb4b]">
-          <%= Number(a.totals.humanViews || 0).toLocaleString('en-US') %>
-        </p>
-        <p class="mt-1.5 text-[11px] sm:text-xs text-base-content/55">Passed bot checks</p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4 sm:p-5 flex flex-col justify-between">
-        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Avg. visit time</p>
-        <p id="analytics-avg-visit-time" class="mt-2 font-display text-2xl sm:text-4xl font-semibold tracking-[-0.03em] tabular-nums text-base-content">
-          <%= fmtDur(a.totals.avgVisitSec) %>
-        </p>
-        <p class="mt-1.5 text-[11px] sm:text-xs text-base-content/55">Active foreground time</p>
-      </div>
-    </div>
-
-    <!-- Secondary Engagement & Quality Metrics -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">English share</p>
-        <p id="analytics-en-pct" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]">
-          <%= a.localeSplit.enPct %>%
-        </p>
-        <p id="analytics-en-views-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
-          <%= Number(a.totals.enViews || 0).toLocaleString('en-US') %> English visits
-        </p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Arabic share</p>
-        <p id="analytics-ar-pct" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
-          <%= a.localeSplit.arPct %>%
-        </p>
-        <p id="analytics-ar-views-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
-          <%= Number(a.totals.arViews || 0).toLocaleString('en-US') %> Arabic visits
-        </p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Avg. scroll depth</p>
-        <p id="analytics-avg-scroll" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]">
-          <%= Number(a.totals.avgScrollPct || 0) %>%
-        </p>
-        <p class="mt-0.5 text-[11px] text-base-content/50 truncate">Page completion</p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Unique sessions</p>
-        <p id="analytics-unique-sessions" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
-          <%= Number(a.totals.uniqueSessions || 0).toLocaleString('en-US') %>
-        </p>
-        <p id="analytics-pages-per-session-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
-          <%= Number(a.totals.pagesPerSession || 0) %> pages / session
-        </p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Quick bounce rate</p>
-        <p id="analytics-bounce-rate" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
-          <%= Number(a.totals.bounceRatePct || 0) %>%
-        </p>
-        <p class="mt-0.5 text-[11px] text-base-content/50 truncate">Exits under 10s</p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Unique fingerprints</p>
-        <p id="analytics-unique-fingerprints" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
-          <%= Number(a.totals.uniqueFingerprints || 0).toLocaleString('en-US') %>
-        </p>
-        <p class="mt-0.5 text-[11px] text-base-content/50 truncate">Distinct devices</p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Suspected bots</p>
-        <p id="analytics-suspected-bots" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-error">
-          <%= Number(a.totals.suspectedBots || 0).toLocaleString('en-US') %>
-        </p>
-        <p id="analytics-bot-rate-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
-          <%= Number(a.totals.botRatePct || 0) %>% automated share
-        </p>
-      </div>
-
-      <div class="rounded-2xl border border-base-content/8 bg-base-100 p-3.5 sm:p-4">
-        <p class="text-[11px] font-medium text-base-content/60">Search &amp; AI bots</p>
-        <p id="analytics-crawlers-count" class="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content">
-          <%= crawlersTotal.toLocaleString('en-US') %>
-        </p>
-        <p id="analytics-crawlers-desc" class="mt-0.5 text-[11px] text-base-content/50 tabular-nums truncate">
-          <%= Number(a.totals.verifiedCrawlers || 0) %> search · <%= Number(a.totals.aiCrawlers || 0) %> AI
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Daily Activity Timeline + Language Ratio -->
-  <div
-    data-analytics-card="daily-activity"
-    data-analytics-card-label="Daily visitor activity"
-    data-analytics-group="traffic"
-    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6 space-y-4"
-  >
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Daily visitor activity</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Tap or hover any bar to inspect English, Arabic, and bot counts.</p>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="analytics-split-summary" class="text-xs font-medium text-base-content/75 tabular-nums">
-          EN <%= a.localeSplit.enPct %>% · AR <%= a.localeSplit.arPct %>%
-        </span>
-        <button
-          type="button"
-          data-archive-widget="daily-activity"
-          aria-label="Archive Daily visitor activity card"
-          title="Hide card from view"
-          class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content"
-        >
-          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="20" height="5" x="2" y="3" rx="1" />
-            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
-            <path d="M10 12h4" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/65">
-      <div class="flex items-center gap-4">
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-xs bg-[#95eb4b]"></span>
-          <span>English</span>
-        </span>
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-xs bg-base-content/30"></span>
-          <span>Arabic</span>
-        </span>
-      </div>
-      <div id="analytics-daily-detail" class="text-[11px] font-mono text-base-content/70 tabular-nums">
-        <% if (daily.length > 0) { const latestPt = daily[daily.length - 1]; %>
-          <%= latestPt.date %> · <%= Number(latestPt.pageviews || 0) %> views (EN <%= Number(latestPt.enViews || 0) %>, AR <%= Number(latestPt.arViews || 0) %>)
-        <% } %>
-      </div>
-    </div>
-
-    <div class="overflow-x-auto pb-1 -mx-1 px-1">
-      <div id="analytics-daily-chart" class="h-36 flex items-end gap-2 pt-2 min-w-[420px] sm:min-w-0">
-        <% if (daily.length === 0) { %>
-          <div class="w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55">
-            Visit any public page to see daily traffic bars appear here.
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="font-display text-base sm:text-lg font-semibold tracking-tight text-base-content">
+              Visitor flow
+            </h3>
+            <p id="analytics-hero-subtitle" class="text-xs text-base-content/55 mt-0.5">
+              Hover or tap any stage to inspect step conversion and drop-off.
+            </p>
           </div>
-        <% } else { %>
-          <% daily.slice(-21).forEach(function (pt) {
-               const total = Number(pt.pageviews || 0);
-               const enV = Number(pt.enViews || 0);
-               const arV = Number(pt.arViews || 0);
-               const botV = Number(pt.botViews || 0);
-               const totalH = Math.max(8, Math.round((total / maxDailyViews) * 100));
-               const enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
-               const arShare = Math.max(0, 100 - enShare);
-               const shortDate = String(pt.date || '').slice(5);
-               const detailText = pt.date + ' · ' + total + ' views (EN ' + enV + ', AR ' + arV + ', Bots ' + botV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
-          %>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div
+              id="analytics-hero-mode-toggle"
+              role="tablist"
+              aria-label="Switch hero visualization"
+              class="inline-flex items-center p-0.5 rounded-full bg-base-200/80 border border-base-content/10"
+            >
+              <button
+                type="button"
+                role="tab"
+                data-hero-mode="funnel"
+                aria-selected="true"
+                class="btn btn-xs h-7 rounded-full border-0 px-3 font-semibold bg-[#95eb4b] text-[#0b120e]"
+              >
+                Funnel
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-hero-mode="daily"
+                aria-selected="false"
+                class="btn btn-xs h-7 rounded-full border-0 px-3 font-medium btn-ghost text-base-content/70"
+              >
+                Daily
+              </button>
+            </div>
+
             <button
               type="button"
-              data-daily-bar-detail="<%= detailText %>"
-              class="flex-1 min-w-[26px] sm:min-w-[16px] h-full flex flex-col justify-end items-center gap-1.5 group cursor-pointer focus:outline-none"
-              title="<%= detailText %>"
+              data-archive-widget="daily-activity"
+              aria-label="Archive Visitor flow card"
+              title="Hide card from view"
+              class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content"
             >
-              <div class="w-full max-w-[32px] flex-1 flex items-end">
-                <div
-                  class="w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-80 group-focus:ring-2 group-focus:ring-[#95eb4b]"
-                  style="height: <%= totalH %>%"
-                >
-                  <% if (arShare > 0) { %>
-                    <div class="w-full bg-base-content/30" style="height: <%= arShare %>%"></div>
-                  <% } %>
-                  <% if (enShare > 0) { %>
-                    <div class="w-full bg-[#95eb4b]" style="height: <%= enShare %>%"></div>
-                  <% } %>
-                </div>
-              </div>
-              <span class="text-[10px] font-mono text-base-content/50 tabular-nums"><%= shortDate %></span>
+              <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="20" height="5" x="2" y="3" rx="1" />
+                <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+                <path d="M10 12h4" />
+              </svg>
             </button>
-          <% }); %>
-        <% } %>
+          </div>
+        </div>
+
+        <!-- Mode A: 5-Stage Stepped Hatched Funnel -->
+        <div id="analytics-hero-funnel-view" class="space-y-3">
+          <div class="overflow-x-auto -mx-1 px-1">
+            <div id="analytics-funnel-grid" class="grid grid-cols-5 min-w-[520px] h-56 rounded-2xl border border-base-content/8 bg-base-200/20 overflow-hidden">
+              <% funnel.forEach(function (st, idx) {
+                   const stCount = Number(st.count || 0);
+                   const barH = stCount > 0 ? Math.max(18, Math.round((stCount / maxFunnelVal) * 100)) : 6;
+                   const isActive = idx === 1;
+              %>
+                <button
+                  type="button"
+                  data-funnel-idx="<%= idx %>"
+                  data-funnel-label="<%= st.label %>"
+                  data-funnel-count="<%= st.count %>"
+                  data-funnel-conv="<%= st.conversionFromPrevPct %>"
+                  data-funnel-drop="<%= st.dropOffPct %>"
+                  class="dash-funnel-col <%= isActive ? 'is-active' : '' %>"
+                >
+                  <div class="space-y-0.5 pb-2">
+                    <span class="block text-[11px] font-medium text-base-content/60 truncate"><%= st.label %></span>
+                    <span class="block font-display text-lg sm:text-2xl font-semibold tracking-tight tabular-nums text-base-content"><%= fmtCompact(st.count) %></span>
+                  </div>
+                  <div class="flex-1 flex items-end pt-2">
+                    <div class="dash-funnel-bar-body <%= stCount === 0 ? 'opacity-35' : '' %>" style="height: <%= barH %>%"></div>
+                  </div>
+                </button>
+              <% }); %>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="analytics-funnel-tooltip" class="dash-glass-pill text-xs">
+              <% const activeStage = funnel[1] || funnel[0]; %>
+              <strong class="text-base-content tabular-nums"><%= Number(activeStage.count || 0).toLocaleString('en-US') %></strong>
+              <span class="text-base-content/65"><%= activeStage.label %></span>
+              <span class="text-base-content/30">|</span>
+              <span class="text-base-content/65">Step retention: <strong class="text-[#233927] dark:text-[#95eb4b] tabular-nums"><%= activeStage.conversionFromPrevPct %>%</strong></span>
+              <span class="text-base-content/30">|</span>
+              <span class="text-base-content/65">Drop-off: <strong class="text-base-content tabular-nums">-<%= activeStage.dropOffPct %>%</strong></span>
+            </div>
+            <span id="analytics-split-summary" class="text-[11px] font-medium text-base-content/60 tabular-nums">
+              EN <%= a.localeSplit.enPct %>% · AR <%= a.localeSplit.arPct %>%
+            </span>
+          </div>
+        </div>
+
+        <!-- Mode B: Daily Visitor Activity Hatched Bars -->
+        <div id="analytics-hero-daily-view" class="hidden space-y-3" hidden>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/65">
+            <div class="flex items-center gap-4">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-[#95eb4b]"></span>
+                <span>English</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-xs bg-[#54795d]"></span>
+                <span>Arabic</span>
+              </span>
+            </div>
+            <div id="analytics-daily-detail" class="dash-glass-pill text-[11px] font-mono text-base-content/80 tabular-nums py-1 px-3">
+              <% if (daily.length > 0) { const latestPt = daily[daily.length - 1]; %>
+                <%= latestPt.date %> · <%= Number(latestPt.pageviews || 0) %> views (EN <%= Number(latestPt.enViews || 0) %>, AR <%= Number(latestPt.arViews || 0) %>)
+              <% } else { %>
+                Waiting for daily activity
+              <% } %>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto pb-1 -mx-1 px-1">
+            <div id="analytics-daily-chart" class="h-44 flex items-end gap-2 pt-2 min-w-[420px] sm:min-w-0">
+              <% if (daily.length === 0) { %>
+                <div class="w-full h-full flex items-center justify-center rounded-xl border border-dashed border-base-content/12 text-xs text-base-content/55">
+                  Visit any public page to see daily traffic bars appear here.
+                </div>
+              <% } else { %>
+                <% daily.slice(-21).forEach(function (pt) {
+                     const total = Number(pt.pageviews || 0);
+                     const enV = Number(pt.enViews || 0);
+                     const arV = Number(pt.arViews || 0);
+                     const botV = Number(pt.botViews || 0);
+                     const totalH = Math.max(8, Math.round((total / maxDailyViews) * 100));
+                     const enShare = total > 0 ? Math.round((enV / total) * 100) : 0;
+                     const arShare = Math.max(0, 100 - enShare);
+                     const shortDate = String(pt.date || '').slice(5);
+                     const detailText = pt.date + ' · ' + total + ' views (EN ' + enV + ', AR ' + arV + ', Bots ' + botV + ')' + (pt.conversions ? ', ' + pt.conversions + ' leads' : '');
+                %>
+                  <button
+                    type="button"
+                    data-daily-bar-detail="<%= detailText %>"
+                    class="flex-1 min-w-[24px] sm:min-w-[16px] h-full flex flex-col justify-end items-center gap-1.5 group cursor-pointer focus:outline-none"
+                    title="<%= detailText %>"
+                  >
+                    <div class="w-full max-w-[30px] flex-1 flex items-end">
+                      <div
+                        class="w-full rounded-t-md overflow-hidden flex flex-col justify-end transition-opacity group-hover:opacity-85 group-focus:ring-2 group-focus:ring-[#95eb4b]"
+                        style="height: <%= totalH %>%"
+                      >
+                        <% if (arShare > 0) { %>
+                          <div class="w-full dash-hatch-sage" style="height: <%= arShare %>%"></div>
+                        <% } %>
+                        <% if (enShare > 0) { %>
+                          <div class="w-full dash-hatch-lime" style="height: <%= enShare %>%"></div>
+                        <% } %>
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-mono text-base-content/50 tabular-nums"><%= shortDate %></span>
+                  </button>
+                <% }); %>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="w-full h-1.5 rounded-full bg-base-200 overflow-hidden flex" aria-hidden="true">
+            <div
+              id="analytics-split-bar-en"
+              class="h-full bg-[#95eb4b] transition-[width] duration-300"
+              style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.enPct || 0))) %>%"
+            ></div>
+            <div
+              id="analytics-split-bar-ar"
+              class="h-full bg-[#54795d] transition-[width] duration-300"
+              style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.arPct || 0))) %>%"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Hero Card: Traffic Volume & Hatched Breakdown (Like "Gross Volume") -->
+      <div class="xl:col-span-4 dash-card p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display text-base sm:text-lg font-semibold tracking-tight text-base-content">
+              Traffic volume
+            </h3>
+            <span id="analytics-period-label" class="text-[11px] font-medium text-base-content/50">
+              Last <%= comp.days || 30 %>d
+            </span>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-baseline gap-2.5">
+            <p id="analytics-total-views" class="font-display text-4xl sm:text-[2.65rem] font-semibold tracking-[-0.035em] tabular-nums text-base-content leading-none">
+              <%= Number(a.totals.pageviews || 0).toLocaleString('en-US') %>
+            </p>
+            <span id="analytics-views-delta-pill" class="dash-delta-pill <%= viewsDeltaCls %>">
+              <span aria-hidden="true"><%= viewsDeltaArrow %></span>
+              <span><%= viewsDeltaText %></span>
+            </span>
+          </div>
+          <p class="text-[11px] text-base-content/50 mt-1.5">Total EN &amp; AR page views vs prior period</p>
+        </div>
+
+        <!-- Diagonal-Hatched Breakdown Bars -->
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-base-content/80">Likely human</span>
+              <span class="tabular-nums font-semibold text-base-content">
+                <span id="analytics-human-views"><%= Number(a.totals.humanViews || 0).toLocaleString('en-US') %></span>
+                <span class="text-base-content/50 font-normal ms-1">(<span id="analytics-human-share-pct"><%= humanSharePct %>%</span>)</span>
+              </span>
+            </div>
+            <div class="dash-hatch-track" aria-hidden="true">
+              <div id="analytics-bar-human" class="dash-hatch-fill dash-hatch-lime" style="width: <%= Math.max(4, humanSharePct) %>%"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-base-content/80">English (EN)</span>
+              <span class="tabular-nums font-semibold text-base-content">
+                <span id="analytics-en-pct"><%= a.localeSplit.enPct %>%</span>
+                <span id="analytics-en-views-desc" class="text-base-content/50 font-normal ms-1"><%= Number(a.totals.enViews || 0).toLocaleString('en-US') %> English visits</span>
+              </span>
+            </div>
+            <div class="dash-hatch-track" aria-hidden="true">
+              <div id="analytics-bar-en" class="dash-hatch-fill dash-hatch-teal" style="width: <%= Math.max(4, Number(a.localeSplit.enPct || 0)) %>%"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-base-content/80">Arabic (AR)</span>
+              <span class="tabular-nums font-semibold text-base-content">
+                <span id="analytics-ar-pct"><%= a.localeSplit.arPct %>%</span>
+                <span id="analytics-ar-views-desc" class="text-base-content/50 font-normal ms-1"><%= Number(a.totals.arViews || 0).toLocaleString('en-US') %> Arabic visits</span>
+              </span>
+            </div>
+            <div class="dash-hatch-track" aria-hidden="true">
+              <div id="analytics-bar-ar" class="dash-hatch-fill dash-hatch-sage" style="width: <%= Math.max(4, Number(a.localeSplit.arPct || 0)) %>%"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-base-content/80">Automated / Bots</span>
+              <span class="tabular-nums font-semibold text-base-content">
+                <span id="analytics-suspected-bots" class="text-error"><%= Number(a.totals.suspectedBots || 0).toLocaleString('en-US') %></span>
+                <span class="text-base-content/50 font-normal ms-1">· <span id="analytics-crawlers-count"><%= crawlersTotal.toLocaleString('en-US') %></span> crawlers</span>
+              </span>
+            </div>
+            <div class="dash-hatch-track" aria-hidden="true">
+              <div id="analytics-bar-bots" class="dash-hatch-fill dash-hatch-rose" style="width: <%= Math.max(4, botsSharePct) %>%"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="w-full h-1.5 rounded-full bg-base-300 overflow-hidden flex" aria-hidden="true">
-      <div
-        id="analytics-split-bar-en"
-        class="h-full bg-[#95eb4b] transition-[width] duration-300"
-        style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.enPct || 0))) %>%"
-      ></div>
-      <div
-        id="analytics-split-bar-ar"
-        class="h-full bg-base-content/30 transition-[width] duration-300"
-        style="width: <%= Math.min(100, Math.max(0, Number(a.localeSplit.arPct || 0))) %>%"
-      ></div>
+    <!-- =======================================================================
+         HERO BENTO ROW 2: Stepped Trend (Left) + Stacked Dot-Matrix KPIs (Mid) + Live Insights Spotlight (Right)
+         ======================================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <!-- Left: Stepped Engagement Trend (Like "Retention") -->
+      <div class="lg:col-span-4 dash-card p-5 flex flex-col justify-between gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Reading depth</h3>
+            <p class="text-[11px] text-base-content/55">Stepped daily scroll completion &amp; time</p>
+          </div>
+          <span id="analytics-stepped-peak-badge" class="dash-glass-pill text-[11px] font-semibold text-[#233927] dark:text-[#95eb4b] py-1 px-2.5 tabular-nums">
+            <%= Number(a.totals.avgScrollPct || 0) %>% avg
+          </span>
+        </div>
+
+        <div id="analytics-stepped-chart-wrap" class="relative h-36 w-full">
+          <!-- Rendered cleanly by JS (SSR fallback SVG below) -->
+          <svg id="analytics-stepped-svg" class="w-full h-full overflow-visible" viewBox="0 0 280 120" preserveAspectRatio="none" role="img" aria-label="Stepped reading depth trend">
+            <line x1="0" y1="30" x2="280" y2="30" stroke="currentColor" stroke-opacity="0.07" stroke-dasharray="3 3" />
+            <line x1="0" y1="65" x2="280" y2="65" stroke="currentColor" stroke-opacity="0.07" stroke-dasharray="3 3" />
+            <line x1="0" y1="100" x2="280" y2="100" stroke="currentColor" stroke-opacity="0.1" />
+          </svg>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-base-content/8 text-xs">
+          <div>
+            <span class="block text-[10px] text-base-content/50">Avg. scroll</span>
+            <strong id="analytics-avg-scroll" class="font-display text-base font-semibold text-[#233927] dark:text-[#95eb4b] tabular-nums"><%= Number(a.totals.avgScrollPct || 0) %>%</strong>
+          </div>
+          <div>
+            <span class="block text-[10px] text-base-content/50">Avg. time</span>
+            <strong id="analytics-avg-visit-time" class="font-display text-base font-semibold text-base-content tabular-nums"><%= fmtDur(a.totals.avgVisitSec) %></strong>
+          </div>
+          <div>
+            <span class="block text-[10px] text-base-content/50">Quick bounce</span>
+            <strong id="analytics-bounce-rate" class="font-display text-base font-semibold text-base-content tabular-nums"><%= Number(a.totals.bounceRatePct || 0) %>%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle: Two Stacked Dot-Matrix KPI Cards (Like "Transactions" & "Customers") -->
+      <div class="lg:col-span-4 flex flex-col gap-4 justify-between">
+        <!-- Card A: Unique Sessions Dot-Matrix -->
+        <div class="dash-card p-5 flex-1 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display text-sm sm:text-base font-semibold tracking-tight text-base-content">Unique sessions</h3>
+            <span id="analytics-sessions-peak-pill" class="dash-glass-pill text-[10px] font-semibold text-base-content/80 py-0.5 px-2.5">
+              Peak: <%= a.peakViewsDay || '—' %>
+            </span>
+          </div>
+
+          <div class="flex items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p id="analytics-unique-sessions" class="font-display text-3xl font-semibold tracking-[-0.03em] tabular-nums text-base-content leading-none">
+                <%= Number(a.totals.uniqueSessions || 0).toLocaleString('en-US') %>
+              </p>
+              <p id="analytics-pages-per-session-desc" class="text-[11px] text-base-content/55 tabular-nums mt-1.5">
+                <%= Number(a.totals.pagesPerSession || 0) %> pages / session
+              </p>
+            </div>
+
+            <div id="analytics-dot-sessions" class="dash-dot-matrix shrink-0" aria-label="Weekday traffic dot distribution">
+              <% weekdays.forEach(function (wd) {
+                   const dots = wd.views > 0 ? Math.max(1, Math.min(6, Math.round((wd.views / maxSessionWd) * 6))) : 1;
+                   const isPeak = wd.day === a.peakViewsDay && wd.views > 0;
+              %>
+                <div class="dash-dot-col <%= isPeak ? 'is-peak' : '' %>" title="<%= wd.day %>: <%= wd.views %> views">
+                  <% for (let i = 0; i < dots; i++) { %><span class="dash-dot"></span><% } %>
+                </div>
+              <% }); %>
+            </div>
+
+            <div class="text-end shrink-0">
+              <span class="block text-[10px] text-base-content/50">vs prior</span>
+              <span id="analytics-sessions-delta" class="font-display text-sm font-semibold tabular-nums <%= comp.uniqueSessionsDelta >= 0 ? 'text-[#233927] dark:text-[#95eb4b]' : 'text-error' %>">
+                <%= fmtSignedDelta(comp.uniqueSessionsDelta) %>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card B: Qualified Contact Leads Dot-Matrix -->
+        <div class="dash-card p-5 flex-1 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display text-sm sm:text-base font-semibold tracking-tight text-base-content">Qualified leads</h3>
+            <span id="analytics-leads-peak-pill" class="dash-glass-pill text-[10px] font-semibold text-base-content/80 py-0.5 px-2.5">
+              Highest: <%= a.peakConversionsDay || '—' %>
+            </span>
+          </div>
+
+          <div class="flex items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p id="analytics-conversions" class="font-display text-3xl font-semibold tracking-[-0.03em] tabular-nums text-base-content leading-none">
+                <%= Number(a.totals.conversions || 0).toLocaleString('en-US') %>
+              </p>
+              <p id="analytics-conversion-rate-desc" class="text-[11px] text-base-content/55 tabular-nums mt-1.5">
+                <%= a.totals.conversionRate %>% conversion rate
+              </p>
+            </div>
+
+            <div id="analytics-dot-leads" class="dash-dot-matrix shrink-0" aria-label="Weekday lead conversion dot distribution">
+              <% weekdays.forEach(function (wd) {
+                   const dots = wd.conversions > 0 ? Math.max(1, Math.min(6, Math.round((wd.conversions / maxConvWd) * 6))) : 1;
+                   const isPeak = wd.day === a.peakConversionsDay && wd.conversions > 0;
+              %>
+                <div class="dash-dot-col <%= isPeak ? 'is-peak-teal' : '' %>" title="<%= wd.day %>: <%= wd.conversions %> leads">
+                  <% for (let i = 0; i < dots; i++) { %><span class="dash-dot is-soft"></span><% } %>
+                </div>
+              <% }); %>
+            </div>
+
+            <div class="text-end shrink-0">
+              <span class="block text-[10px] text-base-content/50">vs prior</span>
+              <span id="analytics-leads-delta" class="font-display text-sm font-semibold tabular-nums <%= comp.conversionsDelta >= 0 ? 'text-[#233927] dark:text-[#95eb4b]' : 'text-error' %>">
+                <%= fmtSignedDelta(comp.conversionsDelta) %>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Atmospheric Insource Forest & Lime Live Insights Card -->
+      <div class="lg:col-span-4 dash-insights-card p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div class="relative z-10 flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-medium text-white/90 backdrop-blur-xs">
+            <svg class="w-3.5 h-3.5 text-[#95eb4b] stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+              <path d="M9 18h6M10 22h4" />
+            </svg>
+            <span id="analytics-insight-badge"><%= firstInsight.badge %></span>
+          </span>
+
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              id="analytics-insight-prev"
+              aria-label="Previous insight"
+              class="btn btn-ghost btn-xs btn-circle text-white/70 hover:text-white hover:bg-white/10"
+            >‹</button>
+            <button
+              type="button"
+              id="analytics-insight-next"
+              aria-label="Next insight"
+              class="btn btn-ghost btn-xs btn-circle text-white/70 hover:text-white hover:bg-white/10"
+            >›</button>
+          </div>
+        </div>
+
+        <div class="relative z-10 space-y-2">
+          <p id="analytics-insight-metric" class="font-display text-4xl sm:text-[2.75rem] font-semibold tracking-[-0.03em] text-[#95eb4b] tabular-nums leading-none">
+            <%= firstInsight.metric %>
+          </p>
+          <p id="analytics-insight-headline" class="font-display text-base font-semibold text-white leading-snug">
+            <%= firstInsight.headline %>
+          </p>
+          <p id="analytics-insight-body" class="text-xs text-white/75 leading-relaxed">
+            <%= firstInsight.body %>
+          </p>
+        </div>
+
+        <div id="analytics-insight-dots" class="relative z-10 flex items-center gap-1.5 pt-1">
+          <% insights.forEach(function (_ins, idx) { %>
+            <button
+              type="button"
+              data-insight-slide="<%= idx %>"
+              aria-label="Show insight <%= idx + 1 %>"
+              class="h-1 flex-1 rounded-full transition-colors cursor-pointer <%= idx === 0 ? 'bg-[#95eb4b]' : 'bg-white/25 hover:bg-white/45' %>"
+            ></button>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Secondary Telemetry Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="dash-card px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium text-base-content/55">Unique fingerprints</p>
+          <p id="analytics-unique-fingerprints" class="font-display text-xl font-semibold tabular-nums text-base-content mt-0.5">
+            <%= Number(a.totals.uniqueFingerprints || 0).toLocaleString('en-US') %>
+          </p>
+        </div>
+        <span class="dash-mini-icon bg-[#95eb4b]/18 text-[#233927] dark:text-[#95eb4b]" aria-hidden="true">
+          <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+        </span>
+      </div>
+
+      <div class="dash-card px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium text-base-content/55">Bot traffic share</p>
+          <p id="analytics-bot-rate-desc" class="font-display text-base font-semibold tabular-nums text-base-content mt-0.5 truncate">
+            <%= Number(a.totals.botRatePct || 0) %>% automated share
+          </p>
+        </div>
+        <span class="dash-mini-icon bg-error/12 text-error" aria-hidden="true">
+          <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg>
+        </span>
+      </div>
+
+      <div class="dash-card px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium text-base-content/55">Search &amp; AI crawlers</p>
+          <p id="analytics-crawlers-desc" class="font-display text-base font-semibold tabular-nums text-base-content mt-0.5 truncate">
+            <%= Number(a.totals.verifiedCrawlers || 0) %> search · <%= Number(a.totals.aiCrawlers || 0) %> AI
+          </p>
+        </div>
+        <span class="dash-mini-icon bg-warning/15 text-warning" aria-hidden="true">
+          <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+      </div>
+
+      <div class="dash-card px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-medium text-base-content/55">Bilingual balance</p>
+          <p id="analytics-bilingual-balance" class="font-display text-base font-semibold tabular-nums text-base-content mt-0.5 truncate">
+            <span class="text-[#233927] dark:text-[#95eb4b]"><%= a.localeSplit.enPct %>% EN</span> · <%= a.localeSplit.arPct %>% AR
+          </p>
+        </div>
+        <span class="dash-mini-icon bg-[#0f766e]/12 text-[#0f766e] dark:text-[#2dd4bf]" aria-hidden="true">
+          <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 0 0 18 14 14 0 0 0 0-18M3 12h18"/></svg>
+        </span>
+      </div>
     </div>
   </div>
 
-  <!-- Most Visited Routes & Top Countries -->
+  <!-- Most Visited Routes & Top Countries (With Country Flags + Route Icons) -->
   <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 items-start">
-    <!-- Most Visited Routes (Card-Rows on Phone, Table on Desktop) -->
     <div
       data-analytics-card="top-pages"
       data-analytics-card-label="Most visited routes"
       data-analytics-group="traffic"
-      class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="xl:col-span-7 dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-3 mb-4">
         <div class="min-w-0">
           <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Most visited routes</h3>
-          <p class="text-xs text-base-content/60 mt-0.5">Top public pages with views, active time, and average scroll depth.</p>
+          <p class="text-xs text-base-content/60 mt-0.5">Top public pages with EN/AR mix, active dwell time, and scroll depth.</p>
         </div>
         <button
           type="button"
@@ -452,14 +786,13 @@
         </button>
       </div>
 
-      <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/10 md:bg-base-100">
+      <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/8">
         <table class="table table-sm w-full block md:table">
           <thead class="hidden md:table-header-group">
-            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/8 bg-base-200/35">
               <th>Route</th>
               <th class="text-end">Views</th>
-              <th class="text-end">EN</th>
-              <th class="text-end">AR</th>
+              <th class="text-end">EN / AR</th>
               <th class="text-end">Avg. time</th>
               <th class="text-end">Scroll</th>
               <th class="text-end w-10"><span class="sr-only">Archive</span></th>
@@ -468,33 +801,38 @@
           <tbody id="analytics-top-pages" class="block md:table-row-group space-y-2.5 md:space-y-0">
             <% if (topPages.length === 0) { %>
               <tr class="block md:table-row">
-                <td colspan="7" class="block md:table-cell text-center py-10 text-xs sm:text-sm text-base-content/55">
+                <td colspan="6" class="block md:table-cell text-center py-10 text-xs sm:text-sm text-base-content/55">
                   No page visits recorded yet. Traffic appears automatically as visitors browse the site.
                 </td>
               </tr>
             <% } else { %>
               <% topPages.forEach(function (row) {
-                   const barPct = Math.max(4, Math.round((Number(row.views || 0) / maxTopViews) * 100));
+                   const barPct = Math.max(5, Math.round((Number(row.views || 0) / maxTopViews) * 100));
               %>
-                <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/40">
-                  <td class="block md:table-cell p-0 md:py-2.5 md:px-3 min-w-[150px]">
-                    <div class="flex items-start justify-between gap-2 md:block">
-                      <div class="font-medium text-sm text-base-content break-all"><%= row.path %></div>
+                <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/6 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/30">
+                  <td class="block md:table-cell p-0 md:py-2.5 md:px-3 min-w-[170px]">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <%- v ? v.routeIcon(row.path) : '' %>
+                        <div class="min-w-0 flex-1">
+                          <div class="font-medium text-sm text-base-content break-all"><%= row.path %></div>
+                          <div class="mt-1 dash-hatch-track h-1.5 md:max-w-[170px]" aria-hidden="true">
+                            <div class="dash-hatch-fill dash-hatch-lime" style="width: <%= barPct %>%"></div>
+                          </div>
+                        </div>
+                      </div>
                       <button
                         type="button"
                         data-archive-item="page:<%= row.path %>"
                         data-archive-label="<%= row.path %>"
                         aria-label="Archive <%= row.path %>"
                         title="Archive from view"
-                        class="md:hidden btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-error shrink-0 -mt-1 -me-1"
+                        class="md:hidden btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-error shrink-0"
                       >
                         <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M18 6 6 18M6 6l12 12" />
                         </svg>
                       </button>
-                    </div>
-                    <div class="mt-1.5 h-1.5 w-full md:max-w-[180px] rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                      <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= barPct %>%"></div>
                     </div>
                     <div class="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-base-content/8 md:hidden text-xs tabular-nums">
                       <div><span class="block text-[10px] text-base-content/50">Views</span><strong class="text-base-content"><%= Number(row.views || 0).toLocaleString('en-US') %></strong></div>
@@ -504,8 +842,10 @@
                     </div>
                   </td>
                   <td class="hidden md:table-cell text-end tabular-nums font-semibold text-base-content"><%= Number(row.views || 0).toLocaleString('en-US') %></td>
-                  <td class="hidden md:table-cell text-end tabular-nums text-base-content/70"><%= Number(row.enViews || 0).toLocaleString('en-US') %></td>
-                  <td class="hidden md:table-cell text-end tabular-nums text-base-content/70"><%= Number(row.arViews || 0).toLocaleString('en-US') %></td>
+                  <td class="hidden md:table-cell text-end tabular-nums whitespace-nowrap">
+                    <span class="badge badge-xs bg-[#95eb4b]/18 text-[#233927] dark:text-[#95eb4b] border-0 font-mono">EN <%= Number(row.enViews || 0) %></span>
+                    <span class="badge badge-xs badge-ghost font-mono ms-1">AR <%= Number(row.arViews || 0) %></span>
+                  </td>
                   <td class="hidden md:table-cell text-end tabular-nums text-base-content/75 whitespace-nowrap"><%= row.avgDurationSec > 0 ? fmtDur(row.avgDurationSec) : '—' %></td>
                   <td class="hidden md:table-cell text-end tabular-nums text-base-content/75"><%= row.avgScrollPct > 0 ? (row.avgScrollPct + '%') : '—' %></td>
                   <td class="hidden md:table-cell text-end">
@@ -530,17 +870,17 @@
       </div>
     </div>
 
-    <!-- Top Countries -->
+    <!-- Top Countries (With Crisp Inline SVG Country Flags) -->
     <div
       data-analytics-card="top-countries"
       data-analytics-card-label="Top countries"
       data-analytics-group="traffic"
-      class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="xl:col-span-5 dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-3 mb-4">
         <div class="min-w-0">
-          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Top countries</h3>
-          <p class="text-xs text-base-content/60 mt-0.5">Visitor regions from geo headers or browser timezone.</p>
+          <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Visitor regions</h3>
+          <p class="text-xs text-base-content/60 mt-0.5">Country distribution resolved from geo headers &amp; timezone.</p>
         </div>
         <button
           type="button"
@@ -559,26 +899,27 @@
 
       <div id="analytics-top-countries" class="space-y-2.5">
         <% if (topCountries.length === 0) { %>
-          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
+          <div class="py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12">
             No country signals recorded yet. Regions populate automatically on live visitor sessions.
           </div>
         <% } else { %>
           <% topCountries.forEach(function (c) {
                const pct = Math.max(6, Math.round((Number(c.visits || 0) / maxCountryVisits) * 100));
           %>
-            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+            <div class="dash-subcard p-3 space-y-2">
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="inline-flex items-center justify-center w-8 h-6 rounded-md bg-base-200 font-mono text-[11px] font-semibold text-base-content/80 shrink-0"><%= c.countryCode %></span>
+                  <%- v ? v.countryFlag(c.countryCode, c.countryName) : ('<span class="badge badge-xs font-mono">' + c.countryCode + '</span>') %>
                   <span class="text-sm font-medium text-base-content truncate"><%= c.countryName %></span>
+                  <span class="text-[10px] font-mono text-base-content/45 uppercase shrink-0"><%= c.countryCode %></span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0 text-xs tabular-nums">
                   <span class="font-semibold text-base-content"><%= Number(c.visits || 0).toLocaleString('en-US') %></span>
                   <span class="text-base-content/55"><%= c.sharePct %>%</span>
                 </div>
               </div>
-              <div class="h-1 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= pct %>%"></div>
+              <div class="dash-hatch-track h-1.5" aria-hidden="true">
+                <div class="dash-hatch-fill dash-hatch-lime" style="width: <%= pct %>%"></div>
               </div>
             </div>
           <% }); %>
@@ -593,7 +934,7 @@
       data-analytics-card="top-platforms"
       data-analytics-card-label="Top platforms"
       data-analytics-group="audience"
-      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -611,11 +952,14 @@
           <% platforms.forEach(function (pl) { %>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs gap-2">
-                <span class="font-medium text-base-content truncate"><%= pl.platform %></span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <%- v ? v.platformIcon(pl.platform) : '' %>
+                  <span class="font-medium text-base-content truncate"><%= pl.platform %></span>
+                </div>
                 <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(pl.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= pl.sharePct %>%</strong></span>
               </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= Math.max(4, Number(pl.sharePct || 0)) %>%"></div>
+              <div class="dash-hatch-track h-1.5" aria-hidden="true">
+                <div class="dash-hatch-fill dash-hatch-lime" style="width: <%= Math.max(4, Number(pl.sharePct || 0)) %>%"></div>
               </div>
             </div>
           <% }); %>
@@ -627,7 +971,7 @@
       data-analytics-card="top-browsers"
       data-analytics-card-label="Browser agents"
       data-analytics-group="audience"
-      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -645,11 +989,14 @@
           <% browsers.forEach(function (br) { %>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs gap-2">
-                <span class="font-medium text-base-content truncate"><%= br.browser %></span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <%- v ? v.browserIcon(br.browser) : '' %>
+                  <span class="font-medium text-base-content truncate"><%= br.browser %></span>
+                </div>
                 <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(br.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= br.sharePct %>%</strong></span>
               </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]/85" style="width: <%= Math.max(4, Number(br.sharePct || 0)) %>%"></div>
+              <div class="dash-hatch-track h-1.5" aria-hidden="true">
+                <div class="dash-hatch-fill dash-hatch-teal" style="width: <%= Math.max(4, Number(br.sharePct || 0)) %>%"></div>
               </div>
             </div>
           <% }); %>
@@ -661,7 +1008,7 @@
       data-analytics-card="top-os"
       data-analytics-card-label="Operating systems"
       data-analytics-group="audience"
-      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -679,11 +1026,14 @@
           <% operatingSystems.forEach(function (osRow) { %>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs gap-2">
-                <span class="font-medium text-base-content truncate"><%= osRow.os %></span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <%- v ? v.osIcon(osRow.os) : '' %>
+                  <span class="font-medium text-base-content truncate"><%= osRow.os %></span>
+                </div>
                 <span class="tabular-nums text-base-content/70 shrink-0"><%= Number(osRow.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= osRow.sharePct %>%</strong></span>
               </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]/75" style="width: <%= Math.max(4, Number(osRow.sharePct || 0)) %>%"></div>
+              <div class="dash-hatch-track h-1.5" aria-hidden="true">
+                <div class="dash-hatch-fill dash-hatch-sage" style="width: <%= Math.max(4, Number(osRow.sharePct || 0)) %>%"></div>
               </div>
             </div>
           <% }); %>
@@ -698,7 +1048,7 @@
       data-analytics-card="devices"
       data-analytics-card-label="Devices"
       data-analytics-group="audience"
-      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -715,12 +1065,15 @@
         <% } else { %>
           <% devices.forEach(function (d) { %>
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-base-content"><%= fmtDeviceLabel(d.device) %></span>
+              <div class="flex items-center justify-between text-xs gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <%- v ? v.deviceIcon(d.device) : '' %>
+                  <span class="font-medium text-base-content"><%= fmtDeviceLabel(d.device) %></span>
+                </div>
                 <span class="tabular-nums text-base-content/70"><%= Number(d.visits || 0).toLocaleString('en-US') %> · <strong class="text-base-content"><%= d.sharePct %>%</strong></span>
               </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= Math.max(4, Number(d.sharePct || 0)) %>%"></div>
+              <div class="dash-hatch-track h-1.5" aria-hidden="true">
+                <div class="dash-hatch-fill <%= d.device === 'bot' ? 'dash-hatch-rose' : 'dash-hatch-lime' %>" style="width: <%= Math.max(4, Number(d.sharePct || 0)) %>%"></div>
               </div>
             </div>
           <% }); %>
@@ -732,7 +1085,7 @@
       data-analytics-card="referrers"
       data-analytics-card-label="Traffic sources"
       data-analytics-group="audience"
-      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -749,7 +1102,10 @@
         <% } else { %>
           <% referrers.forEach(function (ref) { %>
             <div class="flex items-center justify-between gap-2 py-1.5 border-b border-base-content/8 last:border-b-0 text-xs">
-              <span class="font-medium text-base-content truncate"><%= ref.source %></span>
+              <div class="flex items-center gap-2 min-w-0">
+                <%- v ? v.platformIcon(ref.source) : '' %>
+                <span class="font-medium text-base-content truncate"><%= ref.source %></span>
+              </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="tabular-nums text-base-content/70"><%= Number(ref.visits || 0).toLocaleString('en-US') %> (<%= ref.sharePct %>%)</span>
                 <button
@@ -773,7 +1129,7 @@
       data-analytics-card="top-clicks"
       data-analytics-card-label="Top CTA clicks"
       data-analytics-group="audience"
-      class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -821,7 +1177,7 @@
     data-analytics-card="top-sections"
     data-analytics-card-label="Most read sections"
     data-analytics-group="audience"
-    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    class="dash-card p-5 sm:p-6"
   >
     <div class="flex items-start justify-between gap-3 mb-4">
       <div class="min-w-0">
@@ -835,16 +1191,17 @@
 
     <div id="analytics-top-sections" class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <% if (topSections.length === 0) { %>
-        <div class="md:col-span-2 py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12 bg-base-100/50">
+        <div class="md:col-span-2 py-10 text-center text-xs text-base-content/55 rounded-xl border border-dashed border-base-content/12">
           No section reads recorded yet. As visitors scroll through public pages, top sections appear here.
         </div>
       <% } else { %>
         <% topSections.forEach(function (sec) {
              const pct = Math.max(6, Math.round((Number(sec.reads || 0) / maxSectionReads) * 100));
         %>
-          <div class="p-3.5 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+          <div class="dash-subcard p-3.5 space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-              <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+              <div class="min-w-0 flex items-center gap-2">
+                <%- v ? v.routeIcon(sec.path) : '' %>
                 <span class="font-medium text-sm text-base-content break-words"><%= sec.sectionLabel %></span>
                 <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-base-200 text-base-content/60 shrink-0"><%= sec.path %></span>
               </div>
@@ -865,8 +1222,8 @@
                 </button>
               </div>
             </div>
-            <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-              <div class="h-full rounded-full bg-[#95eb4b]" style="width: <%= pct %>%"></div>
+            <div class="dash-hatch-track h-1.5" aria-hidden="true">
+              <div class="dash-hatch-fill dash-hatch-lime" style="width: <%= pct %>%"></div>
             </div>
           </div>
         <% }); %>
@@ -880,7 +1237,7 @@
       data-analytics-card="bot-breakdown"
       data-analytics-card-label="Bot & human classification"
       data-analytics-group="visitors"
-      class="xl:col-span-5 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="xl:col-span-5 dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -895,14 +1252,19 @@
         <% if (botBreakdown.length === 0) { %>
           <p class="text-xs text-base-content/55 py-6 text-center">No traffic classification recorded yet.</p>
         <% } else { %>
-          <% botBreakdown.forEach(function (b) { %>
-            <div class="p-3 rounded-xl bg-base-100 border border-base-content/10 space-y-2">
+          <% botBreakdown.forEach(function (b) {
+               const hatchCls = b.category === 'human' ? 'dash-hatch-lime' : (b.category === 'suspected_bot' ? 'dash-hatch-rose' : (b.category === 'ai_crawler' ? 'dash-hatch-amber' : 'dash-hatch-teal'));
+          %>
+            <div class="dash-subcard p-3 space-y-2">
               <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="badge badge-xs font-medium <%= botBadgeClass(b.category) %>"><%= b.label %></span>
-                <span class="tabular-nums text-base-content/75"><%= Number(b.visits || 0).toLocaleString('en-US') %> (<%= b.sharePct %>%)</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="status status-xs <%= botStatusDot(b.category) %>" aria-hidden="true"></span>
+                  <span class="badge badge-xs font-medium <%= botBadgeClass(b.category) %>"><%= b.label %></span>
+                </div>
+                <span class="tabular-nums text-base-content/75 shrink-0"><%= Number(b.visits || 0).toLocaleString('en-US') %> (<%= b.sharePct %>%)</span>
               </div>
-              <div class="h-1.5 w-full rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full <%= b.category === 'human' ? 'bg-[#95eb4b]' : (b.category === 'suspected_bot' ? 'bg-error' : 'bg-warning') %>" style="width: <%= Math.max(4, Number(b.sharePct || 0)) %>%"></div>
+              <div class="dash-hatch-track h-1.5" aria-hidden="true">
+                <div class="dash-hatch-fill <%= hatchCls %>" style="width: <%= Math.max(4, Number(b.sharePct || 0)) %>%"></div>
               </div>
             </div>
           <% }); %>
@@ -914,7 +1276,7 @@
       data-analytics-card="bot-agents"
       data-analytics-card-label="Detected bot & crawler agents"
       data-analytics-group="visitors"
-      class="xl:col-span-7 rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+      class="xl:col-span-7 dash-card p-5 sm:p-6"
     >
       <div class="flex items-start justify-between gap-2 mb-4">
         <div class="min-w-0">
@@ -925,14 +1287,14 @@
           <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
         </button>
       </div>
-      <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/10 md:bg-base-100">
+      <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/8">
         <table class="table table-sm w-full block md:table">
           <thead class="hidden md:table-header-group">
-            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+            <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/8 bg-base-200/35">
               <th>Agent</th>
               <th>Classification</th>
               <th class="text-end">Visits</th>
-              <th class="text-end">Avg. risk</th>
+              <th class="text-end">Risk meter</th>
               <th class="text-end w-10"><span class="sr-only">Archive</span></th>
             </tr>
           </thead>
@@ -945,7 +1307,7 @@
               </tr>
             <% } else { %>
               <% topBotAgents.forEach(function (ag) { %>
-                <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3 md:p-0 hover:bg-base-200/40 text-xs">
+                <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/6 bg-base-100 p-3 md:p-0 hover:bg-base-200/30 text-xs">
                   <td class="block md:table-cell p-0 md:py-2.5 md:px-3 font-medium text-base-content">
                     <div class="flex items-center justify-between gap-2 md:block">
                       <span class="break-words"><%= ag.agent %></span>
@@ -962,12 +1324,15 @@
                     </div>
                     <div class="flex items-center justify-between gap-2 mt-2 md:hidden">
                       <span class="badge badge-xs font-medium <%= botBadgeClass(ag.category) %>"><%= botShortLabel(ag.category) %></span>
-                      <span class="tabular-nums text-base-content/75"><strong><%= Number(ag.visits || 0).toLocaleString('en-US') %></strong> visits · <span class="font-mono"><%= ag.avgScore %>/100</span></span>
+                      <span class="inline-flex items-center gap-2 tabular-nums text-base-content/75">
+                        <strong><%= Number(ag.visits || 0).toLocaleString('en-US') %></strong>
+                        <%- v ? v.riskMeter(ag.avgScore) : (ag.avgScore + '/100') %>
+                      </span>
                     </div>
                   </td>
                   <td class="hidden md:table-cell"><span class="badge badge-xs font-medium <%= botBadgeClass(ag.category) %>"><%= botShortLabel(ag.category) %></span></td>
                   <td class="hidden md:table-cell text-end tabular-nums font-semibold"><%= Number(ag.visits || 0).toLocaleString('en-US') %></td>
-                  <td class="hidden md:table-cell text-end tabular-nums font-mono text-base-content/70"><%= ag.avgScore %>/100</td>
+                  <td class="hidden md:table-cell text-end"><%- v ? v.riskMeter(ag.avgScore) : (ag.avgScore + '/100') %></td>
                   <td class="hidden md:table-cell text-end">
                     <button
                       type="button"
@@ -989,35 +1354,41 @@
     </div>
   </div>
 
-  <!-- Recent Visitor Fingerprints Ledger (Responsive Cards on Phone, Clean Table on Desktop) -->
+  <!-- Recent Visitor Fingerprints Ledger (With Live Pulse, Country Flags & Tech Icons) -->
   <div
     data-analytics-card="fingerprints"
     data-analytics-card-label="Recent visitor fingerprints"
     data-analytics-group="visitors"
-    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
+    class="dash-card p-5 sm:p-6"
   >
     <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
       <div class="min-w-0">
         <h3 class="font-display text-base font-semibold tracking-tight text-base-content">Recent visitor fingerprints</h3>
-        <p class="text-xs text-base-content/60 mt-0.5">Latest sessions with device, browser, geo, dwell time, and bot verdict. Archive noisy entries anytime.</p>
+        <p class="text-xs text-base-content/60 mt-0.5">Latest sessions with device, browser, country flag, dwell time, and risk verdict.</p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <span class="text-[11px] font-mono text-base-content/55 tabular-nums">Live stream</span>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-base-content/65">
+          <span class="inline-grid *:[grid-area:1/1]" aria-hidden="true">
+            <span class="status status-xs status-success animate-ping"></span>
+            <span class="status status-xs status-success"></span>
+          </span>
+          <span>Live stream</span>
+        </span>
         <button type="button" data-archive-widget="fingerprints" aria-label="Archive Recent visitor fingerprints card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content">
           <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
         </button>
       </div>
     </div>
 
-    <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/10 md:bg-base-100">
+    <div class="md:overflow-x-auto md:rounded-xl md:border md:border-base-content/8">
       <table class="table table-xs sm:table-sm w-full block md:table">
         <thead class="hidden md:table-header-group">
-          <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/10">
+          <tr class="text-xs font-medium text-base-content/60 border-b border-base-content/8 bg-base-200/35">
             <th>Fingerprint</th>
             <th>Route &amp; Platform</th>
             <th>Browser &amp; OS</th>
             <th>Hardware &amp; Display</th>
-            <th>Geo &amp; Dwell</th>
+            <th>Region &amp; Dwell</th>
             <th class="text-end">Verdict</th>
             <th class="text-end w-10"><span class="sr-only">Archive</span></th>
           </tr>
@@ -1031,15 +1402,18 @@
             </tr>
           <% } else { %>
             <% recentFingerprints.forEach(function (fp) {
-                 const fpKey = String(fp.fingerprintHash || 'unknown') + '|' + String(fp.path || '/') + '|' + String(fp.lastSeenAt || '');
+                 const fpKey = String(fp.fingerprintHash || 'unknown') + '|' + String(fp.path || '/') + '|' + String(fp.createdAt || '');
                  const fpShort = String(fp.fingerprintHash || '—').slice(0, 12);
             %>
-              <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/40 align-top text-xs">
+              <tr class="block md:table-row rounded-xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/6 bg-base-100 p-3.5 md:p-0 hover:bg-base-200/30 align-top text-xs">
                 <td class="block md:table-cell p-0 md:py-2.5 md:px-3 md:whitespace-nowrap">
                   <div class="flex items-center justify-between gap-2 md:block">
-                    <div class="min-w-0">
-                      <div class="font-mono font-semibold text-base-content"><%= fpShort %></div>
-                      <div class="text-[10px] text-base-content/50 uppercase mt-0.5"><%= fp.locale %> · <%= fmtDeviceLabel(fp.deviceClass) %></div>
+                    <div class="flex items-center gap-2 min-w-0">
+                      <%- v ? v.deviceIcon(fp.deviceClass) : '' %>
+                      <div class="min-w-0">
+                        <div class="font-mono font-semibold text-base-content"><%= fpShort %></div>
+                        <div class="text-[10px] text-base-content/50 uppercase mt-0.5"><%= fp.locale %> · <%= fmtDeviceLabel(fp.deviceClass) %></div>
+                      </div>
                     </div>
                     <div class="flex items-center gap-1.5 md:hidden shrink-0">
                       <span class="badge badge-xs font-medium <%= botBadgeClass(fp.botCategory) %>">
@@ -1058,35 +1432,46 @@
                     </div>
                   </div>
                 </td>
-                <td class="block md:table-cell p-0 pt-2.5 mt-2.5 border-t border-base-content/8 md:border-0 md:mt-0 md:py-2.5 md:px-3 md:min-w-[140px]">
+                <td class="block md:table-cell p-0 pt-2.5 mt-2.5 border-t border-base-content/8 md:border-0 md:mt-0 md:py-2.5 md:px-3 md:min-w-[145px]">
                   <div class="font-mono text-base-content break-all"><%= fp.path %></div>
-                  <div class="text-[11px] text-base-content/60 mt-0.5"><%= fp.platform %></div>
+                  <div class="flex items-center gap-1.5 text-[11px] text-base-content/60 mt-1">
+                    <%- v ? v.platformIcon(fp.platform) : '' %>
+                    <span><%= fp.platform %></span>
+                  </div>
                 </td>
-                <td class="block md:table-cell p-0 pt-2 md:py-2.5 md:px-3 md:min-w-[150px]">
-                  <span class="md:hidden text-[10px] uppercase tracking-wider text-base-content/45 me-1.5">Browser:</span>
-                  <span class="font-medium text-base-content"><%= fp.browser %><%= fp.browserVersion ? (' ' + fp.browserVersion) : '' %></span>
-                  <span class="text-[11px] text-base-content/60 md:block"> · <%= fp.os %><%= fp.osVersion ? (' ' + fp.osVersion) : '' %></span>
+                <td class="block md:table-cell p-0 pt-2 md:py-2.5 md:px-3 md:min-w-[155px]">
+                  <div class="flex items-center gap-1.5">
+                    <%- v ? v.browserIcon(fp.browser) : '' %>
+                    <span class="font-medium text-base-content"><%= fp.browser %><%= fp.browserVersion ? (' ' + fp.browserVersion) : '' %></span>
+                  </div>
+                  <div class="text-[11px] text-base-content/60 mt-0.5 ps-8"><%= fp.os %><%= fp.osVersion ? (' ' + fp.osVersion) : '' %></div>
                 </td>
-                <td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:min-w-[170px]">
+                <td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:min-w-[165px]">
                   <div class="font-mono text-[11px] text-base-content/75">
                     <%= fp.screenRes !== '—' ? fp.screenRes : 'No JS' %><%= fp.pixelRatio && fp.pixelRatio !== 1 ? (' @' + fp.pixelRatio + 'x') : '' %><%= fp.cpuCores ? (' · ' + fp.cpuCores + 'c') : '' %><%= fp.deviceMemoryGb ? (' · ' + fp.deviceMemoryGb + 'GB') : '' %>
                   </div>
                   <% if (fp.webglRenderer) { %>
-                    <div class="text-[10px] text-base-content/50 truncate max-w-full md:max-w-[220px]" title="<%= fp.webglRenderer %>"><%= fp.webglRenderer %></div>
+                    <div class="text-[10px] text-base-content/50 truncate max-w-full md:max-w-[210px]" title="<%= fp.webglRenderer %>"><%= fp.webglRenderer %></div>
                   <% } %>
                 </td>
                 <td class="block md:table-cell p-0 pt-1.5 md:py-2.5 md:px-3 md:whitespace-nowrap">
                   <div class="flex items-center justify-between md:block text-[11px]">
-                    <span class="text-base-content/85"><%= fp.countryCode || '—' %><%= fp.timezone ? (' · ' + fp.timezone) : '' %></span>
-                    <span class="text-base-content/55 tabular-nums md:block">
+                    <div class="inline-flex items-center gap-1.5 text-base-content/85">
+                      <% if (fp.countryCode) { %><%- v ? v.countryFlag(fp.countryCode, fp.countryName) : '' %><% } %>
+                      <span><%= fp.countryCode || '—' %><%= fp.timezone ? (' · ' + fp.timezone) : '' %></span>
+                    </div>
+                    <span class="text-base-content/55 tabular-nums md:block mt-0.5">
                       <%= fp.durationSec > 0 ? (fmtDur(fp.durationSec) + ' · ' + fp.maxScrollPct + '% scroll') : 'Server hit' %>
                     </span>
                   </div>
                 </td>
                 <td class="hidden md:table-cell text-end whitespace-nowrap">
-                  <span class="badge badge-xs font-medium <%= botBadgeClass(fp.botCategory) %>">
-                    <%= botShortLabel(fp.botCategory) %><%= fp.botScore > 0 ? (' · ' + fp.botScore) : '' %>
-                  </span>
+                  <div class="inline-flex flex-col items-end gap-1">
+                    <span class="badge badge-xs font-medium <%= botBadgeClass(fp.botCategory) %>">
+                      <%= botShortLabel(fp.botCategory) %>
+                    </span>
+                    <% if (fp.botScore > 0) { %><%- v ? v.riskMeter(fp.botScore) : '' %><% } %>
+                  </div>
                   <% if (Array.isArray(fp.botSignals) && fp.botSignals.length > 0) { %>
                     <div class="text-[10px] font-mono text-base-content/50 mt-0.5 max-w-[160px] ms-auto truncate" title="<%= fp.botSignals.join(', ') %>">
                       <%= fp.botSignals.slice(0, 2).join(', ') %>
@@ -1111,112 +1496,6 @@
         </tbody>
       </table>
     </div>
-  </div>
-
-  <!-- Optional External Analytics Tracking Settings -->
-  <div
-    data-analytics-card="external-tracking"
-    data-analytics-card-label="External analytics (Umami & GA4)"
-    data-analytics-group="tracking"
-    class="rounded-2xl border border-base-content/10 bg-base-200/35 p-4 sm:p-6"
-  >
-    <div class="flex flex-wrap items-start justify-between gap-2 pb-4 border-b border-base-content/10">
-      <div class="min-w-0">
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">External analytics</h3>
-        <p class="text-xs text-base-content/60 mt-0.5 leading-relaxed">
-          Optional Umami or GA4 scripts injected on public pages only.
-        </p>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span
-          id="umami-status-badge"
-          class="badge badge-xs <%= umamiConfigured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
-        >
-          Umami: <%= umamiConfigured ? 'Active' : 'Off' %>
-        </span>
-        <span
-          id="ga4-status-badge"
-          class="badge badge-xs <%= ga4Configured ? 'bg-[#95eb4b] text-[#0b120e] border-0 font-semibold' : 'badge-soft' %>"
-        >
-          GA4: <%= ga4Configured ? 'Active' : 'Off' %>
-        </span>
-        <button type="button" data-archive-widget="external-tracking" aria-label="Archive External analytics card" title="Hide card from view" class="btn btn-ghost btn-xs btn-circle text-base-content/45 hover:text-base-content">
-          <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></svg>
-        </button>
-      </div>
-    </div>
-
-    <div id="tracking-form-status" role="alert" aria-live="polite" class="hidden mt-3"></div>
-
-    <form id="admin-tracking-form" class="mt-4 space-y-4">
-      <fieldset class="fieldset grid grid-cols-1 md:grid-cols-3 gap-4 p-0">
-        <legend class="fieldset-legend sr-only">Umami and Google Analytics 4 Settings</legend>
-
-        <div>
-          <label for="umami-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-            Umami website ID
-          </label>
-          <input
-            id="umami-id-input"
-            name="umamiWebsiteId"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            value="<%= s.umamiWebsiteId || '' %>"
-            placeholder="9f8e7d6c-5b4a-3210-fedc-ba9876543210"
-            class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-          <p class="text-[11px] text-base-content/55 mt-1">
-            Leave blank to disable Umami tracking.
-          </p>
-        </div>
-
-        <div>
-          <label for="umami-url-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-            Umami script URL (optional)
-          </label>
-          <input
-            id="umami-url-input"
-            name="umamiScriptUrl"
-            type="url"
-            autocomplete="off"
-            spellcheck="false"
-            value="<%= s.umamiScriptUrl || '' %>"
-            placeholder="https://cloud.umami.is/script.js"
-            class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-        </div>
-
-        <div>
-          <label for="ga4-id-input" class="block text-xs font-semibold text-base-content/80 mb-1.5">
-            Google Analytics 4 measurement ID
-          </label>
-          <input
-            id="ga4-id-input"
-            name="ga4MeasurementId"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            value="<%= s.ga4MeasurementId || '' %>"
-            placeholder="G-XXXXXXXXXX"
-            class="input input-sm h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-          <p class="text-[11px] text-base-content/55 mt-1">
-            Leave blank to disable Google Analytics 4.
-          </p>
-        </div>
-      </fieldset>
-
-      <div class="pt-1">
-        <button
-          id="save-tracking-btn"
-          type="submit"
-          class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6 w-full sm:w-auto"
-        >
-          Save tracking settings
-        </button>
-      </div>
-    </form>
   </div>
 </div>
 

@@ -110,7 +110,7 @@ export async function runTier10Tests(page: CDPPage, ctx: SuiteContext): Promise<
   let arLeadId = '';
 
   try {
-    // 10.1 Configure Local Loopback Webhook URL in /admin Inbox
+    // 10.1 Configure Local Loopback Webhook URL in /admin Integrations Tab (Separated from Lead Inbox)
     const t1Start = Date.now();
     try {
       if (!mock.webhookUrl.startsWith('http://127.0.0.1:')) {
@@ -120,8 +120,34 @@ export async function runTier10Tests(page: CDPPage, ctx: SuiteContext): Promise<
       await page.setViewport(1440, 900, false);
       page.clearErrors();
       await loginViaAdminUi(page, ctx);
-      await page.click('[data-admin-tab="inbox"]');
+      await page.click('[data-admin-tab="integrations"]');
       await page.waitForSelector('#webhook-url-input', 4000);
+
+      // Verify Google Sheets, Spam Rules & Webhook are strictly inside Integrations tab (not Lead Inbox)
+      const placementCheck = await page.evaluate<{
+        inIntegrations: boolean;
+        inInbox: boolean;
+      }>(`
+        (() => {
+          const integrations = document.getElementById('admin-tab-integrations');
+          const inbox = document.getElementById('admin-tab-inbox');
+          return {
+            inIntegrations: Boolean(
+              integrations?.querySelector('#google-sheets-sync-card') &&
+              integrations?.querySelector('#spam-protection-card') &&
+              integrations?.querySelector('#webhook-settings-form') &&
+              integrations?.querySelector('#admin-tracking-form')
+            ),
+            inInbox: Boolean(
+              inbox?.querySelector('#google-sheets-sync-card') ||
+              inbox?.querySelector('#webhook-settings-form')
+            ),
+          };
+        })()
+      `);
+      if (!placementCheck.inIntegrations || placementCheck.inInbox) {
+        throw new Error(`Integrations isolation check failed: ${JSON.stringify(placementCheck)}`);
+      }
 
       await page.fill('#webhook-url-input', mock.webhookUrl);
       await page.click('#save-settings-btn');
@@ -145,14 +171,14 @@ export async function runTier10Tests(page: CDPPage, ctx: SuiteContext): Promise<
       }
 
       tests.push({
-        name: 'Tier 10.1: Configure local loopback (127.0.0.1) webhook endpoint in /admin Contact Inbox',
+        name: 'Tier 10.1: Configure local loopback (127.0.0.1) webhook in /admin Integrations tab (isolated from Inbox)',
         passed: true,
         durationMs: Date.now() - t1Start,
-        details: `Saved local mock endpoint ${mock.webhookUrl}`,
+        details: `Saved local mock endpoint ${mock.webhookUrl} inside #admin-tab-integrations`,
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 10.1: Configure local loopback (127.0.0.1) webhook endpoint in /admin Contact Inbox',
+        name: 'Tier 10.1: Configure local loopback (127.0.0.1) webhook in /admin Integrations tab (isolated from Inbox)',
         passed: false,
         durationMs: Date.now() - t1Start,
         error: err.message,
@@ -483,6 +509,145 @@ export async function runTier10Tests(page: CDPPage, ctx: SuiteContext): Promise<
         name: 'Tier 10.5: Mock webhook HTTP 500 surfaces Failed state & manual Retry Sync recovers to Synced',
         passed: false,
         durationMs: Date.now() - t5Start,
+        error: err.message,
+      });
+    }
+
+    // 10.6 Smart Spam Quarantine (SEO Cold Pitch & Honeypot), 1-Click Not-Spam Restore & Dry-Run Tester
+    const t6Start = Date.now();
+    try {
+      const hitsBeforeSpam = mock.hits.length;
+      const seoSpamMessage =
+        'Hi insource-eg.com ,\n\n' +
+        "I recently came across your website and wanted to ask if you're looking to improve your online visibility.\n\n" +
+        'We can help with SEO, Local SEO, Google Ads, Social Media Ads, and AI Search Optimization.\n\n' +
+        'If interested, May I send you a quote & price list?\n\n' +
+        'Regards\nRosabel Edney | Online Marketing Manager\n\n' +
+        'You asked for help with: SEO, Google Ads, Meta / social ads, New website, Local SEO & Maps, AI search (GEO), Not sure yet';
+
+      // Submit real SEO cold pitch on /contact
+      await page.navigate(`${ctx.baseUrl}/contact`, 300);
+      await page.fill('#insource-contact-form input[name="fullName"]', 'Rosabel Edney');
+      await page.fill('#insource-contact-form input[name="email"]', 'rosabel@seo-pitch-example.com');
+      await page.fill('#insource-contact-form input[name="company"]', 'RankFast SEO Agency');
+      await page.fill('#insource-contact-form input[name="phone"]', '+15551234567');
+      await page.fill('#insource-contact-form textarea[name="message"]', seoSpamMessage);
+      await page.click('#insource-contact-form button[type="submit"]');
+      await page.waitForSelector('#contact-confirmation:not(.hidden)', 6000);
+      const spamRef = await page.evaluate<string>(`document.getElementById('confirm-ref')?.textContent?.trim() || ''`);
+      if (!spamRef) {
+        throw new Error('Silent quarantine did not render normal confirmation ref for submitter');
+      }
+
+      // Submit a honeypot-tripped bot message
+      await page.navigate(`${ctx.baseUrl}/contact`, 300);
+      await page.fill('#insource-contact-form input[name="fullName"]', 'Clean Looking Lead');
+      await page.fill('#insource-contact-form input[name="email"]', 'bot@clean-domain.example');
+      await page.fill('#insource-contact-form input[name="company"]', 'Bot Corp');
+      await page.fill('#insource-contact-form input[name="phone"]', '+201001234567');
+      await page.fill('#insource-contact-form textarea[name="message"]', 'Interested in customer support team.');
+      await page.evaluate(`(() => {
+        const hp = document.querySelector('#insource-contact-form input[name="websiteUrl"]');
+        if (hp) hp.value = 'https://spam-bot.invalid';
+      })()`);
+      await page.click('#insource-contact-form button[type="submit"]');
+      await page.waitForSelector('#contact-confirmation:not(.hidden)', 6000);
+      const hpRef = await page.evaluate<string>(`document.getElementById('confirm-ref')?.textContent?.trim() || ''`);
+
+      // Verify webhook was NOT triggered for either quarantined submission
+      if (mock.hits.length !== hitsBeforeSpam) {
+        throw new Error(`Expected 0 webhook calls for spam/honeypot leads, got ${mock.hits.length - hitsBeforeSpam}`);
+      }
+
+      // Verify default Active Inbox hides both quarantined leads, and Spam pill reveals them
+      await loginViaAdminUi(page, ctx);
+      await page.click('[data-admin-tab="inbox"]');
+      await page.waitForSelector('#inbox-leads-tbody', 4000);
+
+      const activeViewCheck = await page.evaluate<{ hasSpamInActive: boolean; spamPillCount: string }>(`
+        (() => ({
+          hasSpamInActive: (document.getElementById('inbox-leads-tbody')?.textContent || '').includes(${JSON.stringify(spamRef)}),
+          spamPillCount: document.getElementById('inbox-pill-spam-count')?.textContent?.trim() || '0',
+        }))()
+      `);
+      if (activeViewCheck.hasSpamInActive || Number(activeViewCheck.spamPillCount) < 2) {
+        throw new Error(`Spam quarantine active view check failed: ${JSON.stringify(activeViewCheck)}`);
+      }
+
+      // Switch to Spam pill and verify both quarantined leads appear with Blocked (Spam) badge
+      await page.click('[data-inbox-pill="Spam"]');
+      await page.sleep(450);
+
+      const spamViewCheck = await page.evaluate<{
+        spamLeadId: string;
+        hasHpRef: boolean;
+        syncBadge: string;
+      }>(`
+        (() => {
+          const rows = Array.from(document.querySelectorAll('#inbox-leads-tbody tr[data-lead-id]'));
+          const spamRow = rows.find((r) => (r.textContent || '').includes(${JSON.stringify(spamRef)}));
+          const hpRow = rows.find((r) => (r.textContent || '').includes(${JSON.stringify(hpRef)}));
+          return {
+            spamLeadId: spamRow?.getAttribute('data-lead-id') || '',
+            hasHpRef: Boolean(hpRow),
+            syncBadge: spamRow?.querySelector('[data-lead-sync-badge]')?.textContent?.trim() || '',
+          };
+        })()
+      `);
+      if (!spamViewCheck.spamLeadId || !spamViewCheck.hasHpRef || !spamViewCheck.syncBadge.includes('Blocked')) {
+        throw new Error(`Spam quarantine pill view check failed: ${JSON.stringify(spamViewCheck)}`);
+      }
+
+      // Click 1-click "Not spam" -> verify lead restores to New & fires webhook
+      await page.click(`[data-lead-not-spam-btn="${spamViewCheck.spamLeadId}"]`);
+      let restoredAndSynced = false;
+      const restorePollStart = Date.now();
+      while (Date.now() - restorePollStart < 5000) {
+        if (mock.hits.length >= hitsBeforeSpam + 1) {
+          const lastHit = mock.hits[mock.hits.length - 1];
+          if (lastHit?.payload?.lead?.referenceId === spamRef && lastHit?.payload?.lead?.status === 'New') {
+            restoredAndSynced = true;
+            break;
+          }
+        }
+        await page.sleep(150);
+      }
+      if (!restoredAndSynced) {
+        throw new Error('Clicking "Not spam" did not restore lead to New and deliver to mock webhook');
+      }
+
+      // Verify dry-run tester API & retroactive spam scan endpoint
+      const authed = await createAuthedHttpClient(ctx);
+      const dryRunRes = await authed.client.postJson(
+        '/api/admin/settings/test-spam',
+        { fullName: 'Rosabel Edney', email: 'rosabel@seo.test', message: seoSpamMessage },
+        { 'x-csrf-token': authed.csrfToken }
+      );
+      const dryRunData = dryRunRes.json<{ ok: boolean; result?: { isSpam: boolean; score: number; reasons: string[] } }>();
+      if (dryRunRes.status !== 200 || !dryRunData.ok || !dryRunData.result?.isSpam || dryRunData.result.score < 50) {
+        throw new Error(`Dry-run spam tester failed: ${JSON.stringify(dryRunData)}`);
+      }
+
+      const scanRes = await authed.client.postJson(
+        '/api/admin/leads/scan-spam',
+        {},
+        { 'x-csrf-token': authed.csrfToken }
+      );
+      if (scanRes.status !== 200 || !scanRes.json<{ ok: boolean }>().ok) {
+        throw new Error(`Retroactive scan-spam endpoint failed with HTTP ${scanRes.status}`);
+      }
+
+      tests.push({
+        name: 'Tier 10.6: Smart spam & honeypot silently quarantine ads, block webhook, and support 1-click Not-Spam restore + dry-run test',
+        passed: true,
+        durationMs: Date.now() - t6Start,
+        details: `Quarantined ${spamRef} (score ${dryRunData.result.score}) & honeypot ${hpRef}; restored ${spamRef} to New & synced`,
+      });
+    } catch (err: any) {
+      tests.push({
+        name: 'Tier 10.6: Smart spam & honeypot silently quarantine ads, block webhook, and support 1-click Not-Spam restore + dry-run test',
+        passed: false,
+        durationMs: Date.now() - t6Start,
         error: err.message,
       });
     }

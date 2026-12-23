@@ -248,26 +248,60 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
         throw new Error('Visitor intelligence widgets (browsers/OS/fingerprints) did not render in DOM');
       }
 
+      const bentoCheck = await page.evaluate<{
+        funnelCols: number;
+        hasSteppedSvg: boolean;
+        hasDotSessions: boolean;
+        hasDotLeads: boolean;
+        hasInsightMetric: boolean;
+        hasMicroSvgs: boolean;
+      }>(`
+        (() => ({
+          funnelCols: document.querySelectorAll('#analytics-funnel-grid [data-funnel-idx]').length,
+          hasSteppedSvg: Boolean(document.getElementById('analytics-stepped-svg')),
+          hasDotSessions: document.querySelectorAll('#analytics-dot-sessions .dash-dot-col').length === 7,
+          hasDotLeads: document.querySelectorAll('#analytics-dot-leads .dash-dot-col').length === 7,
+          hasInsightMetric: Boolean(document.getElementById('analytics-insight-metric')?.textContent?.trim()),
+          hasMicroSvgs: Boolean(
+            document.querySelector('#analytics-top-platforms svg') &&
+            document.querySelector('#analytics-top-pages svg')
+          ),
+        }))()
+      `);
+      if (
+        bentoCheck.funnelCols !== 5 ||
+        !bentoCheck.hasSteppedSvg ||
+        !bentoCheck.hasDotSessions ||
+        !bentoCheck.hasDotLeads ||
+        !bentoCheck.hasInsightMetric ||
+        !bentoCheck.hasMicroSvgs
+      ) {
+        throw new Error(`Redesigned Overview bento widgets failed check: ${JSON.stringify(bentoCheck)}`);
+      }
+
       tests.push({
-        name: 'Tier 11.2: /analytics/manage displays MongoDB views, platforms, browsers, OS, bots & fingerprints',
+        name: 'Tier 11.2: /analytics/manage displays MongoDB views, bento funnel/dots/insights, icons, bots & fingerprints',
         passed: true,
         durationMs: Date.now() - t2Start,
-        details: `Views=${after.totals.pageviews}, FPs=${after.totals.uniqueFingerprints}, SuspectedBots=${after.totals.suspectedBots}, Crawlers=${after.totals.verifiedCrawlers + after.totals.aiCrawlers}`,
+        details: `Views=${after.totals.pageviews}, FPs=${after.totals.uniqueFingerprints}, Funnel=5 stages, Insights=ready`,
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 11.2: /analytics/manage displays MongoDB views, platforms, browsers, OS, bots & fingerprints',
+        name: 'Tier 11.2: /analytics/manage displays MongoDB views, bento funnel/dots/insights, icons, bots & fingerprints',
         passed: false,
         durationMs: Date.now() - t2Start,
         error: err.message,
       });
     }
 
-    // 11.3 Configure Optional Umami & GA4 IDs -> Verify Public HTML Has Tags & /analytics/manage Excludes Them (R5 Safe)
+    // 11.3 Configure Optional Umami & GA4 IDs (Inside Integrations Tab) -> Verify Public HTML Has Tags & /analytics/manage Excludes Them (R5 Safe)
     const t3Start = Date.now();
     try {
       const umamiId = 'insource-umami-e2e-01';
       const ga4Id = 'G-E2ETEST99';
+
+      await page.click('[data-admin-tab="integrations"]');
+      await page.waitForSelector('#umami-id-input', 4000);
 
       await page.fill('#umami-id-input', umamiId);
       await page.fill('#ga4-id-input', ga4Id);

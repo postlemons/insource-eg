@@ -172,7 +172,8 @@ export async function runTier9Tests(page: CDPPage, ctx: SuiteContext): Promise<T
             document.getElementById('admin-tab-analytics') &&
             document.getElementById('admin-tab-content') &&
             document.getElementById('admin-tab-blog') &&
-            document.getElementById('admin-tab-inbox')
+            document.getElementById('admin-tab-inbox') &&
+            document.getElementById('admin-tab-integrations')
           ),
           hasUploadInput: Boolean(
             document.getElementById('admin-media-file-input') ||
@@ -190,14 +191,14 @@ export async function runTier9Tests(page: CDPPage, ctx: SuiteContext): Promise<T
       }
 
       tests.push({
-        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 4 tabs with zero upload UI',
+        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 5 tabs with zero upload UI',
         passed: true,
         durationMs: Date.now() - t2Start,
-        details: 'Verified error banner on bad credentials and clean stateless dashboard at /analytics/manage',
+        details: 'Verified error banner on bad credentials and clean 5-tab stateless dashboard at /analytics/manage',
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 4 tabs with zero upload UI',
+        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 5 tabs with zero upload UI',
         passed: false,
         durationMs: Date.now() - t2Start,
         error: err.message,

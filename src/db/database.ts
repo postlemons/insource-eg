@@ -75,6 +75,10 @@ export interface ContactLeadDoc {
   sourcePage: string;
   status: LeadStatus;
   adminNotes: string;
+  isSpam?: boolean | undefined;
+  spamScore?: number | undefined;
+  spamReasons?: string[] | undefined;
+  spamReviewedByAdmin?: boolean | undefined;
   webhookStatus: WebhookSyncStatus;
   webhookAttempts: number;
   webhookLastAttemptAt: string | null;

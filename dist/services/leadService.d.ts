@@ -1,11 +1,14 @@
-import type { BulkLeadSyncResult, ContactLead, CreateLeadInput, DeviceClass, GoogleSheetTestResult, LeadFilterQuery, UpdateLeadInput, WebhookTestResult } from '../types/cms';
+import type { BulkLeadSyncResult, ContactLead, CreateLeadInput, DeviceClass, GoogleSheetTestResult, LeadFilterQuery, LeadSpamSignals, SpamBulkScanResult, SpamEvaluationResult, UpdateLeadInput, WebhookTestResult } from '../types/cms';
 export declare function createLead(input: CreateLeadInput, telemetry?: {
     referrerHost?: string | undefined;
     deviceClass?: DeviceClass | undefined;
-}): Promise<ContactLead>;
+}, spamSignals?: LeadSpamSignals): Promise<ContactLead>;
 export declare function getLeadById(id: string): Promise<ContactLead | null>;
 export declare function listLeads(filters?: LeadFilterQuery): Promise<ContactLead[]>;
 export declare function updateLead(id: string, input: UpdateLeadInput): Promise<ContactLead | null>;
+export declare function deleteLead(id: string): Promise<boolean>;
+export declare function scanExistingLeadsForSpam(): Promise<SpamBulkScanResult>;
+export declare function testSpamRules(input: Partial<CreateLeadInput>): Promise<SpamEvaluationResult>;
 export declare function retryLeadWebhook(id: string): Promise<ContactLead | null>;
 export declare function syncAllUnsyncedLeads(): Promise<BulkLeadSyncResult>;
 export declare function testGoogleSheetConnection(): Promise<GoogleSheetTestResult>;

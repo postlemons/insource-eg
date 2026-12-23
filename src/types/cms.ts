@@ -38,10 +38,17 @@ export const SITE_SETTING_KEYS = [
   'umami_website_id',
   'umami_script_url',
   'ga4_measurement_id',
+  'spam_sensitivity',
+  'spam_blocked_keywords',
+  'spam_blocked_domains',
+  'spam_allowed_domains',
 ] as const;
 
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
 export type GoogleServiceAccountSource = 'env' | 'db' | 'none';
+
+export const SPAM_SENSITIVITIES = ['relaxed', 'balanced', 'strict'] as const;
+export type SpamSensitivity = (typeof SPAM_SENSITIVITIES)[number];
 
 export interface SiteSettings {
   webhookUrl: string;
@@ -55,6 +62,10 @@ export interface SiteSettings {
   umamiWebsiteId: string;
   umamiScriptUrl: string;
   ga4MeasurementId: string;
+  spamSensitivity: SpamSensitivity;
+  spamBlockedKeywords: string;
+  spamBlockedDomains: string;
+  spamAllowedDomains: string;
 }
 
 export interface SiteSettingsPublicDto {
@@ -70,6 +81,10 @@ export interface SiteSettingsPublicDto {
   umamiWebsiteId: string;
   umamiScriptUrl: string;
   ga4MeasurementId: string;
+  spamSensitivity: SpamSensitivity;
+  spamBlockedKeywords: string;
+  spamBlockedDomains: string;
+  spamAllowedDomains: string;
 }
 
 export interface UpdateSiteSettingsInput {
@@ -82,6 +97,10 @@ export interface UpdateSiteSettingsInput {
   umamiWebsiteId?: string | undefined;
   umamiScriptUrl?: string | undefined;
   ga4MeasurementId?: string | undefined;
+  spamSensitivity?: SpamSensitivity | undefined;
+  spamBlockedKeywords?: string | undefined;
+  spamBlockedDomains?: string | undefined;
+  spamAllowedDomains?: string | undefined;
 }
 
 export interface AnalyticsConfig {
@@ -219,7 +238,7 @@ export interface LocalizedBlogPostView {
   href: string;
 }
 
-export const LEAD_STATUSES = ['New', 'Replied', 'Archived'] as const;
+export const LEAD_STATUSES = ['New', 'Replied', 'Archived', 'Spam'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
 export const WEBHOOK_SYNC_STATUSES = [
@@ -227,6 +246,7 @@ export const WEBHOOK_SYNC_STATUSES = [
   'pending',
   'synced',
   'failed',
+  'skipped_spam',
 ] as const;
 export type WebhookSyncStatus = (typeof WEBHOOK_SYNC_STATUSES)[number];
 
@@ -244,6 +264,10 @@ export interface ContactLead {
   sourcePage: string;
   status: LeadStatus;
   adminNotes: string;
+  isSpam: boolean;
+  spamScore: number;
+  spamReasons: string[];
+  spamReviewedByAdmin: boolean;
   webhookStatus: WebhookSyncStatus;
   webhookAttempts: number;
   webhookLastAttemptAt: string | null;
@@ -266,6 +290,28 @@ export interface CreateLeadInput {
   sourcePage?: string | undefined;
 }
 
+export interface LeadSpamSignals {
+  honeypotValue?: string | undefined;
+  formToken?: string | undefined;
+  clientIp?: string | undefined;
+  userAgent?: string | undefined;
+}
+
+export interface SpamEvaluationResult {
+  isSpam: boolean;
+  score: number;
+  threshold: number;
+  sensitivity: SpamSensitivity;
+  reasons: string[];
+}
+
+export interface SpamBulkScanResult {
+  scanned: number;
+  flagged: number;
+  alreadySpam: number;
+  skippedReviewed: number;
+}
+
 export interface LeadFilterQuery {
   status?: LeadStatus | undefined;
   locale?: Locale | undefined;
@@ -276,6 +322,9 @@ export interface LeadFilterQuery {
 export interface UpdateLeadInput {
   status?: LeadStatus | undefined;
   adminNotes?: string | undefined;
+  markNotSpam?: boolean | undefined;
+  markAsSpam?: boolean | undefined;
+  blockSenderDomain?: boolean | undefined;
 }
 
 export interface WebhookTestResult {
@@ -321,6 +370,50 @@ export interface AnalyticsDailyPoint {
   enViews: number;
   arViews: number;
   botViews: number;
+  humanViews: number;
+  avgScrollPct: number;
+}
+
+export interface AnalyticsPeriodComparison {
+  days: number;
+  prevPageviews: number;
+  pageviewsDelta: number;
+  pageviewsDeltaPct: number | null;
+  prevHumanViews: number;
+  humanViewsDelta: number;
+  humanViewsDeltaPct: number | null;
+  prevUniqueSessions: number;
+  uniqueSessionsDelta: number;
+  uniqueSessionsDeltaPct: number | null;
+  prevConversions: number;
+  conversionsDelta: number;
+  conversionsDeltaPct: number | null;
+  prevAvgScrollPct: number;
+  avgScrollDelta: number;
+}
+
+export interface AnalyticsFunnelStage {
+  key: string;
+  label: string;
+  count: number;
+  conversionFromPrevPct: number;
+  dropOffPct: number;
+  shareOfTotalPct: number;
+}
+
+export interface AnalyticsWeekdayPoint {
+  day: string;
+  views: number;
+  sessions: number;
+  conversions: number;
+}
+
+export interface AnalyticsInsightItem {
+  badge: string;
+  headline: string;
+  metric: string;
+  body: string;
+  tone: 'positive' | 'neutral' | 'attention';
 }
 
 export interface AnalyticsSectionMetric {
@@ -496,6 +589,12 @@ export interface AnalyticsSummary {
     enPct: number;
     arPct: number;
   };
+  comparison: AnalyticsPeriodComparison;
+  funnel: AnalyticsFunnelStage[];
+  weekdayDistribution: AnalyticsWeekdayPoint[];
+  peakViewsDay: string;
+  peakConversionsDay: string;
+  insights: AnalyticsInsightItem[];
   topPages: AnalyticsTopPage[];
   dailySeries: AnalyticsDailyPoint[];
   topSections: AnalyticsSectionMetric[];

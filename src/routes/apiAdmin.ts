@@ -18,11 +18,14 @@ import {
   saveSectionOverride,
 } from '../services/cmsService';
 import {
+  deleteLead,
   exportLeadsCsv,
   listLeads,
   retryLeadWebhook,
+  scanExistingLeadsForSpam,
   syncAllUnsyncedLeads,
   testGoogleSheetConnection,
+  testSpamRules,
   testWebhook,
   updateLead,
 } from '../services/leadService';
@@ -34,6 +37,7 @@ import {
   AppError,
   LEAD_STATUSES,
   LOCALES,
+  SPAM_SENSITIVITIES,
   WEBHOOK_SYNC_STATUSES,
 } from '../types/cms';
 import type {
@@ -41,6 +45,7 @@ import type {
   LeadFilterQuery,
   LeadStatus,
   Locale,
+  SpamSensitivity,
   WebhookSyncStatus,
 } from '../types/cms';
 
@@ -218,16 +223,47 @@ apiAdminRouter.patch('/leads/:id', async (req: Request, res: Response): Promise<
       ? (rawStatus as LeadStatus)
       : undefined;
   if (rawStatus !== undefined && status === undefined) {
-    throw new AppError(400, 'Invalid lead status. Use New, Replied, or Archived.', 'INVALID_LEAD_STATUS');
+    throw new AppError(
+      400,
+      'Invalid lead status. Use New, Replied, Archived, or Spam.',
+      'INVALID_LEAD_STATUS'
+    );
   }
 
   const adminNotes = readOptionalString(body, 'adminNotes');
-  const lead = await updateLead(id, { status, adminNotes });
+  const markNotSpam = body.markNotSpam === true;
+  const markAsSpam = body.markAsSpam === true;
+  const blockSenderDomain = body.blockSenderDomain === true;
+
+  const lead = await updateLead(id, {
+    status,
+    adminNotes,
+    markNotSpam,
+    markAsSpam,
+    blockSenderDomain,
+  });
   if (!lead) {
     res.status(404).json({ ok: false, error: 'Lead not found', code: 'NOT_FOUND' });
     return;
   }
-  res.status(200).json({ ok: true, lead });
+
+  const settings = blockSenderDomain ? await getSiteSettingsPublic() : undefined;
+  res.status(200).json({ ok: true, lead, ...(settings ? { settings } : {}) });
+});
+
+apiAdminRouter.delete('/leads/:id', async (req: Request, res: Response): Promise<void> => {
+  const id = extractSingleParam(req.params.id);
+  const deleted = await deleteLead(id);
+  if (!deleted) {
+    res.status(404).json({ ok: false, error: 'Lead not found', code: 'NOT_FOUND' });
+    return;
+  }
+  res.status(200).json({ ok: true });
+});
+
+apiAdminRouter.post('/leads/scan-spam', async (_req: Request, res: Response): Promise<void> => {
+  const result = await scanExistingLeadsForSpam();
+  res.status(200).json({ ok: true, result });
 });
 
 apiAdminRouter.post('/leads/sync-all', async (_req: Request, res: Response): Promise<void> => {
@@ -253,7 +289,7 @@ apiAdminRouter.get('/analytics', async (req: Request, res: Response): Promise<vo
   res.status(200).json({ ok: true, ...summary });
 });
 
-// Settings, Google Sheets Direct Sync & Webhook Test
+// Settings, Google Sheets Direct Sync, Spam Rules & Webhook Test
 apiAdminRouter.get('/settings', async (_req: Request, res: Response): Promise<void> => {
   const settings = await getSiteSettingsPublic();
   res.status(200).json({ ok: true, settings });
@@ -261,6 +297,20 @@ apiAdminRouter.get('/settings', async (_req: Request, res: Response): Promise<vo
 
 apiAdminRouter.put('/settings', async (req: Request, res: Response): Promise<void> => {
   const body = readBodyRecord(req);
+  const rawSensitivity = readOptionalString(body, 'spamSensitivity');
+  const spamSensitivity =
+    rawSensitivity !== undefined &&
+    (SPAM_SENSITIVITIES as readonly string[]).includes(rawSensitivity.trim().toLowerCase())
+      ? (rawSensitivity.trim().toLowerCase() as SpamSensitivity)
+      : undefined;
+  if (rawSensitivity !== undefined && spamSensitivity === undefined) {
+    throw new AppError(
+      400,
+      'Invalid spam sensitivity. Use relaxed, balanced, or strict.',
+      'INVALID_SPAM_SENSITIVITY'
+    );
+  }
+
   const settings = await updateSiteSettings({
     webhookUrl: readOptionalString(body, 'webhookUrl'),
     webhookSecret: readOptionalString(body, 'webhookSecret'),
@@ -271,6 +321,10 @@ apiAdminRouter.put('/settings', async (req: Request, res: Response): Promise<voi
     umamiWebsiteId: readOptionalString(body, 'umamiWebsiteId'),
     umamiScriptUrl: readOptionalString(body, 'umamiScriptUrl'),
     ga4MeasurementId: readOptionalString(body, 'ga4MeasurementId'),
+    spamSensitivity,
+    spamBlockedKeywords: readOptionalString(body, 'spamBlockedKeywords'),
+    spamBlockedDomains: readOptionalString(body, 'spamBlockedDomains'),
+    spamAllowedDomains: readOptionalString(body, 'spamAllowedDomains'),
   });
   res.status(200).json({ ok: true, settings });
 });
@@ -286,5 +340,24 @@ apiAdminRouter.post(
 
 apiAdminRouter.post('/settings/test-webhook', async (_req: Request, res: Response): Promise<void> => {
   const result = await testWebhook();
+  res.status(200).json({ ok: true, result });
+});
+
+apiAdminRouter.post('/settings/test-spam', async (req: Request, res: Response): Promise<void> => {
+  const body = readBodyRecord(req);
+  const fullName = readOptionalString(body, 'fullName');
+  const email = readOptionalString(body, 'email');
+  const company = readOptionalString(body, 'company');
+  const phone = readOptionalString(body, 'phone');
+  const focusArea = readOptionalString(body, 'focusArea');
+  const message = readOptionalString(body, 'message');
+  const payload: Parameters<typeof testSpamRules>[0] = {};
+  if (fullName !== undefined) payload.fullName = fullName;
+  if (email !== undefined) payload.email = email;
+  if (company !== undefined) payload.company = company;
+  if (phone !== undefined) payload.phone = phone;
+  if (focusArea !== undefined) payload.focusArea = focusArea;
+  if (message !== undefined) payload.message = message;
+  const result = await testSpamRules(payload);
   res.status(200).json({ ok: true, result });
 });

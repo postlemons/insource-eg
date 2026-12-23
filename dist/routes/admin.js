@@ -13,6 +13,7 @@ const blogService_1 = require("../services/blogService");
 const cmsService_1 = require("../services/cmsService");
 const leadService_1 = require("../services/leadService");
 const settingsService_1 = require("../services/settingsService");
+const adminVisuals_1 = require("../utils/adminVisuals");
 const builtinImages_1 = require("../utils/builtinImages");
 function viewExists(relativeTemplate) {
     const viewsRoot = node_path_1.default.resolve(process.cwd(), 'views');
@@ -168,6 +169,15 @@ exports.adminRouter.get('/', auth_1.requireAdminHtml, async (req, res) => {
             leads,
             analytics,
             settings,
+            visuals: {
+                countryFlag: adminVisuals_1.renderCountryFlagSvg,
+                platformIcon: adminVisuals_1.renderPlatformIconSvg,
+                browserIcon: adminVisuals_1.renderBrowserIconSvg,
+                osIcon: adminVisuals_1.renderOsIconSvg,
+                deviceIcon: adminVisuals_1.renderDeviceIconSvg,
+                routeIcon: adminVisuals_1.renderRouteIconSvg,
+                riskMeter: adminVisuals_1.renderRiskMeterHtml,
+            },
         });
         return;
     }

@@ -6,11 +6,13 @@ exports.validateUmamiScriptUrl = validateUmamiScriptUrl;
 exports.getSiteSettings = getSiteSettings;
 exports.getSiteSettingsPublic = getSiteSettingsPublic;
 exports.cacheGoogleSheetMetadata = cacheGoogleSheetMetadata;
+exports.appendSpamBlockedDomain = appendSpamBlockedDomain;
 exports.updateSiteSettings = updateSiteSettings;
 exports.getAnalyticsConfig = getAnalyticsConfig;
 const database_1 = require("../db/database");
 const cms_1 = require("../types/cms");
 const googleSheetsService_1 = require("./googleSheetsService");
+const spamService_1 = require("./spamService");
 const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
 const UMAMI_ID_REGEX = /^[A-Za-z0-9_-]{4,128}$/;
 const GA4_ID_REGEX = /^G-[A-Z0-9]{4,32}$/i;
@@ -83,6 +85,10 @@ async function getSiteSettings() {
         umamiWebsiteId: map.get('umami_website_id') ?? '',
         umamiScriptUrl: map.get('umami_script_url') ?? '',
         ga4MeasurementId: map.get('ga4_measurement_id') ?? '',
+        spamSensitivity: (0, spamService_1.normalizeSpamSensitivity)(map.get('spam_sensitivity')),
+        spamBlockedKeywords: map.get('spam_blocked_keywords') ?? '',
+        spamBlockedDomains: map.get('spam_blocked_domains') ?? '',
+        spamAllowedDomains: map.get('spam_allowed_domains') ?? '',
     };
 }
 async function getSiteSettingsPublic() {
@@ -101,6 +107,10 @@ async function getSiteSettingsPublic() {
         umamiWebsiteId: s.umamiWebsiteId,
         umamiScriptUrl: s.umamiScriptUrl,
         ga4MeasurementId: s.ga4MeasurementId,
+        spamSensitivity: s.spamSensitivity,
+        spamBlockedKeywords: s.spamBlockedKeywords,
+        spamBlockedDomains: s.spamBlockedDomains,
+        spamAllowedDomains: s.spamAllowedDomains,
     };
 }
 async function cacheGoogleSheetMetadata(title) {
@@ -110,6 +120,30 @@ async function cacheGoogleSheetMetadata(title) {
     const { siteSettings } = (0, database_1.getCollections)();
     const nowIso = new Date().toISOString();
     await siteSettings.updateOne({ key: 'google_sheet_title' }, { $set: { key: 'google_sheet_title', value: cleanTitle, updatedAt: nowIso } }, { upsert: true });
+}
+async function appendSpamBlockedDomain(domain) {
+    const clean = domain.trim().toLowerCase();
+    if (!clean || clean.length < 3 || !clean.includes('.'))
+        return false;
+    const current = await getSiteSettings();
+    const existing = (0, spamService_1.parseRuleList)(current.spamBlockedDomains);
+    if (existing.includes(clean))
+        return false;
+    existing.push(clean);
+    const nextVal = existing.join('\n').slice(0, 4000);
+    const { siteSettings } = (0, database_1.getCollections)();
+    const nowIso = new Date().toISOString();
+    await siteSettings.updateOne({ key: 'spam_blocked_domains' }, { $set: { key: 'spam_blocked_domains', value: nextVal, updatedAt: nowIso } }, { upsert: true });
+    return true;
+}
+function sanitizeMultilineRuleText(raw, maxLen) {
+    return raw
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .join('\n')
+        .slice(0, maxLen);
 }
 async function updateSiteSettings(input) {
     const { siteSettings } = (0, database_1.getCollections)();
@@ -171,6 +205,28 @@ async function updateSiteSettings(input) {
             throw new cms_1.AppError(400, 'GA4 Measurement ID must match G-XXXXXXXX format.', 'INVALID_GA4_ID');
         }
         updates.push(['ga4_measurement_id', trimmed.toUpperCase()]);
+    }
+    if (input.spamSensitivity !== undefined) {
+        const clean = String(input.spamSensitivity).trim().toLowerCase();
+        if (!cms_1.SPAM_SENSITIVITIES.includes(clean)) {
+            throw new cms_1.AppError(400, 'Invalid spam sensitivity. Use relaxed, balanced, or strict.', 'INVALID_SPAM_SENSITIVITY');
+        }
+        updates.push(['spam_sensitivity', clean]);
+    }
+    if (input.spamBlockedKeywords !== undefined) {
+        updates.push(['spam_blocked_keywords', sanitizeMultilineRuleText(input.spamBlockedKeywords, 4000)]);
+    }
+    if (input.spamBlockedDomains !== undefined) {
+        updates.push([
+            'spam_blocked_domains',
+            sanitizeMultilineRuleText(input.spamBlockedDomains.toLowerCase(), 4000),
+        ]);
+    }
+    if (input.spamAllowedDomains !== undefined) {
+        updates.push([
+            'spam_allowed_domains',
+            sanitizeMultilineRuleText(input.spamAllowedDomains.toLowerCase(), 4000),
+        ]);
     }
     if (updates.length > 0) {
         await Promise.all(updates.map(([key, value]) => siteSettings.updateOne({ key }, { $set: { key, value, updatedAt: nowIso } }, { upsert: true })));

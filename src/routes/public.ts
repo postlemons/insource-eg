@@ -11,6 +11,7 @@ import {
 } from '../services/analyticsService';
 import { listPublishedPosts } from '../services/blogService';
 import { createLead } from '../services/leadService';
+import { createContactFormToken } from '../services/spamService';
 import { AppError } from '../types/cms';
 import type { Locale } from '../types/cms';
 import type { UiDictionary } from '../types/i18n';
@@ -290,6 +291,7 @@ export function createPublicRouter(locale: Locale): Router {
       title: data.title,
       currentPath: '/pricing',
       data,
+      contactFormToken: createContactFormToken(),
     });
   });
 
@@ -304,6 +306,7 @@ export function createPublicRouter(locale: Locale): Router {
       currentPath: '/contact',
       data,
       selectedServiceSlug,
+      contactFormToken: createContactFormToken(),
       submitted: false,
       submissionData: null,
       errorMessage: null,
@@ -354,9 +357,16 @@ export function createPublicRouter(locale: Locale): Router {
         {
           referrerHost: extractReferrerHost(req.get('referer')),
           deviceClass: classifyDevice(req.get('user-agent')),
+        },
+        {
+          honeypotValue: readStr('websiteUrl'),
+          formToken: readStr('_formToken'),
+          clientIp: req.ip || req.socket.remoteAddress || '',
+          userAgent: req.get('user-agent') || '',
         }
       );
 
+      // Silent quarantine: never reveal spam detection to submitter so bots cannot adapt
       const submission = {
         id: lead.id,
         referenceId: lead.referenceId,
@@ -369,7 +379,7 @@ export function createPublicRouter(locale: Locale): Router {
         sourcePage: lead.sourcePage,
         message: lead.message,
         locale: lead.locale,
-        webhookStatus: lead.webhookStatus,
+        webhookStatus: lead.isSpam ? 'pending' : lead.webhookStatus,
       };
 
       if (wantsJson) {
@@ -388,6 +398,7 @@ export function createPublicRouter(locale: Locale): Router {
         title: data.title,
         currentPath: '/contact',
         data,
+        contactFormToken: createContactFormToken(),
         submitted: true,
         submissionData: submission,
         errorMessage: null,
@@ -410,6 +421,7 @@ export function createPublicRouter(locale: Locale): Router {
         title: data.title,
         currentPath: '/contact',
         data,
+        contactFormToken: createContactFormToken(),
         submitted: false,
         submissionData: null,
         errorMessage: message,

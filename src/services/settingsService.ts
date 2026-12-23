@@ -1,9 +1,10 @@
 import { getCollections } from '../db/database';
-import { AppError, SITE_SETTING_KEYS } from '../types/cms';
+import { AppError, SITE_SETTING_KEYS, SPAM_SENSITIVITIES } from '../types/cms';
 import type {
   AnalyticsConfig,
   SiteSettings,
   SiteSettingsPublicDto,
+  SpamSensitivity,
   UpdateSiteSettingsInput,
 } from '../types/cms';
 import {
@@ -13,6 +14,7 @@ import {
   resolveGoogleCredentials,
   validateAndExtractServiceAccountJson,
 } from './googleSheetsService';
+import { normalizeSpamSensitivity, parseRuleList } from './spamService';
 
 const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
 const UMAMI_ID_REGEX = /^[A-Za-z0-9_-]{4,128}$/;
@@ -103,6 +105,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     umamiWebsiteId: map.get('umami_website_id') ?? '',
     umamiScriptUrl: map.get('umami_script_url') ?? '',
     ga4MeasurementId: map.get('ga4_measurement_id') ?? '',
+    spamSensitivity: normalizeSpamSensitivity(map.get('spam_sensitivity')),
+    spamBlockedKeywords: map.get('spam_blocked_keywords') ?? '',
+    spamBlockedDomains: map.get('spam_blocked_domains') ?? '',
+    spamAllowedDomains: map.get('spam_allowed_domains') ?? '',
   };
 }
 
@@ -122,6 +128,10 @@ export async function getSiteSettingsPublic(): Promise<SiteSettingsPublicDto> {
     umamiWebsiteId: s.umamiWebsiteId,
     umamiScriptUrl: s.umamiScriptUrl,
     ga4MeasurementId: s.ga4MeasurementId,
+    spamSensitivity: s.spamSensitivity,
+    spamBlockedKeywords: s.spamBlockedKeywords,
+    spamBlockedDomains: s.spamBlockedDomains,
+    spamAllowedDomains: s.spamAllowedDomains,
   };
 }
 
@@ -135,6 +145,34 @@ export async function cacheGoogleSheetMetadata(title: string): Promise<void> {
     { $set: { key: 'google_sheet_title', value: cleanTitle, updatedAt: nowIso } },
     { upsert: true }
   );
+}
+
+export async function appendSpamBlockedDomain(domain: string): Promise<boolean> {
+  const clean = domain.trim().toLowerCase();
+  if (!clean || clean.length < 3 || !clean.includes('.')) return false;
+  const current = await getSiteSettings();
+  const existing = parseRuleList(current.spamBlockedDomains);
+  if (existing.includes(clean)) return false;
+  existing.push(clean);
+  const nextVal = existing.join('\n').slice(0, 4000);
+  const { siteSettings } = getCollections();
+  const nowIso = new Date().toISOString();
+  await siteSettings.updateOne(
+    { key: 'spam_blocked_domains' },
+    { $set: { key: 'spam_blocked_domains', value: nextVal, updatedAt: nowIso } },
+    { upsert: true }
+  );
+  return true;
+}
+
+function sanitizeMultilineRuleText(raw: string, maxLen: number): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join('\n')
+    .slice(0, maxLen);
 }
 
 export async function updateSiteSettings(
@@ -214,6 +252,36 @@ export async function updateSiteSettings(
       );
     }
     updates.push(['ga4_measurement_id', trimmed.toUpperCase()]);
+  }
+
+  if (input.spamSensitivity !== undefined) {
+    const clean = String(input.spamSensitivity).trim().toLowerCase();
+    if (!(SPAM_SENSITIVITIES as readonly string[]).includes(clean)) {
+      throw new AppError(
+        400,
+        'Invalid spam sensitivity. Use relaxed, balanced, or strict.',
+        'INVALID_SPAM_SENSITIVITY'
+      );
+    }
+    updates.push(['spam_sensitivity', clean as SpamSensitivity]);
+  }
+
+  if (input.spamBlockedKeywords !== undefined) {
+    updates.push(['spam_blocked_keywords', sanitizeMultilineRuleText(input.spamBlockedKeywords, 4000)]);
+  }
+
+  if (input.spamBlockedDomains !== undefined) {
+    updates.push([
+      'spam_blocked_domains',
+      sanitizeMultilineRuleText(input.spamBlockedDomains.toLowerCase(), 4000),
+    ]);
+  }
+
+  if (input.spamAllowedDomains !== undefined) {
+    updates.push([
+      'spam_allowed_domains',
+      sanitizeMultilineRuleText(input.spamAllowedDomains.toLowerCase(), 4000),
+    ]);
   }
 
   if (updates.length > 0) {

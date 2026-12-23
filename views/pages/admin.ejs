@@ -53,7 +53,11 @@
     googleServiceAccountSource: 'none',
     umamiWebsiteId: '',
     umamiScriptUrl: '',
-    ga4MeasurementId: ''
+    ga4MeasurementId: '',
+    spamSensitivity: 'balanced',
+    spamBlockedKeywords: '',
+    spamBlockedDomains: '',
+    spamAllowedDomains: ''
   };
   const safeUser = typeof adminUser !== 'undefined' && adminUser ? adminUser : { username: 'admin' };
   const safeToken = typeof csrfToken === 'string' ? csrfToken : '';
@@ -62,7 +66,9 @@
   const safeBuiltinImages = typeof builtinImages !== 'undefined' && Array.isArray(builtinImages) ? builtinImages : [];
   const safePosts = typeof posts !== 'undefined' && Array.isArray(posts) ? posts : [];
   const safeLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
-  const newLeadsCount = safeLeads.filter(function (l) { return l && l.status === 'New'; }).length;
+  const safeVisuals = typeof visuals !== 'undefined' && visuals ? visuals : null;
+  const newLeadsCount = safeLeads.filter(function (l) { return l && l.status === 'New' && !l.isSpam; }).length;
+  const gsheetReady = Boolean(safeSettings.googleSheetId && safeSettings.googleServiceAccountConfigured);
   const userInitial = String(safeUser.username || 'A').trim().charAt(0).toUpperCase() || 'A';
 
   const bootstrapPayload = {
@@ -154,7 +160,7 @@
       <!-- Active Workspace Panel Container -->
       <main id="main-content" class="flex-1 px-4 sm:px-6 lg:px-10 pt-5 sm:pt-8 pb-24 lg:pb-10 max-w-[1380px] w-full mx-auto">
         <section id="admin-tab-analytics" data-admin-panel="analytics" role="tabpanel" aria-labelledby="tab-btn-analytics">
-          <%- include('../partials/admin-analytics-panel', { analytics: safeAnalytics, settings: safeSettings }) %>
+          <%- include('../partials/admin-analytics-panel', { analytics: safeAnalytics, settings: safeSettings, visuals: safeVisuals }) %>
         </section>
 
         <section id="admin-tab-content" data-admin-panel="content" role="tabpanel" aria-labelledby="tab-btn-content" class="hidden" hidden>
@@ -166,7 +172,11 @@
         </section>
 
         <section id="admin-tab-inbox" data-admin-panel="inbox" role="tabpanel" aria-labelledby="tab-btn-inbox" class="hidden" hidden>
-          <%- include('../partials/admin-inbox-panel', { leads: safeLeads, settings: safeSettings }) %>
+          <%- include('../partials/admin-inbox-panel', { leads: safeLeads, settings: safeSettings, visuals: safeVisuals }) %>
+        </section>
+
+        <section id="admin-tab-integrations" data-admin-panel="integrations" role="tabpanel" aria-labelledby="tab-btn-integrations" class="hidden" hidden>
+          <%- include('../partials/admin-integrations-panel', { settings: safeSettings }) %>
         </section>
       </main>
     </div>
@@ -266,6 +276,33 @@
                     <span>Lead inbox</span>
                   </span>
                   <span id="admin-nav-new-leads-count" class="badge badge-xs bg-[#95eb4b] text-[#0b120e] border-0 font-bold tabular-nums"><%= newLeadsCount %></span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-integrations"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="integrations"
+                  aria-selected="false"
+                  class="justify-between rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 22v-5" />
+                      <path d="M9 8V2" />
+                      <path d="M15 8V2" />
+                      <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                    </svg>
+                    <span>Integrations</span>
+                  </span>
+                  <span
+                    id="admin-nav-integrations-dot"
+                    class="status status-sm shrink-0 <%= gsheetReady ? 'status-success' : 'status-neutral' %>"
+                    title="<%= gsheetReady ? 'Google Sheet connected' : 'Sync & protection settings' %>"
+                    aria-hidden="true"
+                  ></span>
                 </button>
               </li>
             </ul>
@@ -390,6 +427,19 @@
         ><%= newLeadsCount %></span>
       </span>
       <span class="dock-label">Inbox</span>
+    </button>
+
+    <button
+      type="button"
+      data-mobile-admin-tab="integrations"
+    >
+      <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22v-5" />
+        <path d="M9 8V2" />
+        <path d="M15 8V2" />
+        <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+      </svg>
+      <span class="dock-label">Sync</span>
     </button>
   </nav>
 

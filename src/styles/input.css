@@ -2029,6 +2029,391 @@ html.js-ready .sla-connector-path[data-sla-ready="true"].is-drawn {
     }
 }
 
+/* ==========================================================================
+   Insource Admin Dashboard — Elevated Bento Metrics System (Light & Dark)
+   ========================================================================== */
+
+.dash-card {
+    background-color: #ffffff;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+    border-radius: 1.375rem;
+    box-shadow:
+        0 1px 2px rgba(20, 34, 24, 0.035),
+        0 10px 28px -16px rgba(20, 34, 24, 0.085);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+[data-theme="insource-dark"] .dash-card {
+    background-color: #111b16;
+    border-color: rgba(245, 248, 243, 0.09);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.045),
+        0 12px 32px -18px rgba(0, 0, 0, 0.65);
+}
+
+.dash-subcard {
+    background-color: color-mix(in oklab, var(--color-base-200) 60%, #ffffff);
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 7%, transparent);
+    border-radius: 0.875rem;
+}
+
+[data-theme="insource-dark"] .dash-subcard {
+    background-color: rgba(11, 17, 14, 0.55);
+    border-color: rgba(245, 248, 243, 0.075);
+}
+
+.dash-mini-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 0.5rem;
+    flex-shrink: 0;
+}
+
+.dash-delta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+    background-color: color-mix(in oklab, var(--color-base-200) 75%, transparent);
+}
+
+.dash-delta-pill.is-up {
+    color: #1d5b27;
+    background-color: rgba(149, 235, 75, 0.22);
+    border-color: rgba(74, 168, 30, 0.3);
+}
+
+[data-theme="insource-dark"] .dash-delta-pill.is-up {
+    color: #95eb4b;
+    background-color: rgba(149, 235, 75, 0.14);
+    border-color: rgba(149, 235, 75, 0.32);
+}
+
+.dash-delta-pill.is-down {
+    color: #b91c1c;
+    background-color: rgba(220, 38, 38, 0.1);
+    border-color: rgba(220, 38, 38, 0.22);
+}
+
+[data-theme="insource-dark"] .dash-delta-pill.is-down {
+    color: #fca5a5;
+    background-color: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.28);
+}
+
+.dash-delta-pill.is-flat {
+    color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+}
+
+/* Sleek Diagonal-Hatched Horizontal Progress Bars (Inspired by Reference Volume Bars) */
+.dash-hatch-track {
+    position: relative;
+    height: 0.5625rem;
+    width: 100%;
+    border-radius: 9999px;
+    background-color: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+    overflow: hidden;
+}
+
+[data-theme="insource-dark"] .dash-hatch-track {
+    background-color: rgba(245, 248, 243, 0.08);
+}
+
+.dash-hatch-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dash-hatch-lime {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #3fa519 0px,
+        #3fa519 4px,
+        #95eb4b 4px,
+        #95eb4b 7.5px
+    );
+}
+
+[data-theme="insource-dark"] .dash-hatch-lime {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #6bc82c 0px,
+        #6bc82c 4px,
+        #95eb4b 4px,
+        #95eb4b 7.5px
+    );
+}
+
+.dash-hatch-teal {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #0f766e 0px,
+        #0f766e 4px,
+        #2dd4bf 4px,
+        #2dd4bf 7.5px
+    );
+}
+
+.dash-hatch-sage {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #233927 0px,
+        #233927 4px,
+        #54795d 4px,
+        #54795d 7.5px
+    );
+}
+
+[data-theme="insource-dark"] .dash-hatch-sage {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #4e7558 0px,
+        #4e7558 4px,
+        #8cb397 4px,
+        #8cb397 7.5px
+    );
+}
+
+.dash-hatch-amber {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #d97706 0px,
+        #d97706 4px,
+        #fbbf24 4px,
+        #fbbf24 7.5px
+    );
+}
+
+.dash-hatch-rose {
+    background-image: repeating-linear-gradient(
+        -52deg,
+        #dc2626 0px,
+        #dc2626 4px,
+        #f87171 4px,
+        #f87171 7.5px
+    );
+}
+
+/* Hero Funnel & Daily Hatched Vertical Bar Columns */
+.dash-funnel-col {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.75rem 0.65rem 0;
+    border-inline-start: 1px dashed color-mix(in oklab, var(--color-base-content) 10%, transparent);
+    transition: background-color 180ms ease;
+    text-align: start;
+    cursor: pointer;
+}
+
+.dash-funnel-col:first-child {
+    border-inline-start: none;
+}
+
+.dash-funnel-col.is-active,
+.dash-funnel-col:hover,
+.dash-funnel-col:focus-visible {
+    background: linear-gradient(
+        180deg,
+        rgba(149, 235, 75, 0.02) 0%,
+        rgba(149, 235, 75, 0.14) 100%
+    );
+    outline: none;
+}
+
+[data-theme="insource-dark"] .dash-funnel-col.is-active,
+[data-theme="insource-dark"] .dash-funnel-col:hover,
+[data-theme="insource-dark"] .dash-funnel-col:focus-visible {
+    background: linear-gradient(
+        180deg,
+        rgba(149, 235, 75, 0.02) 0%,
+        rgba(149, 235, 75, 0.11) 100%
+    );
+}
+
+.dash-funnel-bar-body {
+    width: 100%;
+    border-radius: 0.5rem 0.5rem 0 0;
+    position: relative;
+    background-image:
+        linear-gradient(180deg, rgba(35, 57, 39, 0.85) 0%, rgba(149, 235, 75, 0.18) 100%),
+        repeating-linear-gradient(
+            -45deg,
+            rgba(255, 255, 255, 0.42) 0px,
+            rgba(255, 255, 255, 0.42) 3px,
+            transparent 3px,
+            transparent 8px
+        );
+    background-blend-mode: overlay;
+    border-top: 3px solid #233927;
+    transition: transform 200ms ease, filter 200ms ease, border-color 200ms ease;
+}
+
+[data-theme="insource-dark"] .dash-funnel-bar-body {
+    background-image:
+        linear-gradient(180deg, rgba(149, 235, 75, 0.72) 0%, rgba(35, 57, 39, 0.25) 100%),
+        repeating-linear-gradient(
+            -45deg,
+            rgba(11, 17, 14, 0.36) 0px,
+            rgba(11, 17, 14, 0.36) 3px,
+            transparent 3px,
+            transparent 8px
+        );
+    background-blend-mode: normal;
+    border-top: 3px solid #95eb4b;
+}
+
+.dash-funnel-col.is-active .dash-funnel-bar-body {
+    background-image: linear-gradient(180deg, #233927 0%, #52a422 55%, #95eb4b 100%);
+    background-blend-mode: normal;
+    border-top-color: #95eb4b;
+    box-shadow: 0 -4px 18px -4px rgba(149, 235, 75, 0.45);
+}
+
+[data-theme="insource-dark"] .dash-funnel-col.is-active .dash-funnel-bar-body {
+    background-image: linear-gradient(180deg, #95eb4b 0%, #489722 65%, rgba(35, 57, 39, 0.6) 100%);
+    border-top-color: #d7ffaf;
+    box-shadow: 0 -6px 24px -4px rgba(149, 235, 75, 0.45);
+}
+
+.dash-glass-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+    box-shadow: 0 6px 20px -8px rgba(20, 34, 24, 0.16);
+    backdrop-filter: blur(8px);
+}
+
+[data-theme="insource-dark"] .dash-glass-pill {
+    background-color: rgba(17, 27, 22, 0.9);
+    border-color: rgba(149, 235, 75, 0.25);
+    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* Dot-Matrix Sparklines (Inspired by Reference Transactions & Customers Cards) */
+.dash-dot-matrix {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.35rem;
+    height: 3.25rem;
+}
+
+.dash-dot-col {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 0.22rem;
+    min-width: 0.5rem;
+}
+
+.dash-dot {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 9999px;
+    background-color: rgba(35, 57, 39, 0.22);
+    transition: transform 180ms ease, background-color 180ms ease;
+}
+
+[data-theme="insource-dark"] .dash-dot {
+    background-color: rgba(149, 235, 75, 0.24);
+}
+
+.dash-dot.is-soft {
+    background-color: rgba(15, 118, 110, 0.24);
+}
+
+[data-theme="insource-dark"] .dash-dot.is-soft {
+    background-color: rgba(45, 212, 191, 0.25);
+}
+
+.dash-dot-col.is-peak .dash-dot {
+    background-color: #233927;
+}
+
+[data-theme="insource-dark"] .dash-dot-col.is-peak .dash-dot {
+    background-color: #95eb4b;
+    box-shadow: 0 0 8px rgba(149, 235, 75, 0.5);
+}
+
+.dash-dot-col.is-peak-teal .dash-dot {
+    background-color: #0f766e;
+}
+
+[data-theme="insource-dark"] .dash-dot-col.is-peak-teal .dash-dot {
+    background-color: #2dd4bf;
+    box-shadow: 0 0 8px rgba(45, 212, 191, 0.45);
+}
+
+/* Atmospheric Forest + Lime Insights Spotlight Card */
+.dash-insights-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.375rem;
+    color: #f5f8f3;
+    background:
+        radial-gradient(110% 85% at 88% 12%, rgba(149, 235, 75, 0.36) 0%, rgba(149, 235, 75, 0.06) 44%, transparent 72%),
+        radial-gradient(85% 90% at 15% 100%, rgba(45, 212, 191, 0.22) 0%, transparent 62%),
+        linear-gradient(140deg, #102117 0%, #1c3525 52%, #0e1913 100%);
+    border: 1px solid rgba(149, 235, 75, 0.22);
+    box-shadow: 0 14px 36px -18px rgba(11, 18, 14, 0.55);
+}
+
+.dash-insights-card::before {
+    content: "";
+    position: absolute;
+    inset: -30% -15% auto auto;
+    width: 14rem;
+    height: 14rem;
+    border-radius: 2rem;
+    transform: rotate(28deg);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(149, 235, 75, 0.04));
+    pointer-events: none;
+}
+
+@media (forced-colors: active) {
+    .dash-card,
+    .dash-subcard,
+    .dash-glass-pill,
+    .dash-delta-pill,
+    .dash-insights-card {
+        border: 1px solid CanvasText;
+        box-shadow: none;
+    }
+
+    .dash-funnel-bar-body,
+    .dash-hatch-fill,
+    .dash-dot {
+        border: 1px solid Highlight;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-card,
+    .dash-hatch-fill,
+    .dash-funnel-col,
+    .dash-funnel-bar-body,
+    .dash-dot {
+        transition: none;
+    }
+}
+
 @source "../../views";
 @source "../../public/js";
 @source "../";

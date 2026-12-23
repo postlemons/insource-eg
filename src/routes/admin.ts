@@ -22,6 +22,15 @@ import { escapeHtml, listAllPosts, safeJsonForHtmlScript } from '../services/blo
 import { getEditableSections } from '../services/cmsService';
 import { listLeads } from '../services/leadService';
 import { getSiteSettingsPublic } from '../services/settingsService';
+import {
+  renderBrowserIconSvg,
+  renderCountryFlagSvg,
+  renderDeviceIconSvg,
+  renderOsIconSvg,
+  renderPlatformIconSvg,
+  renderRiskMeterHtml,
+  renderRouteIconSvg,
+} from '../utils/adminVisuals';
 import { listBuiltinImages } from '../utils/builtinImages';
 
 function viewExists(relativeTemplate: string): boolean {
@@ -207,6 +216,15 @@ adminRouter.get('/', requireAdminHtml, async (req: Request, res: Response): Prom
       leads,
       analytics,
       settings,
+      visuals: {
+        countryFlag: renderCountryFlagSvg,
+        platformIcon: renderPlatformIconSvg,
+        browserIcon: renderBrowserIconSvg,
+        osIcon: renderOsIconSvg,
+        deviceIcon: renderDeviceIconSvg,
+        routeIcon: renderRouteIconSvg,
+        riskMeter: renderRiskMeterHtml,
+      },
     });
     return;
   }

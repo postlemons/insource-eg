@@ -7,6 +7,9 @@ exports.createLead = createLead;
 exports.getLeadById = getLeadById;
 exports.listLeads = listLeads;
 exports.updateLead = updateLead;
+exports.deleteLead = deleteLead;
+exports.scanExistingLeadsForSpam = scanExistingLeadsForSpam;
+exports.testSpamRules = testSpamRules;
 exports.retryLeadWebhook = retryLeadWebhook;
 exports.syncAllUnsyncedLeads = syncAllUnsyncedLeads;
 exports.testGoogleSheetConnection = testGoogleSheetConnection;
@@ -19,12 +22,17 @@ const cms_1 = require("../types/cms");
 const analyticsService_1 = require("./analyticsService");
 const googleSheetsService_1 = require("./googleSheetsService");
 const settingsService_1 = require("./settingsService");
+const spamService_1 = require("./spamService");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEBHOOK_TIMEOUT_MS = 3000;
 function escapeRegex(input) {
     return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 function mapLeadDoc(doc) {
+    const status = cms_1.LEAD_STATUSES.includes(doc.status)
+        ? doc.status
+        : 'New';
+    const isSpam = typeof doc.isSpam === 'boolean' ? doc.isSpam : status === 'Spam';
     return {
         id: doc.id,
         referenceId: doc.referenceId,
@@ -37,8 +45,12 @@ function mapLeadDoc(doc) {
         monthlyVolume: doc.monthlyVolume ?? '',
         message: doc.message ?? '',
         sourcePage: doc.sourcePage || '/contact',
-        status: cms_1.LEAD_STATUSES.includes(doc.status) ? doc.status : 'New',
+        status,
         adminNotes: doc.adminNotes ?? '',
+        isSpam,
+        spamScore: Number.isFinite(doc.spamScore) ? Number(doc.spamScore) : 0,
+        spamReasons: Array.isArray(doc.spamReasons) ? doc.spamReasons.filter((r) => typeof r === 'string') : [],
+        spamReviewedByAdmin: Boolean(doc.spamReviewedByAdmin),
         webhookStatus: cms_1.WEBHOOK_SYNC_STATUSES.includes(doc.webhookStatus)
             ? doc.webhookStatus
             : 'not_configured',
@@ -176,7 +188,7 @@ async function deliverLeadToConfiguredDestinations(lead, settings, options = {})
     });
     return false;
 }
-async function createLead(input, telemetry) {
+async function createLead(input, telemetry, spamSignals) {
     const fullName = input.fullName.trim();
     const email = input.email.trim();
     const company = input.company.trim();
@@ -214,8 +226,23 @@ async function createLead(input, telemetry) {
         .toUpperCase()}`;
     const nowIso = new Date().toISOString();
     const settings = await (0, settingsService_1.getSiteSettings)();
+    const spamEval = (0, spamService_1.evaluateLeadSpam)({
+        fullName,
+        email,
+        company,
+        phone,
+        focusArea,
+        monthlyVolume,
+        message,
+        locale,
+        sourcePage,
+    }, settings, spamSignals, { recordIpHit: true });
     const hasAnySync = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings) || (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
-    const initialWebhookStatus = hasAnySync ? 'pending' : 'not_configured';
+    const initialWebhookStatus = spamEval.isSpam
+        ? 'skipped_spam'
+        : hasAnySync
+            ? 'pending'
+            : 'not_configured';
     const { contactLeads } = (0, database_1.getCollections)();
     const doc = {
         id,
@@ -229,8 +256,12 @@ async function createLead(input, telemetry) {
         monthlyVolume,
         message,
         sourcePage,
-        status: 'New',
+        status: spamEval.isSpam ? 'Spam' : 'New',
         adminNotes: '',
+        isSpam: spamEval.isSpam,
+        spamScore: spamEval.score,
+        spamReasons: spamEval.reasons,
+        spamReviewedByAdmin: false,
         webhookStatus: initialWebhookStatus,
         webhookAttempts: 0,
         webhookLastAttemptAt: null,
@@ -241,23 +272,27 @@ async function createLead(input, telemetry) {
         updatedAt: nowIso,
     };
     await contactLeads.insertOne(doc);
-    try {
-        await (0, analyticsService_1.recordEvent)({
-            eventType: 'conversion',
-            pagePath: sourcePage,
-            locale,
-            referrerHost: telemetry?.referrerHost ?? '',
-            deviceClass: telemetry?.deviceClass ?? 'desktop',
-        });
+    // Silent quarantine: spam does NOT count as a conversion and does NOT sync to Google Sheets or Webhooks
+    if (!spamEval.isSpam) {
+        try {
+            await (0, analyticsService_1.recordEvent)({
+                eventType: 'conversion',
+                pagePath: sourcePage,
+                locale,
+                referrerHost: telemetry?.referrerHost ?? '',
+                deviceClass: telemetry?.deviceClass ?? 'desktop',
+            });
+        }
+        catch (err) {
+            console.error('[analytics] Failed to record conversion:', err);
+        }
+        const created = mapLeadDoc(doc);
+        if (hasAnySync) {
+            await deliverLeadToConfiguredDestinations(created, settings, { checkExistingInSheet: false });
+        }
+        return (await getLeadById(id)) ?? created;
     }
-    catch (err) {
-        console.error('[analytics] Failed to record conversion:', err);
-    }
-    const created = mapLeadDoc(doc);
-    if (hasAnySync) {
-        await deliverLeadToConfiguredDestinations(created, settings, { checkExistingInSheet: false });
-    }
-    return (await getLeadById(id)) ?? created;
+    return mapLeadDoc(doc);
 }
 async function getLeadById(id) {
     if (typeof id !== 'string' || !id.trim())
@@ -309,11 +344,45 @@ async function updateLead(id, input) {
         return null;
     }
     let nextStatus = existing.status;
+    let nextIsSpam = existing.isSpam;
+    let nextReviewed = existing.spamReviewedByAdmin;
+    let nextReasons = existing.spamReasons;
+    let nextWebhookStatus = existing.webhookStatus;
     if (input.status !== undefined) {
         if (!cms_1.LEAD_STATUSES.includes(input.status)) {
             throw new cms_1.AppError(400, 'Invalid lead status.', 'INVALID_LEAD_STATUS');
         }
         nextStatus = input.status;
+    }
+    if (input.markNotSpam === true) {
+        nextStatus = input.status && input.status !== 'Spam' ? input.status : 'New';
+        nextIsSpam = false;
+        nextReviewed = true;
+    }
+    else if (input.markAsSpam === true) {
+        nextStatus = 'Spam';
+        nextIsSpam = true;
+        nextReviewed = true;
+        if (!nextReasons.includes('Marked as spam by admin')) {
+            nextReasons = ['Marked as spam by admin', ...nextReasons].slice(0, 6);
+        }
+    }
+    else if (input.status !== undefined) {
+        if (input.status === 'Spam' && existing.status !== 'Spam') {
+            nextIsSpam = true;
+            nextReviewed = true;
+            if (!nextReasons.includes('Marked as spam by admin')) {
+                nextReasons = ['Marked as spam by admin', ...nextReasons].slice(0, 6);
+            }
+        }
+        else if (input.status !== 'Spam' && existing.status === 'Spam') {
+            nextIsSpam = false;
+            nextReviewed = true;
+        }
+    }
+    const restoredFromSpam = existing.isSpam && !nextIsSpam;
+    if (nextIsSpam && existing.webhookStatus !== 'synced') {
+        nextWebhookStatus = 'skipped_spam';
     }
     let nextNotes = existing.adminNotes;
     if (input.adminNotes !== undefined) {
@@ -321,12 +390,35 @@ async function updateLead(id, input) {
     }
     const nowIso = new Date().toISOString();
     const { contactLeads } = (0, database_1.getCollections)();
-    await contactLeads.updateOne({ id: existing.id }, { $set: { status: nextStatus, adminNotes: nextNotes, updatedAt: nowIso } });
-    const updated = await getLeadById(existing.id);
-    // If Direct Google Sheets is active, keep the spreadsheet row's status & notes up to date in-place
-    if (updated) {
+    await contactLeads.updateOne({ id: existing.id }, {
+        $set: {
+            status: nextStatus,
+            adminNotes: nextNotes,
+            isSpam: nextIsSpam,
+            spamReviewedByAdmin: nextReviewed,
+            spamReasons: nextReasons,
+            webhookStatus: nextWebhookStatus,
+            updatedAt: nowIso,
+        },
+    });
+    // Optionally add non-free corporate spam sender domain to blocklist
+    if (input.blockSenderDomain === true && nextIsSpam) {
+        const domain = (0, spamService_1.extractEmailDomain)(existing.email);
+        if (domain && !(0, spamService_1.isFreeEmailProvider)(domain)) {
+            await (0, settingsService_1.appendSpamBlockedDomain)(domain);
+        }
+    }
+    let updated = await getLeadById(existing.id);
+    if (updated && !updated.isSpam) {
         const settings = await (0, settingsService_1.getSiteSettings)();
-        if ((0, googleSheetsService_1.isGoogleSheetSyncReady)(settings)) {
+        const hasGoogleSheet = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings);
+        const hasWebhook = (0, settingsService_1.isValidWebhookUrl)(settings.webhookUrl);
+        if (restoredFromSpam && (hasGoogleSheet || hasWebhook) && updated.webhookStatus !== 'synced') {
+            await deliverLeadToConfiguredDestinations(updated, settings, { checkExistingInSheet: true });
+            updated = await getLeadById(existing.id);
+        }
+        else if (hasGoogleSheet) {
+            // If Direct Google Sheets is active, keep the spreadsheet row's status & notes up to date in-place
             void (0, googleSheetsService_1.syncLeadToGoogleSheet)(updated, settings, { checkExisting: true }).catch((err) => {
                 console.error('[google-sheets] Background row status sync failed:', err);
             });
@@ -334,10 +426,94 @@ async function updateLead(id, input) {
     }
     return updated;
 }
+async function deleteLead(id) {
+    if (typeof id !== 'string' || !id.trim())
+        return false;
+    const { contactLeads } = (0, database_1.getCollections)();
+    const res = await contactLeads.deleteOne({ id: id.trim() });
+    return res.deletedCount > 0;
+}
+async function scanExistingLeadsForSpam() {
+    const settings = await (0, settingsService_1.getSiteSettings)();
+    const { contactLeads } = (0, database_1.getCollections)();
+    const docs = await contactLeads
+        .find({}, { projection: { _id: 0 } })
+        .sort({ createdAt: -1 })
+        .toArray();
+    let scanned = 0;
+    let flagged = 0;
+    let alreadySpam = 0;
+    let skippedReviewed = 0;
+    const nowIso = new Date().toISOString();
+    for (const doc of docs) {
+        const lead = mapLeadDoc(doc);
+        if (lead.status === 'Spam' || lead.isSpam) {
+            alreadySpam += 1;
+            continue;
+        }
+        if (lead.spamReviewedByAdmin || lead.status === 'Replied') {
+            skippedReviewed += 1;
+            continue;
+        }
+        scanned += 1;
+        const evaluation = (0, spamService_1.evaluateLeadSpam)({
+            fullName: lead.fullName,
+            email: lead.email,
+            company: lead.company,
+            phone: lead.phone,
+            focusArea: lead.focusArea,
+            monthlyVolume: lead.monthlyVolume,
+            message: lead.message,
+            locale: lead.locale,
+            sourcePage: lead.sourcePage,
+        }, settings, undefined, { recordIpHit: false });
+        if (evaluation.isSpam) {
+            flagged += 1;
+            await contactLeads.updateOne({ id: lead.id }, {
+                $set: {
+                    status: 'Spam',
+                    isSpam: true,
+                    spamScore: evaluation.score,
+                    spamReasons: evaluation.reasons,
+                    webhookStatus: lead.webhookStatus === 'synced' ? 'synced' : 'skipped_spam',
+                    updatedAt: nowIso,
+                },
+            });
+        }
+        else if (evaluation.score !== lead.spamScore) {
+            await contactLeads.updateOne({ id: lead.id }, {
+                $set: {
+                    spamScore: evaluation.score,
+                    spamReasons: evaluation.reasons,
+                },
+            });
+        }
+    }
+    return {
+        scanned,
+        flagged,
+        alreadySpam,
+        skippedReviewed,
+    };
+}
+async function testSpamRules(input) {
+    const settings = await (0, settingsService_1.getSiteSettings)();
+    return (0, spamService_1.evaluateLeadSpam)({
+        fullName: (input.fullName ?? '').trim() || 'Test Sender',
+        email: (input.email ?? '').trim() || 'sender@example.com',
+        company: (input.company ?? '').trim() || 'Test Company',
+        phone: (input.phone ?? '').trim() || '+201000000000',
+        focusArea: (input.focusArea ?? '').trim() || 'Other',
+        message: (input.message ?? '').trim(),
+    }, settings, undefined, { recordIpHit: false });
+}
 async function retryLeadWebhook(id) {
     const existing = await getLeadById(id);
     if (!existing) {
         return null;
+    }
+    if (existing.isSpam || existing.status === 'Spam') {
+        throw new cms_1.AppError(400, 'Mark this lead as "Not Spam" before syncing it to Google Sheets or Webhook.', 'SPAM_SYNC_BLOCKED');
     }
     const settings = await (0, settingsService_1.getSiteSettings)();
     const hasGoogleSheet = (0, googleSheetsService_1.isGoogleSheetSyncReady)(settings);
@@ -357,7 +533,11 @@ async function syncAllUnsyncedLeads() {
     }
     const { contactLeads } = (0, database_1.getCollections)();
     const docs = await contactLeads
-        .find({ webhookStatus: { $ne: 'synced' } }, { projection: { _id: 0 } })
+        .find({
+        webhookStatus: { $nin: ['synced', 'skipped_spam'] },
+        status: { $ne: 'Spam' },
+        isSpam: { $ne: true },
+    }, { projection: { _id: 0 } })
         .sort({ createdAt: 1 })
         .limit(100)
         .toArray();
@@ -460,12 +640,16 @@ function escapeCsvCell(raw) {
     return `"${escaped}"`;
 }
 async function exportLeadsCsv(filters = {}) {
-    const leads = await listLeads(filters);
+    const allMatching = await listLeads(filters);
+    const leads = filters.status === 'Spam'
+        ? allMatching
+        : allMatching.filter((lead) => lead.status !== 'Spam' && !lead.isSpam);
     const headers = [
         'Reference ID',
         'Created At',
         'Locale',
         'Status',
+        'Spam Score',
         'Full Name',
         'Email',
         'Company',
@@ -486,6 +670,7 @@ async function exportLeadsCsv(filters = {}) {
             lead.createdAt,
             lead.locale,
             lead.status,
+            lead.spamScore,
             lead.fullName,
             lead.email,
             lead.company,

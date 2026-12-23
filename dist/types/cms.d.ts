@@ -21,9 +21,11 @@ declare global {
         }
     }
 }
-export declare const SITE_SETTING_KEYS: readonly ['webhook_url', 'webhook_secret', 'google_sheet_url', 'google_sheet_id', 'google_sheet_tab', 'google_sheet_title', 'google_sa_email', 'google_sa_private_key_enc', 'umami_website_id', 'umami_script_url', 'ga4_measurement_id'];
+export declare const SITE_SETTING_KEYS: readonly ['webhook_url', 'webhook_secret', 'google_sheet_url', 'google_sheet_id', 'google_sheet_tab', 'google_sheet_title', 'google_sa_email', 'google_sa_private_key_enc', 'umami_website_id', 'umami_script_url', 'ga4_measurement_id', 'spam_sensitivity', 'spam_blocked_keywords', 'spam_blocked_domains', 'spam_allowed_domains'];
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
 export type GoogleServiceAccountSource = 'env' | 'db' | 'none';
+export declare const SPAM_SENSITIVITIES: readonly ['relaxed', 'balanced', 'strict'];
+export type SpamSensitivity = (typeof SPAM_SENSITIVITIES)[number];
 export interface SiteSettings {
     webhookUrl: string;
     webhookSecret: string;
@@ -36,6 +38,10 @@ export interface SiteSettings {
     umamiWebsiteId: string;
     umamiScriptUrl: string;
     ga4MeasurementId: string;
+    spamSensitivity: SpamSensitivity;
+    spamBlockedKeywords: string;
+    spamBlockedDomains: string;
+    spamAllowedDomains: string;
 }
 export interface SiteSettingsPublicDto {
     webhookUrl: string;
@@ -50,6 +56,10 @@ export interface SiteSettingsPublicDto {
     umamiWebsiteId: string;
     umamiScriptUrl: string;
     ga4MeasurementId: string;
+    spamSensitivity: SpamSensitivity;
+    spamBlockedKeywords: string;
+    spamBlockedDomains: string;
+    spamAllowedDomains: string;
 }
 export interface UpdateSiteSettingsInput {
     webhookUrl?: string | undefined;
@@ -61,6 +71,10 @@ export interface UpdateSiteSettingsInput {
     umamiWebsiteId?: string | undefined;
     umamiScriptUrl?: string | undefined;
     ga4MeasurementId?: string | undefined;
+    spamSensitivity?: SpamSensitivity | undefined;
+    spamBlockedKeywords?: string | undefined;
+    spamBlockedDomains?: string | undefined;
+    spamAllowedDomains?: string | undefined;
 }
 export interface AnalyticsConfig {
     umamiWebsiteId: string;
@@ -172,9 +186,9 @@ export interface LocalizedBlogPostView {
     updatedAt: string;
     href: string;
 }
-export declare const LEAD_STATUSES: readonly ['New', 'Replied', 'Archived'];
+export declare const LEAD_STATUSES: readonly ['New', 'Replied', 'Archived', 'Spam'];
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
-export declare const WEBHOOK_SYNC_STATUSES: readonly ['not_configured', 'pending', 'synced', 'failed'];
+export declare const WEBHOOK_SYNC_STATUSES: readonly ['not_configured', 'pending', 'synced', 'failed', 'skipped_spam'];
 export type WebhookSyncStatus = (typeof WEBHOOK_SYNC_STATUSES)[number];
 export interface ContactLead {
     id: string;
@@ -190,6 +204,10 @@ export interface ContactLead {
     sourcePage: string;
     status: LeadStatus;
     adminNotes: string;
+    isSpam: boolean;
+    spamScore: number;
+    spamReasons: string[];
+    spamReviewedByAdmin: boolean;
     webhookStatus: WebhookSyncStatus;
     webhookAttempts: number;
     webhookLastAttemptAt: string | null;
@@ -210,6 +228,25 @@ export interface CreateLeadInput {
     locale?: Locale | undefined;
     sourcePage?: string | undefined;
 }
+export interface LeadSpamSignals {
+    honeypotValue?: string | undefined;
+    formToken?: string | undefined;
+    clientIp?: string | undefined;
+    userAgent?: string | undefined;
+}
+export interface SpamEvaluationResult {
+    isSpam: boolean;
+    score: number;
+    threshold: number;
+    sensitivity: SpamSensitivity;
+    reasons: string[];
+}
+export interface SpamBulkScanResult {
+    scanned: number;
+    flagged: number;
+    alreadySpam: number;
+    skippedReviewed: number;
+}
 export interface LeadFilterQuery {
     status?: LeadStatus | undefined;
     locale?: Locale | undefined;
@@ -219,6 +256,9 @@ export interface LeadFilterQuery {
 export interface UpdateLeadInput {
     status?: LeadStatus | undefined;
     adminNotes?: string | undefined;
+    markNotSpam?: boolean | undefined;
+    markAsSpam?: boolean | undefined;
+    blockSenderDomain?: boolean | undefined;
 }
 export interface WebhookTestResult {
     ok: boolean;
@@ -258,6 +298,46 @@ export interface AnalyticsDailyPoint {
     enViews: number;
     arViews: number;
     botViews: number;
+    humanViews: number;
+    avgScrollPct: number;
+}
+export interface AnalyticsPeriodComparison {
+    days: number;
+    prevPageviews: number;
+    pageviewsDelta: number;
+    pageviewsDeltaPct: number | null;
+    prevHumanViews: number;
+    humanViewsDelta: number;
+    humanViewsDeltaPct: number | null;
+    prevUniqueSessions: number;
+    uniqueSessionsDelta: number;
+    uniqueSessionsDeltaPct: number | null;
+    prevConversions: number;
+    conversionsDelta: number;
+    conversionsDeltaPct: number | null;
+    prevAvgScrollPct: number;
+    avgScrollDelta: number;
+}
+export interface AnalyticsFunnelStage {
+    key: string;
+    label: string;
+    count: number;
+    conversionFromPrevPct: number;
+    dropOffPct: number;
+    shareOfTotalPct: number;
+}
+export interface AnalyticsWeekdayPoint {
+    day: string;
+    views: number;
+    sessions: number;
+    conversions: number;
+}
+export interface AnalyticsInsightItem {
+    badge: string;
+    headline: string;
+    metric: string;
+    body: string;
+    tone: 'positive' | 'neutral' | 'attention';
 }
 export interface AnalyticsSectionMetric {
     sectionKey: string;
@@ -417,6 +497,12 @@ export interface AnalyticsSummary {
         enPct: number;
         arPct: number;
     };
+    comparison: AnalyticsPeriodComparison;
+    funnel: AnalyticsFunnelStage[];
+    weekdayDistribution: AnalyticsWeekdayPoint[];
+    peakViewsDay: string;
+    peakConversionsDay: string;
+    insights: AnalyticsInsightItem[];
     topPages: AnalyticsTopPage[];
     dailySeries: AnalyticsDailyPoint[];
     topSections: AnalyticsSectionMetric[];

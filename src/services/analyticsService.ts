@@ -20,12 +20,16 @@ import type {
   AnalyticsDeviceMetric,
   AnalyticsEventType,
   AnalyticsFingerprintRecord,
+  AnalyticsFunnelStage,
+  AnalyticsInsightItem,
   AnalyticsOsMetric,
+  AnalyticsPeriodComparison,
   AnalyticsPlatformMetric,
   AnalyticsReferrerMetric,
   AnalyticsSectionMetric,
   AnalyticsSummary,
   AnalyticsTopPage,
+  AnalyticsWeekdayPoint,
   BotCategory,
   DeviceClass,
   Locale,
@@ -1152,11 +1156,25 @@ function pct(part: number, total: number): number {
   return total > 0 ? Number(((part / total) * 100).toFixed(1)) : 0;
 }
 
+function deltaPct(current: number, previous: number): number | null {
+  if (previous <= 0) return current > 0 ? 100 : null;
+  return Number((((current - previous) / previous) * 100).toFixed(1));
+}
+
+const WEEKDAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
 export async function getAnalyticsSummary(daysInput = 30): Promise<AnalyticsSummary> {
   const days = Math.min(365, Math.max(1, Math.floor(daysInput)));
-  const sinceIso = new Date(Date.now() - days * 86_400_000).toISOString();
-  const { analyticsEvents, analyticsVisits, analyticsSectionReads, analyticsClicks } =
-    getCollections();
+  const nowMs = Date.now();
+  const sinceIso = new Date(nowMs - days * 86_400_000).toISOString();
+  const prevSinceIso = new Date(nowMs - days * 2 * 86_400_000).toISOString();
+  const {
+    analyticsEvents,
+    analyticsVisits,
+    analyticsSectionReads,
+    analyticsClicks,
+    contactLeads,
+  } = getCollections();
 
   const [
     eventTotalsAgg,
@@ -1178,6 +1196,12 @@ export async function getAnalyticsSummary(daysInput = 30): Promise<AnalyticsSumm
     clickAgg,
     recentVisitDocs,
     recentEventDocs,
+    prevEventTotalsAgg,
+    prevVisitTotalsAgg,
+    engagedVisitsAgg,
+    dailyVisitScrollAgg,
+    clickStatsAgg,
+    spamBlockedCount,
   ] = await Promise.all([
     // 1. Pageviews, Conversions, Locale, Bot Split, Event-level Unique Fingerprints
     analyticsEvents
@@ -1617,6 +1641,91 @@ export async function getAnalyticsSummary(daysInput = 30): Promise<AnalyticsSumm
       .sort({ createdAt: -1 })
       .limit(25)
       .toArray(),
+
+    // 18. Previous Period Event Totals (for real period-over-period deltas)
+    analyticsEvents
+      .aggregate<{ pageviews: number; conversions: number; humanViews: number }>([
+        { $match: { createdAt: { $gte: prevSinceIso, $lt: sinceIso } } },
+        {
+          $group: {
+            _id: null,
+            pageviews: { $sum: { $cond: [{ $eq: ['$eventType', 'pageview'] }, 1, 0] } },
+            conversions: { $sum: { $cond: [{ $eq: ['$eventType', 'conversion'] }, 1, 0] } },
+            humanViews: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $eq: ['$eventType', 'pageview'] }, { $ne: ['$isBot', true] }] },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ])
+      .toArray(),
+
+    // 19. Previous Period Visit Totals
+    analyticsVisits
+      .aggregate<{ sessions: string[]; avgScrollPct: number | null }>([
+        { $match: { createdAt: { $gte: prevSinceIso, $lt: sinceIso } } },
+        {
+          $group: {
+            _id: null,
+            sessions: { $addToSet: '$sessionId' },
+            avgScrollPct: { $avg: '$maxScrollPct' },
+          },
+        },
+      ])
+      .toArray(),
+
+    // 20. Engaged Human Visits (duration >= 10s OR scroll >= 35%) for Visitor Funnel
+    analyticsVisits
+      .aggregate<{ engagedVisits: number }>([
+        {
+          $match: {
+            createdAt: { $gte: sinceIso },
+            isBot: { $ne: true },
+            $or: [{ durationMs: { $gte: 10_000 } }, { maxScrollPct: { $gte: 35 } }],
+          },
+        },
+        { $count: 'engagedVisits' },
+      ])
+      .toArray(),
+
+    // 21. Daily Avg Scroll Depth (for Stepped Trend card)
+    analyticsVisits
+      .aggregate<{ _id: string; avgScrollPct: number | null; sessions: string[] }>([
+        { $match: { createdAt: { $gte: sinceIso } } },
+        {
+          $group: {
+            _id: { $substrBytes: ['$createdAt', 0, 10] },
+            avgScrollPct: { $avg: '$maxScrollPct' },
+            sessions: { $addToSet: '$sessionId' },
+          },
+        },
+      ])
+      .toArray(),
+
+    // 22. Total CTA Click Interactions (distinct visiting sessions + raw clicks) for Visitor Funnel
+    analyticsClicks
+      .aggregate<{ totalClicks: number; distinctVisits: string[] }>([
+        { $match: { createdAt: { $gte: sinceIso } } },
+        {
+          $group: {
+            _id: null,
+            totalClicks: { $sum: 1 },
+            distinctVisits: { $addToSet: '$visitId' },
+          },
+        },
+      ])
+      .toArray(),
+
+    // 23. Quarantined Spam Leads in Window (for Live Insights)
+    contactLeads.countDocuments({
+      createdAt: { $gte: sinceIso },
+      $or: [{ status: 'Spam' }, { isSpam: true }],
+    }),
   ]);
 
   const evTotals = eventTotalsAgg[0];
@@ -1671,14 +1780,27 @@ export async function getAnalyticsSummary(daysInput = 30): Promise<AnalyticsSumm
     };
   });
 
-  const dailySeries: AnalyticsDailyPoint[] = dailyAgg.map((row) => ({
-    date: row._id,
-    pageviews: row.pageviews,
-    conversions: row.conversions,
-    enViews: row.enViews,
-    arViews: row.arViews,
-    botViews: row.botViews,
-  }));
+  const scrollByDate = new Map<string, { avgScrollPct: number; sessionCount: number }>();
+  for (const row of dailyVisitScrollAgg) {
+    scrollByDate.set(row._id, {
+      avgScrollPct: Math.round(row.avgScrollPct ?? 0),
+      sessionCount: row.sessions?.length ?? 0,
+    });
+  }
+
+  const dailySeries: AnalyticsDailyPoint[] = dailyAgg.map((row) => {
+    const humanForDay = Math.max(0, row.pageviews - row.botViews);
+    return {
+      date: row._id,
+      pageviews: row.pageviews,
+      conversions: row.conversions,
+      enViews: row.enViews,
+      arViews: row.arViews,
+      botViews: row.botViews,
+      humanViews: humanForDay,
+      avgScrollPct: scrollByDate.get(row._id)?.avgScrollPct ?? 0,
+    };
+  });
 
   const topSections: AnalyticsSectionMetric[] = sectionAgg.map((row) => ({
     sectionKey: row._id.sectionKey,
@@ -1855,6 +1977,180 @@ export async function getAnalyticsSummary(daysInput = 30): Promise<AnalyticsSumm
 
   recentFingerprints.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+  // Period-over-period comparison
+  const prevEv = prevEventTotalsAgg[0];
+  const prevVis = prevVisitTotalsAgg[0];
+  const prevPageviews = prevEv?.pageviews ?? 0;
+  const prevHumanViews = prevEv?.humanViews ?? 0;
+  const prevConversions = prevEv?.conversions ?? 0;
+  const prevUniqueSessions = prevVis?.sessions?.length ?? 0;
+  const prevAvgScrollPct = Math.round(prevVis?.avgScrollPct ?? 0);
+
+  const comparison: AnalyticsPeriodComparison = {
+    days,
+    prevPageviews,
+    pageviewsDelta: pageviews - prevPageviews,
+    pageviewsDeltaPct: deltaPct(pageviews, prevPageviews),
+    prevHumanViews,
+    humanViewsDelta: humanViews - prevHumanViews,
+    humanViewsDeltaPct: deltaPct(humanViews, prevHumanViews),
+    prevUniqueSessions,
+    uniqueSessionsDelta: uniqueSessions - prevUniqueSessions,
+    uniqueSessionsDeltaPct: deltaPct(uniqueSessions, prevUniqueSessions),
+    prevConversions,
+    conversionsDelta: conversions - prevConversions,
+    conversionsDeltaPct: deltaPct(conversions, prevConversions),
+    prevAvgScrollPct,
+    avgScrollDelta: avgScrollPct - prevAvgScrollPct,
+  };
+
+  // 5-Stage Visitor-to-Lead Funnel
+  const rawEngaged = engagedVisitsAgg[0]?.engagedVisits ?? 0;
+  const rawCtaVisitors = clickStatsAgg[0]?.distinctVisits?.length ?? 0;
+  const rawTotalClicks = clickStatsAgg[0]?.totalClicks ?? 0;
+  const ctaStageCount = Math.max(rawCtaVisitors, Math.min(rawTotalClicks, Math.max(rawEngaged, humanViews)));
+  const engagedStageCount = Math.min(humanViews, Math.max(rawEngaged, ctaStageCount, conversions));
+
+  const funnelRaw: Array<{ key: string; label: string; count: number }> = [
+    { key: 'total_views', label: 'Total Visits', count: pageviews },
+    { key: 'human_views', label: 'Human Visits', count: humanViews },
+    { key: 'engaged', label: 'Engaged Readers', count: engagedStageCount },
+    { key: 'cta_clicks', label: 'CTA Interactions', count: Math.min(engagedStageCount || humanViews, ctaStageCount) },
+    { key: 'qualified_leads', label: 'Qualified Leads', count: conversions },
+  ];
+
+  const funnel: AnalyticsFunnelStage[] = funnelRaw.map((stage, idx) => {
+    const prevCount = idx === 0 ? stage.count : funnelRaw[idx - 1]!.count;
+    const convPct =
+      idx === 0
+        ? stage.count > 0
+          ? 100
+          : 0
+        : prevCount > 0
+          ? Number(Math.min(100, (stage.count / prevCount) * 100).toFixed(1))
+          : 0;
+    const dropPct = idx === 0 ? 0 : prevCount > 0 ? Number(Math.max(0, 100 - convPct).toFixed(1)) : 0;
+    return {
+      key: stage.key,
+      label: stage.label,
+      count: stage.count,
+      conversionFromPrevPct: convPct,
+      dropOffPct: dropPct,
+      shareOfTotalPct: pct(stage.count, pageviews),
+    };
+  });
+
+  // Weekday distribution (Mon..Sun) for Dot-Matrix Sparklines
+  const weekdayMap = new Map<string, { views: number; sessions: number; conversions: number }>();
+  for (const d of WEEKDAY_ORDER) {
+    weekdayMap.set(d, { views: 0, sessions: 0, conversions: 0 });
+  }
+  const JS_DAY_TO_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+  for (const pt of dailySeries) {
+    const dt = new Date(`${pt.date}T12:00:00Z`);
+    if (Number.isNaN(dt.getTime())) continue;
+    const label = JS_DAY_TO_LABEL[dt.getUTCDay()] ?? 'Mon';
+    const bucket = weekdayMap.get(label);
+    if (!bucket) continue;
+    bucket.views += pt.pageviews;
+    bucket.sessions += scrollByDate.get(pt.date)?.sessionCount ?? 0;
+    bucket.conversions += pt.conversions;
+  }
+
+  const weekdayDistribution: AnalyticsWeekdayPoint[] = WEEKDAY_ORDER.map((day) => {
+    const b = weekdayMap.get(day)!;
+    return { day, views: b.views, sessions: b.sessions, conversions: b.conversions };
+  });
+
+  let peakViewsDay = '—';
+  let bestViews = 0;
+  let peakConversionsDay = '—';
+  let bestConversions = 0;
+  for (const w of weekdayDistribution) {
+    if (w.views > bestViews) {
+      bestViews = w.views;
+      peakViewsDay = w.day;
+    }
+    if (w.conversions > bestConversions) {
+      bestConversions = w.conversions;
+      peakConversionsDay = w.day;
+    }
+  }
+
+  // Live Computed Insights for the atmospheric Spotlight Card
+  const humanSharePct = pct(humanViews, pageviews);
+  const topCountry = topCountries[0];
+  const topPlatform = topPlatforms[0];
+  const topPage = topPages[0];
+  const insights: AnalyticsInsightItem[] = [];
+
+  insights.push({
+    badge: 'Traffic quality',
+    metric: `${humanSharePct}%`,
+    headline:
+      pageviews > 0
+        ? `${humanSharePct}% of site traffic passed automated bot checks`
+        : 'Traffic quality monitor is live and ready',
+    body:
+      pageviews > 0
+        ? `${humanViews.toLocaleString('en-US')} human visits out of ${pageviews.toLocaleString('en-US')} total views in the last ${days} days${
+            comparison.humanViewsDeltaPct !== null && comparison.prevHumanViews > 0
+              ? ` (${comparison.humanViewsDeltaPct >= 0 ? '+' : ''}${comparison.humanViewsDeltaPct}% vs prior ${days}d).`
+              : '.'
+          }`
+        : 'Real-time visitor fingerprinting, bot scoring, and period deltas populate automatically as visitors arrive.',
+    tone: humanSharePct >= 70 || pageviews === 0 ? 'positive' : 'attention',
+  });
+
+  if (spamBlockedCount > 0 || conversions > 0) {
+    insights.push({
+      badge: 'Lead hygiene',
+      metric:
+        spamBlockedCount > 0
+          ? `${spamBlockedCount} blocked`
+          : `${conversionRate}%`,
+      headline:
+        spamBlockedCount > 0
+          ? `Quarantined ${spamBlockedCount} spam / ad ${spamBlockedCount === 1 ? 'pitch' : 'pitches'} before Google Sheets`
+          : `${conversions} qualified ${conversions === 1 ? 'lead' : 'leads'} captured at ${conversionRate}% conversion`,
+      body:
+        spamBlockedCount > 0
+          ? `${conversions} clean ${conversions === 1 ? 'inquiry' : 'inquiries'} reached your inbox while automated SEO/marketing ads stayed out of your spreadsheet.`
+          : `Average visitor spent ${avgVisitSec}s on page with ${avgScrollPct}% scroll depth across ${uniqueSessions} unique sessions.`,
+      tone: 'positive',
+    });
+  }
+
+  if (topCountry || topPlatform) {
+    insights.push({
+      badge: 'Audience reach',
+      metric: topCountry ? `${topCountry.sharePct}%` : `${topPlatform?.sharePct ?? 0}%`,
+      headline: topCountry
+        ? `${topCountry.countryName} leads regional visits (${topCountry.visits.toLocaleString('en-US')})`
+        : `${topPlatform?.platform ?? 'Direct'} drives top referral traffic`,
+      body: `Bilingual split is ${enPct}% English / ${arPct}% Arabic${
+        topPlatform ? `, led by ${topPlatform.platform} (${topPlatform.sharePct}% share)` : ''
+      }${topPage ? ` with ${topPage.path} as the #1 landing route.` : '.'}`,
+      tone: 'neutral',
+    });
+  }
+
+  if (insights.length < 3) {
+    insights.push({
+      badge: 'Engagement',
+      metric: `${avgScrollPct}%`,
+      headline:
+        avgScrollPct > 0
+          ? `Visitors read through ${avgScrollPct}% of page content on average`
+          : 'Deep scroll & section-read telemetry active',
+      body:
+        topPage
+          ? `Top route ${topPage.path} drew ${topPage.views.toLocaleString('en-US')} views with ${pagesPerSession} pages per session.`
+          : 'Track section dwell times, CTA clicks, and regional interest across EN & AR pages.',
+      tone: 'neutral',
+    });
+  }
+
   return {
     totals: {
       pageviews,
@@ -1878,6 +2174,12 @@ export async function getAnalyticsSummary(daysInput = 30): Promise<AnalyticsSumm
       enPct,
       arPct,
     },
+    comparison,
+    funnel,
+    weekdayDistribution,
+    peakViewsDay,
+    peakConversionsDay,
+    insights,
     topPages,
     dailySeries,
     topSections,

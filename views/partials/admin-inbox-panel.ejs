@@ -1,21 +1,12 @@
 <%
   const initialLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
-  const currentSettings = typeof settings !== 'undefined' && settings ? settings : {
-    webhookUrl: '',
-    webhookSecretSet: false,
-    googleSheetUrl: '',
-    googleSheetId: '',
-    googleSheetTab: '',
-    googleSheetTitle: '',
-    googleServiceAccountEmail: '',
-    googleServiceAccountConfigured: false,
-    googleServiceAccountSource: 'none'
-  };
-  const newCount = initialLeads.filter(function (l) { return l && l.status === 'New'; }).length;
-  const repliedCount = initialLeads.filter(function (l) { return l && l.status === 'Replied'; }).length;
-  const syncedCount = initialLeads.filter(function (l) { return l && l.webhookStatus === 'synced'; }).length;
-  const gsheetReady = Boolean(currentSettings.googleSheetId && currentSettings.googleServiceAccountConfigured);
-  const gsheetPartial = Boolean(currentSettings.googleSheetId || currentSettings.googleServiceAccountConfigured);
+  const qualifiedLeads = initialLeads.filter(function (l) { return l && l.status !== 'Spam' && !l.isSpam; });
+  const spamLeads = initialLeads.filter(function (l) { return l && (l.status === 'Spam' || l.isSpam); });
+  const activeLeads = qualifiedLeads.filter(function (l) { return l && l.status !== 'Archived'; });
+  const newCount = qualifiedLeads.filter(function (l) { return l && l.status === 'New'; }).length;
+  const repliedCount = qualifiedLeads.filter(function (l) { return l && l.status === 'Replied'; }).length;
+  const spamCount = spamLeads.length;
+  const v = typeof visuals !== 'undefined' && visuals ? visuals : null;
 
   function formatLeadDate(iso) {
     try {
@@ -41,74 +32,108 @@
         return { label: 'Failed', cls: 'badge-error' };
       case 'pending':
         return { label: 'Pending', cls: 'badge-warning' };
+      case 'skipped_spam':
+        return { label: 'Blocked (Spam)', cls: 'badge-error badge-soft' };
       default:
         return { label: 'Not Configured', cls: 'badge-ghost border border-base-content/15 text-base-content/70' };
     }
   }
 %>
-<div class="space-y-8">
-  <!-- Header & Export -->
+<div class="space-y-7">
+  <!-- Header & Actions -->
   <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
       <div class="flex flex-wrap items-center gap-2.5">
-        <h2 id="admin-inbox-heading" class="font-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.03em] text-base-content">
+        <h2 id="admin-inbox-heading" class="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.03em] text-base-content">
           Lead inbox
         </h2>
-        <span id="inbox-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-base-200 text-base-content/70 tabular-nums">
-          <%= initialLeads.length %> <%= initialLeads.length === 1 ? 'lead' : 'leads' %>
+        <span id="inbox-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-base-200 text-base-content/75 tabular-nums">
+          <%= activeLeads.length %> <%= activeLeads.length === 1 ? 'lead' : 'leads' %>
         </span>
       </div>
       <p class="text-sm text-base-content/60 mt-1">
-        Review inquiries from English and Arabic contact forms, update follow-up status, and sync rows straight into Google Sheets.
+        Review qualified English and Arabic inquiries. Detected ads and cold SEO pitches are automatically quarantined in the Spam pill.
       </p>
     </div>
 
-    <a
-      id="export-csv-btn"
-      href="/api/admin/leads/export.csv"
-      download="insource-leads.csv"
-      class="btn btn-outline btn-sm h-9 rounded-full border-base-content/15 font-medium gap-2 shrink-0 px-4"
-    >
-      <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="7 10 12 15 17 10" />
-        <line x1="12" x2="12" y1="15" y2="3" />
-      </svg>
-      <span>Export CSV</span>
-    </a>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button
+        id="inbox-scan-spam-btn"
+        type="button"
+        class="btn btn-ghost btn-sm h-9 rounded-full border border-base-content/15 font-medium gap-1.5 px-3.5"
+        title="Scan unreviewed leads against your active spam rules"
+      >
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+        <span>Scan spam</span>
+      </button>
+
+      <a
+        id="export-csv-btn"
+        href="/api/admin/leads/export.csv"
+        download="insource-leads.csv"
+        class="btn btn-outline btn-sm h-9 rounded-full border-base-content/15 font-medium gap-1.5 px-4"
+      >
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        <span>Export CSV</span>
+      </a>
+    </div>
   </div>
 
-  <!-- Clean Rounded Lead Summary Cards -->
+  <!-- Elevated Summary Cards -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
-      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Total leads</p>
-      <p id="inbox-stat-total" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= initialLeads.length %></p>
+    <div class="dash-card p-4">
+      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Qualified leads</p>
+      <p id="inbox-stat-total" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= qualifiedLeads.length %></p>
     </div>
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
+    <div class="dash-card p-4">
       <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Awaiting reply</p>
       <p id="inbox-stat-new" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]"><%= newCount %></p>
     </div>
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
+    <div class="dash-card p-4">
       <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Replied</p>
       <p id="inbox-stat-replied" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= repliedCount %></p>
     </div>
-    <div class="rounded-2xl border border-base-content/10 bg-base-200/40 p-4">
-      <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Synced to Sheet / Hook</p>
-      <p id="inbox-stat-synced" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content"><%= syncedCount %></p>
+    <div class="dash-card p-4">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-[11px] sm:text-xs font-medium text-base-content/60">Quarantined spam</p>
+        <span class="badge badge-xs badge-ghost text-[10px] text-base-content/60">Skipped sync</span>
+      </div>
+      <p id="inbox-stat-spam" class="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums <%= spamCount > 0 ? 'text-error' : 'text-base-content' %>"><%= spamCount %></p>
     </div>
   </div>
 
-  <!-- 1. Contact Leads Inbox -->
+  <!-- Contact Leads Table -->
   <div class="space-y-4">
-    <!-- Quick Status Pills (Hide Archived by Default in Active View) -->
-    <div class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
-      <div id="inbox-quick-pills" class="inline-flex items-center gap-1.5 p-1 rounded-full bg-base-200/70 border border-base-content/10 min-w-max">
-        <button type="button" data-inbox-pill="active" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium bg-[#95eb4b] text-[#0b120e]">Active</button>
-        <button type="button" data-inbox-pill="New" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">New</button>
-        <button type="button" data-inbox-pill="Replied" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">Replied</button>
-        <button type="button" data-inbox-pill="Archived" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">Archived</button>
-        <button type="button" data-inbox-pill="" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">All</button>
+    <!-- Quick Status Pills + Integrations Shortcut -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto max-w-full">
+        <div id="inbox-quick-pills" class="inline-flex items-center gap-1.5 p-1 rounded-full bg-base-200/70 border border-base-content/10 min-w-max">
+          <button type="button" data-inbox-pill="active" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium bg-[#95eb4b] text-[#0b120e]">Active</button>
+          <button type="button" data-inbox-pill="New" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">New</button>
+          <button type="button" data-inbox-pill="Replied" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">Replied</button>
+          <button type="button" data-inbox-pill="Archived" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">Archived</button>
+          <button type="button" data-inbox-pill="Spam" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70 gap-1.5">
+            <span>Spam</span>
+            <span id="inbox-pill-spam-count" class="badge badge-xs border-0 tabular-nums font-bold <%= spamCount > 0 ? 'bg-error/15 text-error' : 'bg-base-300 text-base-content/65' %>"><%= spamCount %></span>
+          </button>
+          <button type="button" data-inbox-pill="" class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 font-medium btn-ghost text-base-content/70">All</button>
+        </div>
       </div>
+
+      <button
+        type="button"
+        id="inbox-open-integrations-btn"
+        class="btn btn-ghost btn-xs h-8 rounded-full text-xs text-base-content/65 hover:text-base-content gap-1 px-3"
+      >
+        <span>Google Sheets &amp; Spam Rules</span>
+        <span aria-hidden="true">→</span>
+      </button>
     </div>
 
     <!-- Filter Toolbar -->
@@ -136,6 +161,7 @@
         <option value="New">New</option>
         <option value="Replied">Replied</option>
         <option value="Archived">Archived</option>
+        <option value="Spam">Spam</option>
       </select>
 
       <select
@@ -149,29 +175,29 @@
       </select>
     </div>
 
-    <!-- Responsive Leads Table (Cards on Phone, Table on Desktop) -->
-    <div class="md:overflow-x-auto md:rounded-2xl md:border md:border-base-content/10 md:bg-base-100">
+    <!-- Responsive Leads Table -->
+    <div class="md:overflow-x-auto md:dash-card md:p-0 overflow-hidden">
       <table class="table table-sm lg:table-md w-full block md:table">
         <thead class="hidden md:table-header-group">
-          <tr class="bg-base-200/50 text-xs font-medium text-base-content/60 border-b border-base-content/10">
+          <tr class="bg-base-200/45 text-xs font-medium text-base-content/60 border-b border-base-content/10">
             <th>Ref &amp; date</th>
             <th>Contact</th>
             <th>Lang</th>
-            <th>Focus area</th>
+            <th>Focus &amp; signals</th>
             <th>Status</th>
             <th>Sync</th>
             <th class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody id="inbox-leads-tbody" class="block md:table-row-group space-y-3 md:space-y-0">
-          <% if (initialLeads.length === 0) { %>
+          <% if (activeLeads.length === 0) { %>
             <tr id="inbox-empty-row" class="block md:table-row">
               <td colspan="7" class="block md:table-cell text-center py-12 text-sm text-base-content/55">
-                No contact leads match the current filters.
+                No active contact leads right now.<%= spamCount > 0 ? (' (' + spamCount + ' quarantined in Spam)') : '' %>
               </td>
             </tr>
           <% } else { %>
-            <% initialLeads.forEach(function (lead) { const sync = syncMeta(lead.webhookStatus); const isArchived = lead.status === 'Archived'; %>
+            <% activeLeads.forEach(function (lead) { const sync = syncMeta(lead.webhookStatus); const isArchived = lead.status === 'Archived'; const isSpam = lead.status === 'Spam' || lead.isSpam; %>
               <tr data-lead-id="<%= lead.id %>" class="block md:table-row rounded-2xl border border-base-content/10 md:border-0 md:border-b md:border-base-content/8 bg-base-100 p-4 md:p-0 hover:bg-base-200/35 align-top">
                 <td class="block md:table-cell p-0 md:py-3 md:px-3 md:whitespace-nowrap">
                   <div class="flex items-center justify-between gap-2 md:block">
@@ -207,10 +233,15 @@
                     <%= (lead.locale || 'en').toUpperCase() %>
                   </span>
                 </td>
-                <td class="block md:table-cell p-0 pt-2 md:py-3 md:px-3 md:min-w-[150px]">
+                <td class="block md:table-cell p-0 pt-2 md:py-3 md:px-3 md:min-w-[160px]">
                   <div class="text-xs sm:text-sm font-medium text-base-content"><%= lead.focusArea %></div>
                   <% if (lead.monthlyVolume) { %>
                     <div class="text-xs text-base-content/60 mt-0.5"><%= lead.monthlyVolume %></div>
+                  <% } %>
+                  <% if (lead.spamScore > 0) { %>
+                    <div class="mt-1.5 flex items-center gap-1.5">
+                      <%- v ? v.riskMeter(lead.spamScore) : ('<span class="badge badge-xs badge-ghost">Score ' + lead.spamScore + '</span>') %>
+                    </div>
                   <% } %>
                 </td>
                 <td class="block md:table-cell p-0 pt-3 md:py-3 md:px-3">
@@ -222,6 +253,7 @@
                     <option value="New" <%= lead.status === 'New' ? 'selected' : '' %>>New</option>
                     <option value="Replied" <%= lead.status === 'Replied' ? 'selected' : '' %>>Replied</option>
                     <option value="Archived" <%= lead.status === 'Archived' ? 'selected' : '' %>>Archived</option>
+                    <option value="Spam" <%= lead.status === 'Spam' ? 'selected' : '' %>>Spam</option>
                   </select>
                 </td>
                 <td class="hidden md:table-cell md:min-w-[165px]">
@@ -240,7 +272,7 @@
                   <% } %>
                 </td>
                 <td class="block md:table-cell p-0 pt-3 mt-3 border-t border-base-content/8 md:border-0 md:mt-0 md:py-3 md:px-3 md:text-end md:whitespace-nowrap">
-                  <div class="flex flex-wrap md:inline-flex md:justify-end gap-1.5">
+                  <div class="flex flex-wrap md:flex-nowrap md:inline-flex md:justify-end gap-1.5">
                     <button
                       type="button"
                       data-lead-brief-btn="<%= lead.id %>"
@@ -248,21 +280,45 @@
                     >
                       Brief
                     </button>
-                    <button
-                      type="button"
-                      data-lead-retry-btn="<%= lead.id %>"
-                      class="btn btn-xs h-8 md:h-6 btn-outline rounded-full border-base-content/15 flex-1 md:flex-none"
-                    >
-                      Retry sync
-                    </button>
-                    <button
-                      type="button"
-                      data-lead-archive-btn="<%= lead.id %>"
-                      data-lead-archive-target="<%= isArchived ? 'New' : 'Archived' %>"
-                      class="btn btn-xs h-8 md:h-6 rounded-full <%= isArchived ? 'btn-ghost border border-[#95eb4b]/40 text-[#233927] dark:text-[#95eb4b]' : 'btn-ghost border border-base-content/12 text-base-content/70 hover:text-error' %> flex-1 md:flex-none"
-                    >
-                      <%= isArchived ? 'Restore' : 'Archive' %>
-                    </button>
+                    <% if (!isSpam) { %>
+                      <button
+                        type="button"
+                        data-lead-retry-btn="<%= lead.id %>"
+                        class="btn btn-xs h-8 md:h-6 btn-outline rounded-full border-base-content/15 flex-1 md:flex-none"
+                      >
+                        Retry sync
+                      </button>
+                      <button
+                        type="button"
+                        data-lead-spam-btn="<%= lead.id %>"
+                        class="btn btn-xs h-8 md:h-6 btn-ghost rounded-full border border-error/25 text-error/85 hover:bg-error/10 flex-1 md:flex-none"
+                      >
+                        Spam
+                      </button>
+                      <button
+                        type="button"
+                        data-lead-archive-btn="<%= lead.id %>"
+                        data-lead-archive-target="<%= isArchived ? 'New' : 'Archived' %>"
+                        class="btn btn-xs h-8 md:h-6 rounded-full <%= isArchived ? 'btn-ghost border border-[#95eb4b]/40 text-[#233927] dark:text-[#95eb4b]' : 'btn-ghost border border-base-content/12 text-base-content/70 hover:text-error' %> flex-1 md:flex-none"
+                      >
+                        <%= isArchived ? 'Restore' : 'Archive' %>
+                      </button>
+                    <% } else { %>
+                      <button
+                        type="button"
+                        data-lead-not-spam-btn="<%= lead.id %>"
+                        class="btn btn-xs h-8 md:h-6 rounded-full bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b] font-semibold flex-1 md:flex-none"
+                      >
+                        Not spam
+                      </button>
+                      <button
+                        type="button"
+                        data-lead-delete-btn="<%= lead.id %>"
+                        class="btn btn-xs h-8 md:h-6 btn-ghost rounded-full border border-error/25 text-error flex-1 md:flex-none"
+                      >
+                        Delete
+                      </button>
+                    <% } %>
                   </div>
                 </td>
               </tr>
@@ -273,322 +329,7 @@
     </div>
   </div>
 
-  <!-- 2. Direct Google Sheets Sync (Paste Sheet Link + One-Time Service Account) -->
-  <div id="google-sheets-sync-card" class="rounded-2xl border border-base-content/10 bg-base-200/35 p-5 sm:p-6 space-y-5">
-    <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <h3 class="font-display text-base sm:text-lg font-semibold tracking-tight text-base-content">
-            Google Sheets direct sync
-          </h3>
-          <a
-            id="gsheet-open-link"
-            href="<%= currentSettings.googleSheetUrl || '#' %>"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-xs font-medium text-[#233927] dark:text-[#95eb4b] hover:underline <%= currentSettings.googleSheetUrl ? '' : 'hidden' %>"
-          >
-            <span id="gsheet-title-label"><%= currentSettings.googleSheetTitle || 'Open Sheet' %></span> ↗
-          </a>
-        </div>
-        <p class="text-xs text-base-content/60 mt-1 leading-relaxed max-w-3xl">
-          Just share your Google Sheet with the Service Account email below and paste the Sheet link. Insource automatically creates column headers, appends every new lead, and updates status &amp; notes in-place.
-        </p>
-      </div>
-      <span
-        id="gsheet-status-badge"
-        class="badge badge-sm font-medium shrink-0 mt-0.5 <%= gsheetReady ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : (gsheetPartial ? 'badge-warning badge-soft' : 'badge-ghost border border-base-content/15 text-base-content/65') %>"
-      >
-        <%= gsheetReady ? 'Google Sheet Connected' : (currentSettings.googleServiceAccountConfigured ? 'Paste Sheet Link' : (currentSettings.googleSheetId ? 'Needs Service Account' : 'Not Connected')) %>
-      </span>
-    </div>
-
-    <form id="google-sheets-form" class="space-y-5" novalidate>
-      <!-- Step 1: Service Account Email / Key -->
-      <div class="rounded-xl bg-base-100 border border-base-content/10 p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-[#233927] text-[#95eb4b] text-[11px] font-bold inline-flex items-center justify-center shrink-0">1</span>
-            <span class="text-xs font-semibold text-base-content">Google Service Account (share your Sheet with this email as Editor)</span>
-          </div>
-          <span
-            id="gsheet-sa-source-badge"
-            class="badge badge-xs <%= currentSettings.googleServiceAccountConfigured ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/55' %>"
-          >
-            <%= currentSettings.googleServiceAccountSource === 'env' ? 'Configured via Env' : (currentSettings.googleServiceAccountSource === 'db' ? 'Saved in MongoDB' : 'Not Set') %>
-          </span>
-        </div>
-
-        <!-- Configured Service Account Email Strip -->
-        <div
-          id="gsheet-sa-configured-box"
-          class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-base-200/50 border border-base-content/10 <%= currentSettings.googleServiceAccountConfigured ? '' : 'hidden' %>"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="text-[11px] text-base-content/55">Share your Google Sheet → Add as <strong>Editor</strong>:</p>
-            <p id="gsheet-sa-email-display" class="font-mono text-xs font-semibold text-base-content break-all mt-0.5 select-all">
-              <%= currentSettings.googleServiceAccountEmail || '' %>
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button
-              id="gsheet-copy-email-btn"
-              type="button"
-              class="btn btn-xs h-8 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-3.5"
-            >
-              Copy email
-            </button>
-            <button
-              id="gsheet-toggle-key-editor-btn"
-              type="button"
-              class="btn btn-xs h-8 btn-ghost rounded-full text-xs text-base-content/70 <%= currentSettings.googleServiceAccountSource === 'env' ? 'hidden' : '' %>"
-            >
-              Replace key
-            </button>
-            <button
-              id="gsheet-remove-key-btn"
-              type="button"
-              class="btn btn-xs h-8 btn-ghost rounded-full text-xs text-error hover:bg-error/10 <%= currentSettings.googleServiceAccountSource === 'db' ? '' : 'hidden' %>"
-            >
-              Remove
-            </button>
-          </div>
-        </div>
-
-        <!-- Key Loader / Paste Box (visible when not configured or replacing key) -->
-        <div
-          id="gsheet-sa-editor-box"
-          class="space-y-3 <%= currentSettings.googleServiceAccountConfigured ? 'hidden' : '' %>"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-xs text-base-content/65">
-              Load your Google Cloud Service Account <code class="font-mono text-[11px]">.json</code> key file (read locally in browser — encrypted at rest in MongoDB) or paste it below:
-            </p>
-            <div>
-              <input
-                id="gsheet-sa-file-input"
-                type="file"
-                accept=".json,application/json"
-                class="hidden"
-              />
-              <button
-                id="gsheet-sa-file-btn"
-                type="button"
-                class="btn btn-xs h-8 btn-outline rounded-full border-base-content/20 font-medium px-3.5"
-              >
-                Load .json key file
-              </button>
-            </div>
-          </div>
-
-          <textarea
-            id="gsheet-sa-json-input"
-            name="googleServiceAccountJson"
-            rows="3"
-            dir="ltr"
-            spellcheck="false"
-            placeholder='{"type":"service_account","client_email":"insource-leads@your-project.iam.gserviceaccount.com","private_key":"-----BEGIN PRIVATE KEY-----\n..."}'
-            class="textarea w-full rounded-xl font-mono text-[11px] bg-base-200/45 border-base-content/15 focus:border-primary"
-          ></textarea>
-
-          <details class="text-xs text-base-content/65">
-            <summary class="cursor-pointer font-medium text-base-content/80 hover:text-base-content select-none">
-              How to get a free Google Service Account key (60 seconds)
-            </summary>
-            <ol class="list-decimal ps-5 mt-2 space-y-1 leading-relaxed">
-              <li>Open <a href="https://console.cloud.google.com/apis/library/sheets.googleapis.com" target="_blank" rel="noopener noreferrer" class="link text-[#233927] dark:text-[#95eb4b]">Google Cloud Console → Google Sheets API</a> and click <strong>Enable</strong>.</li>
-              <li>Go to <strong>IAM &amp; Admin → Service Accounts</strong>, click <strong>Create Service Account</strong> (e.g. <code class="font-mono">insource-leads</code>).</li>
-              <li>Open the new account → <strong>Keys</strong> tab → <strong>Add Key → Create new key → JSON</strong> (downloads a <code class="font-mono">.json</code> file).</li>
-              <li>Load that <code class="font-mono">.json</code> file above (or set <code class="font-mono">GOOGLE_SERVICE_ACCOUNT_JSON</code> in your hosting env vars), then share your Google Sheet with its email as <strong>Editor</strong>.</li>
-            </ol>
-          </details>
-        </div>
-      </div>
-
-      <!-- Step 2: Paste Google Sheet Link -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-        <fieldset class="fieldset lg:col-span-8 p-0">
-          <label for="google-sheet-url-input" class="flex items-center gap-2 text-xs font-semibold text-base-content mb-1.5">
-            <span class="w-5 h-5 rounded-full bg-[#233927] text-[#95eb4b] text-[11px] font-bold inline-flex items-center justify-center shrink-0">2</span>
-            <span>Paste your Google Sheet link</span>
-          </label>
-          <input
-            id="google-sheet-url-input"
-            name="googleSheetUrl"
-            type="url"
-            inputmode="url"
-            dir="ltr"
-            autocomplete="off"
-            value="<%= currentSettings.googleSheetUrl || '' %>"
-            placeholder="https://docs.google.com/spreadsheets/d/1AbCdEf.../edit#gid=0"
-            class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-          <p class="text-[11px] text-base-content/55 mt-1">
-            Copy the normal link from your browser bar. Clear it and save to disconnect Google Sheets.
-          </p>
-        </fieldset>
-
-        <fieldset class="fieldset lg:col-span-4 p-0">
-          <label for="google-sheet-tab-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
-            Sheet tab name (optional)
-          </label>
-          <input
-            id="google-sheet-tab-input"
-            name="googleSheetTab"
-            type="text"
-            autocomplete="off"
-            value="<%= currentSettings.googleSheetTab || '' %>"
-            placeholder="Insource Leads (default)"
-            class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-          <p class="text-[11px] text-base-content/55 mt-1">
-            Always writes strictly to this tab (defaults to <strong>Insource Leads</strong> and creates it if missing).
-          </p>
-        </fieldset>
-      </div>
-
-      <!-- Actions Row -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button
-            id="save-google-sheet-btn"
-            type="submit"
-            class="btn btn-sm h-10 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-6"
-          >
-            Save &amp; connect sheet
-          </button>
-          <button
-            id="test-google-sheet-btn"
-            type="button"
-            class="btn btn-outline btn-sm h-10 rounded-full border-base-content/15 font-medium px-5"
-          >
-            Test &amp; set up columns
-          </button>
-          <button
-            id="sync-all-leads-btn"
-            type="button"
-            class="btn btn-ghost btn-sm h-10 rounded-full border border-base-content/12 font-medium px-4"
-          >
-            Sync unsynced leads
-          </button>
-        </div>
-        <p id="gsheet-unsaved-hint" class="hidden text-xs text-warning font-medium">
-          Unsaved changes — click "Save &amp; connect sheet" before testing.
-        </p>
-      </div>
-    </form>
-
-    <div id="gsheet-feedback" class="hidden" aria-live="polite"></div>
-  </div>
-
-  <!-- 3. Custom Webhook (Optional — Zapier, Make, n8n, or Custom CRM Endpoint) -->
-  <div class="rounded-2xl border border-base-content/10 bg-base-200/25 p-5 sm:p-6 space-y-5">
-    <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
-      <div>
-        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">
-          Custom webhook <span class="text-xs font-normal text-base-content/55">(optional — Zapier, Make, n8n, or CRM)</span>
-        </h3>
-        <p class="text-xs text-base-content/60 mt-1">
-          Optional JSON POST delivery to an external automation endpoint (works independently or alongside Google Sheets).
-        </p>
-      </div>
-      <span
-        id="webhook-config-badge"
-        class="badge badge-sm font-medium <%= currentSettings.webhookUrl ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost border border-base-content/15 text-base-content/65' %>"
-      >
-        <%= currentSettings.webhookUrl ? 'Endpoint Configured' : 'Not Configured' %>
-      </span>
-    </div>
-
-    <form id="webhook-settings-form" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end" novalidate>
-      <fieldset class="fieldset lg:col-span-7 p-0">
-        <label for="webhook-url-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
-          Webhook endpoint URL
-        </label>
-        <input
-          id="webhook-url-input"
-          name="webhookUrl"
-          type="url"
-          inputmode="url"
-          autocomplete="off"
-          value="<%= currentSettings.webhookUrl || '' %>"
-          placeholder="https://hooks.zapier.com/... or custom endpoint"
-          class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-        />
-        <p class="text-[11px] text-base-content/55 mt-1">
-          Clear the URL and save to disable webhook delivery.
-        </p>
-      </fieldset>
-
-      <fieldset class="fieldset lg:col-span-5 p-0">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <label for="webhook-secret-input" class="text-xs font-medium text-base-content/75">
-            Signing secret (optional)
-          </label>
-          <span
-            id="webhook-secret-status-badge"
-            class="badge badge-xs <%= currentSettings.webhookSecretSet ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/55' %>"
-          >
-            <%= currentSettings.webhookSecretSet ? 'Secret Set' : 'No Secret' %>
-          </span>
-        </div>
-        <div class="join w-full">
-          <input
-            id="webhook-secret-input"
-            name="webhookSecret"
-            type="password"
-            autocomplete="new-password"
-            value=""
-            placeholder="<%= currentSettings.webhookSecretSet ? 'Configured — leave blank to keep' : 'Optional HMAC-SHA256 secret' %>"
-            class="input h-10 join-item w-full rounded-s-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-          <button
-            id="toggle-webhook-secret-btn"
-            type="button"
-            class="btn h-10 btn-outline join-item rounded-e-xl border-base-content/15 text-xs"
-            aria-label="Show or hide signing secret"
-          >
-            Show
-          </button>
-        </div>
-        <label class="label cursor-pointer justify-start gap-2 text-[11px] text-base-content/60 pt-1">
-          <input
-            id="webhook-secret-clear"
-            type="checkbox"
-            class="checkbox checkbox-xs"
-            <%= currentSettings.webhookSecretSet ? '' : 'disabled' %>
-          />
-          <span>Clear stored secret on next save</span>
-        </label>
-      </fieldset>
-
-      <div class="lg:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button
-            id="save-settings-btn"
-            type="submit"
-            class="btn btn-sm h-10 rounded-full bg-base-content text-base-100 hover:opacity-90 border-0 font-semibold px-6"
-          >
-            Save webhook settings
-          </button>
-          <button
-            id="test-webhook-btn"
-            type="button"
-            class="btn btn-outline btn-sm h-10 rounded-full border-base-content/15 font-medium px-5"
-          >
-            Test delivery
-          </button>
-        </div>
-        <p id="webhook-unsaved-hint" class="hidden text-xs text-warning font-medium">
-          Unsaved URL edits — save settings before testing.
-        </p>
-      </div>
-    </form>
-
-    <div id="webhook-test-feedback" class="hidden" aria-live="polite"></div>
-  </div>
-
-  <!-- 4. View Brief & Editable Admin Notes Modal -->
+  <!-- View Brief, Spam Diagnostics & Editable Admin Notes Modal -->
   <dialog id="lead-brief-modal" class="modal">
     <div class="modal-box max-w-2xl bg-base-100 border border-base-content/12 rounded-2xl space-y-5 p-6">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-content/10 pb-4">
@@ -601,6 +342,25 @@
           <span id="lead-brief-locale" class="badge badge-sm badge-ghost font-mono uppercase"></span>
           <span id="lead-brief-sync-badge" class="badge badge-sm"></span>
         </div>
+      </div>
+
+      <!-- Spam Diagnostics Banner (populated dynamically when score > 0 or Spam) -->
+      <div id="lead-brief-spam-box" class="hidden rounded-xl p-3.5 border space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-semibold">
+            <span id="lead-brief-spam-title">Spam evaluation</span>
+            <span id="lead-brief-spam-score" class="badge badge-xs font-mono"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="lead-brief-not-spam-btn" class="hidden btn btn-xs rounded-full bg-[#95eb4b] text-[#0b120e] border-0 font-semibold px-3">
+              Not spam (restore &amp; sync)
+            </button>
+            <button type="button" id="lead-brief-block-domain-btn" class="hidden btn btn-xs btn-outline btn-error rounded-full px-3">
+              Mark spam &amp; block domain
+            </button>
+          </div>
+        </div>
+        <ul id="lead-brief-spam-reasons" class="list-disc ps-5 space-y-0.5 text-base-content/75"></ul>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-base-200/45 rounded-xl p-4 border border-base-content/10">
@@ -651,6 +411,7 @@
               <option value="New">New</option>
               <option value="Replied">Replied</option>
               <option value="Archived">Archived</option>
+              <option value="Spam">Spam</option>
             </select>
           </fieldset>
           <fieldset class="fieldset sm:col-span-2 p-0">

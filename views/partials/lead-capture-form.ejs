@@ -93,6 +93,20 @@
   <input type="hidden" name="sourcePage" value="<%= formSourcePage %>" />
   <input type="hidden" name="inquiryType" value="<%= formInquiryType %>" />
   <input type="hidden" name="monthlyVolume" value="<%= formInquiryType %>" />
+  <input type="hidden" name="_formToken" value="<%= typeof contactFormToken === 'string' ? contactFormToken : '' %>" />
+
+  <!-- Invisible bot honeypot trap (hidden from humans and assistive tech) -->
+  <div class="sr-only" aria-hidden="true">
+    <label for="<%= prefix %>-websiteUrl">Website URL</label>
+    <input
+      id="<%= prefix %>-websiteUrl"
+      type="text"
+      name="websiteUrl"
+      value=""
+      tabindex="-1"
+      autocomplete="off"
+    />
+  </div>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
