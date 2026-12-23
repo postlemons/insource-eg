@@ -362,7 +362,7 @@ exports.SITE_MEGA_MENU = {
 };
 exports.SITE_FOOTER = {
     en: {
-        ctaHeadline: 'READY TO BUILD\nAN UNSTOPPABLE PIPELINE?',
+        ctaHeadline: 'Ready to build\nan unstoppable pipeline?',
         ctaDescription: 'Start with a short call about your goals, your channels, or your target market.',
         ctaButtonText: 'Contact Us Now',
         ctaImageSrc: '/images/partnership-cta.webp',
@@ -371,7 +371,7 @@ exports.SITE_FOOTER = {
         hqLabel: 'Locations',
         emailLabel: 'Corporate Email',
         phoneLabel: '',
-        address: 'Egypt (Operations HQ): Cairo, Egypt · UAE: Dubai, UAE',
+        address: 'Cairo, Egypt (Ops HQ) · Dubai, UAE',
         email: 'info@insource-eg.com',
         phone: '',
         copyright: '© 2026 INSOURCE. ALL RIGHTS RESERVED.',

@@ -75,40 +75,19 @@
     steps: about.differentiators
   }) %>
 
-  <!-- 03 // OPEN BORDERLESS SUCCESS PARTNERS SHOWCASE -->
-  <section id="success-partners" aria-labelledby="about-partners-heading" class="py-20 sm:py-24 lg:py-32 bg-base-100 border-t border-base-content/10">
+  <!-- 03 // FULL-COLOR CIRCLING SUCCESS PARTNERS MARQUEE (Shared with Home page) -->
+  <section id="success-partners" aria-labelledby="about-partners-heading" class="py-20 sm:py-24 lg:py-32 bg-base-100 border-t border-base-content/10 overflow-x-clip">
+    <%- include('../partials/partner-logo-marquee', {
+      marqueeId: 'about-partner-marquee',
+      headingId: 'about-partners-heading',
+      heading: about.partnersHeading,
+      description: about.partnersSubtitle,
+      ariaLabel: about.partnersAriaLabel,
+      logos: partners,
+      rtlActive: rtlActive
+    }) %>
+
     <div class="max-w-[1380px] mx-auto px-4 sm:px-8">
-      <div class="max-w-2xl mb-12 lg:mb-16">
-        <h2
-          id="about-partners-heading"
-          class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content"
-        >
-          <%= about.partnersHeading %>
-        </h2>
-        <p class="mt-4 text-base text-base-content/65 leading-relaxed">
-          <%= about.partnersSubtitle %>
-        </p>
-      </div>
-
-      <!-- Full-Width Open Monochrome Partner Strip (Full Color on Hover) -->
-      <div class="editorial-partner-band">
-        <ul class="editorial-partner-grid" aria-label="<%= about.partnersAriaLabel %>">
-          <% partners.forEach(function(partner) { %>
-            <li class="editorial-partner-item" tabindex="0" title="<%= partner.name %>">
-              <img
-                src="<%= partner.logo %>"
-                alt="<%= partner.name %>"
-                width="160"
-                height="64"
-                loading="lazy"
-                decoding="async"
-                class="editorial-partner-logo"
-              />
-            </li>
-          <% }); %>
-        </ul>
-      </div>
-
       <!-- U.S. Market Verticals: Clean Open Hairline Grid -->
       <div id="us-experience" class="mt-20 lg:mt-24 pt-14 lg:pt-16 border-t border-base-content/10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">

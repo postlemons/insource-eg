@@ -8,14 +8,14 @@
   const rtlActive = typeof isRtl !== 'undefined' && Boolean(isRtl);
 
   const headerHeadline = rawLeadGen.headline
-    || (typeof ui !== 'undefined' && ui && ui.leadGen ? ui.leadGen.headline : 'HOW OUR LEAD GEN ENGINE WORKS');
+    || (typeof ui !== 'undefined' && ui && ui.leadGen ? ui.leadGen.headline : 'How our lead gen engine works');
 
   const canonicalStages = [
     {
       id: 'stage-01',
       stepLabel: '01.',
       num: '01',
-      title: 'MARKET INTELLIGENCE',
+      title: 'Market Intelligence',
       description: 'Deep total addressable market (TAM) mapping, buying-intent signal tracking, and sector benchmarking before outreach begins.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
@@ -26,7 +26,7 @@
       id: 'stage-02',
       stepLabel: '02.',
       num: '02',
-      title: 'ICP & ACCOUNT SETUP',
+      title: 'ICP & Account Setup',
       description: 'Firmographic, technographic, and revenue-tier filtering to lock in a verified, high-propensity target account list.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
@@ -37,7 +37,7 @@
       id: 'stage-03',
       stepLabel: '03.',
       num: '03',
-      title: 'DECISION-MAKER MAPPING',
+      title: 'Decision-Maker Mapping',
       description: 'Multi-threaded stakeholder discovery across C-suite, VP, and budget-holding buyers with verified direct contact paths.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
@@ -48,7 +48,7 @@
       id: 'stage-04',
       stepLabel: '04.',
       num: '04',
-      title: 'PERSONALIZED OUTREACH',
+      title: 'Personalized Outreach',
       description: 'Contextual, pain-led messaging engineered around each prospect’s operational triggers—zero generic blast sequences.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
@@ -59,7 +59,7 @@
       id: 'stage-05',
       stepLabel: '05.',
       num: '05',
-      title: 'MULTI-CHANNEL NURTURE',
+      title: 'Multi-Channel Nurture',
       description: 'Synchronized touchpoints across executive email, LinkedIn, and direct voice outreach to convert cold prospects into active conversations.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
@@ -70,7 +70,7 @@
       id: 'stage-06',
       stepLabel: '06.',
       num: '06',
-      title: 'RESULT QUALIFICATION',
+      title: 'Result Qualification',
       description: 'Live screening against your agreed standard: confirms real need, fit, and readiness to talk so only qualified prospects count.',
       bgColor: '#f2faec',
       borderColor: 'rgba(11, 18, 14, 0.10)',
@@ -81,7 +81,7 @@
       id: 'stage-07',
       stepLabel: '07.',
       num: '07',
-      title: 'MEETING DELIVERY',
+      title: 'Meeting Delivery',
       description: 'Warm calendar handoff complete with a pre-call intelligence brief, stakeholder notes, and confirmed decision-maker attendance.',
       bgColor: '#ebf7e2',
       borderColor: 'rgba(149, 235, 75, 0.65)',
@@ -198,7 +198,7 @@
     <div class="relative z-10 text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal-fade-up">
       <h2
         id="leadgen-workflow-heading"
-        class="font-display text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold uppercase tracking-tight leading-[1.04] text-base-content text-balance"
+        class="reveal-headline font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-medium tracking-[-0.03em] leading-[1.08] text-base-content text-balance"
       >
         <%= headerHeadline %>
       </h2>
@@ -253,11 +253,11 @@
 
             <!-- Centered Editorial Step Number, Title & Concise Copy -->
             <div data-stage-content="true" class="leadgen-stage-content relative z-10 text-center max-w-2xl mx-auto">
-              <div dir="ltr" class="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-[#0b120e] dark:text-[#95eb4b] leading-none mb-2.5 tabular-nums">
+              <div dir="ltr" class="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-[-0.03em] text-[#0b120e] dark:text-[#95eb4b] leading-none mb-2.5 tabular-nums">
                 <%= stage.stepLabel %>
               </div>
 
-              <h3 class="font-display text-2xl sm:text-3xl lg:text-[2.1rem] font-extrabold uppercase tracking-tight text-[#0b120e] dark:text-[#f5f8f3] leading-[1.08] text-balance">
+              <h3 class="font-display text-2xl sm:text-3xl lg:text-[2rem] font-medium tracking-[-0.025em] text-[#0b120e] dark:text-[#f5f8f3] leading-[1.12] text-balance">
                 <%= stage.title %>
               </h3>
 

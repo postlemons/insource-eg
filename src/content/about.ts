@@ -125,9 +125,9 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
           'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
       },
     ],
-    partnersHeading: 'Companies we have worked with.',
+    partnersHeading: 'Success Partners',
     partnersSubtitle:
-      'Exhibitions and events, technology, services and industry—plus US healthcare providers, US law firms, Saudi medical center, US solar, real estate, and roofing companies.',
+      'Trusted by exhibition organizers, technology firms, healthcare centers, and service leaders across MENA and the US.',
     partnersAriaLabel: 'Success partner logos',
     usHeading: 'US lead generation verticals.',
     usSubtitle:
@@ -242,9 +242,9 @@ export const ABOUT_PAGE: Record<Locale, AboutPageContent> = {
           'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
       },
     ],
-    partnersHeading: 'شركات عملنا معها.',
+    partnersHeading: 'شركاء النجاح',
     partnersSubtitle:
-      'المعارض والفعاليات، والتقنية والخدمات والصناعة—إلى جانب مزودي الرعاية الصحية في أمريكا، ومكاتب المحاماة الأمريكية، ومراكز طبية في السعودية، وشركات الطاقة الشمسية والعقارات والأسقف في أمريكا.',
+      'نعمل مع منظمي المعارض، وشركات التقنية، والمراكز الطبية، ورواد الخدمات عبر الشرق الأوسط والولايات المتحدة.',
     partnersAriaLabel: 'شعارات شركاء النجاح',
     usHeading: 'قطاعات توليد العملاء في السوق الأمريكي.',
     usSubtitle:

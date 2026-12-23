@@ -196,11 +196,16 @@
 
         <!-- Theme Switcher Icon -->
         <label
-          class="swap swap-rotate inline-grid place-items-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-base-200/70 hover:bg-base-200 border border-base-content/12 cursor-pointer text-base-content/85 hover:text-base-content transition-colors shrink-0"
+          class="swap swap-rotate theme-toggle-btn inline-grid place-items-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-base-200/70 hover:bg-base-200 border border-base-content/12 cursor-pointer text-base-content/85 hover:text-base-content shrink-0"
           title="<%= uiNav.themeSwitchTitle %>"
-          aria-label="<%= uiNav.themeSwitchAria %>"
         >
-          <input type="checkbox" value="winter" id="insource-theme-toggle" />
+          <input
+            type="checkbox"
+            value="winter"
+            id="insource-theme-toggle"
+            data-insource-theme-toggle
+            aria-label="<%= uiNav.themeSwitchAria %>"
+          />
           <svg
             aria-hidden="true"
             class="swap-off col-start-1 row-start-1 m-auto w-[18px] h-[18px] stroke-current fill-none"

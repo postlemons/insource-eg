@@ -7,7 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:css": "tailwindcss -i ./src/styles/input.css -o ./public/css/style.css --minify",
     "watch:css": "tailwindcss -i ./src/styles/input.css -o ./public/css/style.css --watch",
-    "dev:server": "tsx watch src/server.ts",
+    "dev:server": "NODE_ENV=development ENABLE_LIVE_RELOAD=1 tsx watch src/server.ts",
     "dev": "run-p watch:css dev:server",
     "build": "npm run build:css && tsc",
     "start": "node dist/server.js",

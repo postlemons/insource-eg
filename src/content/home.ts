@@ -73,7 +73,7 @@ export const HOME_HERO: Record<Locale, UiDictionary['hero']> = {
   en: {
     pageTitle: 'Insource | Contact Center & Sales Outsourcing',
     eyebrow: 'Every conversation counts.',
-    headline: 'OUTSOURCE IT. KEEP THE RESULTS.',
+    headline: 'Outsource it. Keep the results.',
     description:
       'Insource is a contact center and sales outsourcing company. We run your sales outreach, lead generation, and customer conversations, so you get the results without the burden.',
     primaryCtaText: 'TALK TO AN OPERATIONS EXPERT',
@@ -345,7 +345,7 @@ export const HOME_PILLARS: Record<Locale, UiDictionary['pillars']> = {
 export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
   en: {
     eyebrow: 'INDUSTRIES WE SERVE',
-    headline: 'INDUSTRIES WE SERVE ACROSS MENA & THE US',
+    headline: 'Industries we serve across MENA & the US',
     description:
       'Operational flows, outreach models, and customer journeys built around the realities of the industries we serve.',
     showMore: 'Show more',
@@ -354,14 +354,14 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
     allCtaText: 'EXPLORE ALL INDUSTRIES',
     allCtaHref: '/industries',
     hubTitle: 'Industry-Specific Operations | Insource',
-    hubHeroHeadline: 'DEEP EXPERTISE ACROSS HIGH-GROWTH SECTORS',
+    hubHeroHeadline: 'Deep expertise across high-growth sectors',
     hubHeroDescription:
       'Operational frameworks, customer journeys, and growth systems shaped around the realities of your market.',
     hubHeroImage: '/images/healthcare.webp',
     hubHeroImageAlt: 'Healthcare & Medical Aesthetics operations',
     hubPrimaryCta: 'Book A Strategy Session',
     hubSecondaryCta: 'Browse Sectors',
-    hubIntroHeading: 'CHOOSE WHERE YOU WANT TO GROW.',
+    hubIntroHeading: 'Choose where you want to grow.',
     hubHeroStats: [
       { value: '12 Verticals', label: 'Domain-Native Playbooks' },
       { value: 'MENA & US', label: 'Regional & U.S. Operations' },
@@ -369,7 +369,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
     items: [
       {
         slug: 'healthcare-medical-aesthetics',
-        title: 'HEALTHCARE & MEDICAL AESTHETICS',
+        title: 'Healthcare & Medical Aesthetics',
         subtitleTag: 'Patient booking & retention',
         description:
           'Structured patient coordination, appointment booking, and reminder follow-ups for clinics and care providers.',
@@ -378,7 +378,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'medtech-digital-health',
-        title: 'MEDTECH & DIGITAL HEALTH',
+        title: 'MedTech & Digital Health',
         subtitleTag: 'Patient device & onboarding support',
         description:
           'Patient device onboarding, guided setup, and structured escalation workflows for health technology teams.',
@@ -387,7 +387,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'telecom-contact-centers',
-        title: 'TELECOM & CONTACT CENTERS',
+        title: 'Telecom & Contact Centers',
         subtitleTag: 'Scalable customer communications',
         description:
           'Expand voice and chat handling capacity, manage seasonal overflow, and track QA across channels.',
@@ -396,7 +396,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'b2b-tech-software',
-        title: 'B2B TECH & SOFTWARE',
+        title: 'B2B Tech & Software',
         subtitleTag: 'Qualified enterprise pipeline',
         description:
           'Qualified outbound pipeline development for technical organizations expanding across MENA and the U.S.',
@@ -405,7 +405,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'saas',
-        title: 'SAAS',
+        title: 'SaaS',
         subtitleTag: 'Outbound & retention operations',
         description:
           'Dedicated sales development and customer lifecycle support connecting your team with qualified software buyers.',
@@ -414,7 +414,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'erp-systems',
-        title: 'ERP SYSTEMS',
+        title: 'ERP Systems',
         subtitleTag: 'Enterprise buyer outreach',
         description:
           'Qualified consultative meetings and account follow-up for ERP providers navigating complex B2B sales cycles.',
@@ -423,7 +423,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'ai-cloud-services',
-        title: 'AI & CLOUD SERVICES',
+        title: 'AI & Cloud Services',
         subtitleTag: 'Cloud & technical operations',
         description:
           'Connect with technical buyers and support tiered customer triage for cloud and AI service providers.',
@@ -432,7 +432,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'cybersecurity-agencies',
-        title: 'CYBERSECURITY AGENCIES',
+        title: 'Cybersecurity Agencies',
         subtitleTag: 'CISO & security leader outreach',
         description:
           'NDA-first outbound consultations connecting cybersecurity teams with CISOs, CIOs, and IT leaders.',
@@ -441,7 +441,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'it-consulting',
-        title: 'IT CONSULTING',
+        title: 'IT Consulting',
         subtitleTag: 'Digital transformation outreach',
         description:
           'Structured outbound outreach and account coordination for IT consultancies pursuing enterprise modernization projects.',
@@ -450,7 +450,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'fintech',
-        title: 'FINTECH',
+        title: 'FinTech',
         subtitleTag: 'Client onboarding & care',
         description:
           'Onboarding queues, document verification support, and targeted B2B outreach for financial platforms.',
@@ -459,7 +459,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'logistics-technology',
-        title: 'LOGISTICS TECHNOLOGY',
+        title: 'Logistics Technology',
         subtitleTag: 'Dispatch & carrier support',
         description:
           'Put logistics, last-mile, and warehouse platforms in front of operations leaders while supporting dispatch queues.',
@@ -468,7 +468,7 @@ export const HOME_INDUSTRIES: Record<Locale, UiDictionary['industries']> = {
       },
       {
         slug: 'software-development',
-        title: 'SOFTWARE DEVELOPMENT',
+        title: 'Software Development',
         subtitleTag: 'Engineering & product pipeline',
         description:
           'Connect with product owners, CTOs, and founders evaluating dedicated software development partners.',
@@ -608,50 +608,50 @@ export const HOME_LEAD_GEN: Record<Locale, UiDictionary['leadGen']> = {
   en: {
     pageTitle: 'B2B Lead Generation Engine | Insource',
     eyebrow: 'LEAD GEN ENGINE',
-    headline: 'HOW OUR LEAD GEN ENGINE WORKS',
+    headline: 'How our lead gen engine works',
     description: 'A structured seven-stage revenue model built to create predictable pipeline.',
     ctaText: 'BUILD YOUR PIPELINE',
-    bottomHeadline: 'BUILD AN OPERATION THAT PERFORMS FROM DAY ONE.',
+    bottomHeadline: 'Build an operation that performs from day one.',
     stages: [
       {
         number: '01',
-        title: 'MARKET INTELLIGENCE',
+        title: 'Market Intelligence',
         description:
           'Deep total addressable market (TAM) mapping, buying-intent signal tracking, and sector benchmarking before outreach begins.',
       },
       {
         number: '02',
-        title: 'ICP & ACCOUNT SETUP',
+        title: 'ICP & Account Setup',
         description:
           'Firmographic, technographic, and revenue-tier filtering to lock in a verified, high-propensity target account list.',
       },
       {
         number: '03',
-        title: 'DECISION-MAKER MAPPING',
+        title: 'Decision-Maker Mapping',
         description:
           'Multi-threaded stakeholder discovery across C-suite, VP, and budget-holding buyers with verified direct contact paths.',
       },
       {
         number: '04',
-        title: 'PERSONALIZED OUTREACH',
+        title: 'Personalized Outreach',
         description:
           'Contextual, pain-led messaging engineered around each prospect’s operational triggers—zero generic blast sequences.',
       },
       {
         number: '05',
-        title: 'MULTI-CHANNEL NURTURE',
+        title: 'Multi-Channel Nurture',
         description:
           'Synchronized touchpoints across executive email, LinkedIn, and direct voice outreach to convert cold prospects into active conversations.',
       },
       {
         number: '06',
-        title: 'RESULT QUALIFICATION',
+        title: 'Result Qualification',
         description:
           'Live screening against your agreed standard: confirms real need, fit, and readiness to talk so only qualified prospects count.',
       },
       {
         number: '07',
-        title: 'MEETING DELIVERY',
+        title: 'Meeting Delivery',
         description:
           'Warm calendar handoff or live warm transfer with full notes, synced directly in Zoho, Odoo, or GoHighLevel.',
       },
@@ -717,16 +717,16 @@ export const HOME_LEAD_GEN: Record<Locale, UiDictionary['leadGen']> = {
 export const HOME_QUALIFICATION_SLA: Record<Locale, UiDictionary['sla']> = {
   en: {
     eyebrow: 'OUR STANDARD',
-    headline: 'WHAT COUNTS AS A RESULT',
+    headline: 'What counts as a result',
     description: 'Every service has a clear standard, agreed with you before we start. We only count what meets it.',
-    negativeTitle: 'WHAT DOES NOT COUNT',
+    negativeTitle: 'What does not count',
     negativeItems: [
       'Unverified contacts or prospects who do not know your business before the call',
       'Prospects outside your qualifying criteria or not ready to talk',
       'Unlogged interactions or calls handled outside your tone and policies',
       'Leads handed over without live transfer or complete notes',
     ],
-    positiveTitle: 'WHAT COUNTS AS A RESULT AT INSOURCE',
+    positiveTitle: 'What counts as a result at Insource',
     positiveItems: [
       'Sales (Qualified meeting): Knows your business before the call, wants to learn more about your offer, and fits your target and can buy',
       'Lead generation (Qualified lead): Meets your qualifying criteria, is interested and ready to talk now, and is handed to your team live or with full notes',
@@ -760,32 +760,32 @@ export const HOME_QUALIFICATION_SLA: Record<Locale, UiDictionary['sla']> = {
  * ============================================================================ */
 export const HOME_ROADMAP: Record<Locale, UiDictionary['roadmap']> = {
   en: {
-    headline: 'HOW WE WORK',
+    headline: 'How we work',
     description: 'Discovery, Setup, Training, Go-live, and QA & reporting—a clear process from day one.',
     ctaText: 'START A PARTNERSHIP',
     phases: [
       {
         number: '01',
         phaseLabel: 'PHASE 01',
-        title: 'DISCOVERY',
+        title: 'Discovery',
         description: 'We map your channels, volumes, hours, KPIs, offer, market, and ICP before anything launches.',
       },
       {
         number: '02',
         phaseLabel: 'PHASE 02',
-        title: 'SETUP & TRAINING',
+        title: 'Setup & Training',
         description: 'Tools (Maqsam, Zoho, Odoo, GoHighLevel), scripts, workflows, and team are put in place—then agents learn your product, policies, and tone.',
       },
       {
         number: '03',
         phaseLabel: 'PHASE 03',
-        title: 'GO-LIVE',
+        title: 'Go-Live',
         description: 'The team starts outreach and launches on your channels with close daily supervision.',
       },
       {
         number: '04',
         phaseLabel: 'PHASE 04',
-        title: 'QA & REPORTING',
+        title: 'QA & Reporting',
         description: 'Scored interactions, coaching loop, calibration with you, live dashboards, plus daily, weekly, monthly, and quarterly reports.',
       },
     ],
@@ -829,7 +829,7 @@ export const HOME_ROADMAP: Record<Locale, UiDictionary['roadmap']> = {
 export const HOME_CASE_STUDIES: Record<Locale, HomeCaseStudiesContent> = {
   en: {
     eyebrow: 'CASE STUDIES',
-    headline: 'RESULTS WE HAVE DELIVERED',
+    headline: 'Results we have delivered',
     description: 'Measured outcomes across B2B SaaS market entry, healthcare booking, and US lead generation.',
     items: [
       {
@@ -937,9 +937,10 @@ const TECH_SERVICES_LOGOS = [
 export const HOME_PARTNERS_GROUPED: Record<Locale, HomePartnersGroupedContent> = {
   en: {
     eyebrow: 'EXPERIENCE',
-    headline: 'COMPANIES WE HAVE WORKED WITH',
-    description: 'Operational experience supporting companies across several sectors in MENA and the US.',
-    ariaLabel: 'Companies we have worked with',
+    headline: 'Success Partners',
+    description:
+      'Trusted by exhibition organizers, technology firms, healthcare centers, and service leaders across MENA and the US.',
+    ariaLabel: 'Success partners',
     groups: [
       { title: 'Exhibitions and events', logos: EXHIBITIONS_LOGOS },
       { title: 'Technology, services and industry', logos: TECH_SERVICES_LOGOS },
@@ -956,9 +957,10 @@ export const HOME_PARTNERS_GROUPED: Record<Locale, HomePartnersGroupedContent> =
   },
   ar: {
     eyebrow: 'خبراتنا',
-    headline: 'شركات عملنا معها',
-    description: 'خبرة تشغيلية في دعم الشركات عبر عدة قطاعات في الشرق الأوسط والولايات المتحدة.',
-    ariaLabel: 'شركات عملنا معها',
+    headline: 'شركاء النجاح',
+    description:
+      'نعمل مع منظمي المعارض، وشركات التقنية، والمراكز الطبية، ورواد الخدمات عبر الشرق الأوسط والولايات المتحدة.',
+    ariaLabel: 'شركاء النجاح',
     groups: [
       { title: 'المعارض والفعاليات', logos: EXHIBITIONS_LOGOS },
       { title: 'التقنية والخدمات والصناعة', logos: TECH_SERVICES_LOGOS },

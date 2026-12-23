@@ -111,11 +111,16 @@
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
           <label
-            class="swap swap-rotate inline-grid place-items-center w-9 h-9 rounded-full bg-base-200/80 hover:bg-base-300 border border-base-content/10 cursor-pointer transition-colors shrink-0"
-            aria-label="Toggle color theme"
+            class="swap swap-rotate theme-toggle-btn inline-grid place-items-center w-9 h-9 rounded-full bg-base-200/80 hover:bg-base-300 border border-base-content/10 cursor-pointer shrink-0"
             title="Switch light or dark theme"
           >
-            <input type="checkbox" value="winter" class="theme-controller" id="admin-theme-toggle" />
+            <input
+              type="checkbox"
+              value="winter"
+              id="admin-theme-toggle"
+              data-insource-theme-toggle
+              aria-label="Toggle color theme"
+            />
             <svg class="swap-off w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-13.66 5.66-1.41 1.41m12.73-12.73-1.41 1.41" />
@@ -397,6 +402,6 @@
   ></div>
 
   <script id="admin-bootstrap-data" type="application/json"><%- serializeJson(bootstrapPayload) %></script>
-  <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>" src="/js/admin.js?v=6" defer></script>
+  <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>" src="<%= typeof assetUrl === 'function' ? assetUrl('/js/admin.js') : '/js/admin.js?v=7' %>" defer></script>
 </body>
 </html>

@@ -268,6 +268,11 @@
   }
 
   function initThemeToggle() {
+    if (window.InsourceTheme && typeof window.InsourceTheme.bindToggles === 'function') {
+      window.InsourceTheme.bindToggles();
+      return;
+    }
+
     var toggle = document.getElementById('admin-theme-toggle');
     if (!toggle) return;
     var current = document.documentElement.getAttribute('data-theme') || 'insource-dark';

@@ -4,6 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('insource-theme');
+        var resolvedTheme;
+        var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+        if (savedTheme === 'winter' || savedTheme === 'insource-dark') {
+          resolvedTheme = savedTheme;
+          if (schemeMeta) schemeMeta.setAttribute('content', savedTheme === 'winter' ? 'light' : 'dark');
+        } else {
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          resolvedTheme = prefersDark ? 'insource-dark' : 'winter';
+          if (schemeMeta) schemeMeta.setAttribute('content', 'light dark');
+        }
+        document.documentElement.setAttribute('data-theme', resolvedTheme);
+        document.documentElement.style.colorScheme = resolvedTheme === 'winter' ? 'light' : 'dark';
+      } catch (e) {}
+    })();
+  </script>
   <title><%= typeof title !== 'undefined' ? title : 'Admin | Insource' %></title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0b110e" media="(prefers-color-scheme: dark)">
@@ -13,21 +32,7 @@
   <% } %>
   <link rel="icon" href="/favicon.png" sizes="64x64" type="image/png">
   <link rel="shortcut icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/css/style.css?v=37">
-  <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
-    (function () {
-      try {
-        var savedTheme = localStorage.getItem('insource-theme');
-        var resolvedTheme;
-        if (savedTheme === 'winter' || savedTheme === 'insource-dark') {
-          resolvedTheme = savedTheme;
-        } else {
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          resolvedTheme = prefersDark ? 'insource-dark' : 'winter';
-        }
-        document.documentElement.setAttribute('data-theme', resolvedTheme);
-        document.documentElement.style.colorScheme = resolvedTheme === 'winter' ? 'light' : 'dark';
-      } catch (e) {}
-    })();
-  </script>
+  <link rel="stylesheet" href="<%= typeof assetUrl === 'function' ? assetUrl('/css/style.css') : '/css/style.css?v=39' %>">
+  <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>" src="<%= typeof assetUrl === 'function' ? assetUrl('/js/theme-transition.js') : '/js/theme-transition.js?v=1' %>" defer></script>
+  <%- include('./dev-live-reload') %>
 </head>

@@ -19,15 +19,22 @@ const blog_1 = require("./routes/blog");
 const public_1 = require("./routes/public");
 const analyticsService_1 = require("./services/analyticsService");
 const cms_1 = require("./types/cms");
+const assetVersion_1 = require("./utils/assetVersion");
 const dataParser_1 = require("./utils/dataParser");
+const devLiveReload_1 = require("./utils/devLiveReload");
 const parsedPort = process.env.PORT !== undefined ? Number(process.env.PORT) : 3000;
 const PORT = Number.isFinite(parsedPort) && parsedPort >= 0 ? parsedPort : 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = node_path_1.default.resolve(process.cwd(), 'public');
+const VIEWS_DIR = node_path_1.default.resolve(process.cwd(), 'views');
 const OG_DIR = node_path_1.default.resolve(PUBLIC_DIR, 'images/og');
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const IS_DEV = !IS_PRODUCTION;
+const IS_LIVE_RELOAD_ENABLED = IS_DEV && process.env.ENABLE_LIVE_RELOAD === '1';
 const IMMUTABLE_PATH_RE = /(?:^|\/)(?:assets\/_next\/static\/media|fonts|js\/vendor)\//;
 const LONG_CACHE_EXT_RE = /\.(?:woff2?|ttf|eot|webp|png|jpe?g|gif|svg|ico|mp4|webm|mp3)$/i;
 const SHORT_META_EXT_RE = /\.(?:webmanifest|xml|txt)$/i;
+const assetUrl = (0, assetVersion_1.createAssetUrlHelper)(PUBLIC_DIR, IS_PRODUCTION);
 function isHttpsRequest(req) {
     if (req.secure)
         return true;
@@ -43,11 +50,21 @@ const app = (0, express_1.default)();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
-app.set('views', node_path_1.default.resolve(process.cwd(), 'views'));
-// Baseline security headers & per-request cryptographic CSP nonce
+app.set('views', VIEWS_DIR);
+app.set('view cache', IS_PRODUCTION);
+let devLiveReload = null;
+if (IS_LIVE_RELOAD_ENABLED) {
+    devLiveReload = (0, devLiveReload_1.attachDevLiveReload)(app, {
+        viewsDir: VIEWS_DIR,
+        publicDir: PUBLIC_DIR,
+    });
+}
+// Baseline security headers, per-request cryptographic CSP nonce & template asset helpers
 app.use((req, res, next) => {
     const nonce = node_crypto_1.default.randomBytes(16).toString('base64');
     res.locals.cspNonce = nonce;
+    res.locals.assetUrl = assetUrl;
+    res.locals.liveReloadEnabled = IS_LIVE_RELOAD_ENABLED;
     const isHttps = isHttpsRequest(req);
     const cspDirectives = [
         "default-src 'self'",
@@ -72,6 +89,9 @@ app.use((req, res, next) => {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (IS_DEV) {
+        res.setHeader('Cache-Control', 'no-store, must-revalidate');
+    }
     next();
 });
 // 1. Health check (before static & locale middleware)
@@ -95,7 +115,10 @@ app.use(express_1.default.static(PUBLIC_DIR, {
         const reqUrl = res.req?.originalUrl ?? '';
         const hasVersionParam = /[?&]v=[^&]+/.test(reqUrl);
         res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-        if (hasVersionParam || IMMUTABLE_PATH_RE.test(normalized)) {
+        if (IS_DEV) {
+            res.setHeader('Cache-Control', 'no-store, must-revalidate');
+        }
+        else if (hasVersionParam || IMMUTABLE_PATH_RE.test(normalized)) {
             res.setHeader('Cache-Control', 'public, max-age=2592000');
         }
         else if (LONG_CACHE_EXT_RE.test(normalized)) {
@@ -364,9 +387,11 @@ async function gracefulShutdown(signal) {
     }, 5000);
     forceTimer.unref();
     try {
+        devLiveReload?.close();
         if (httpServer) {
             await new Promise((resolve) => {
                 httpServer?.close(() => resolve());
+                httpServer?.closeAllConnections?.();
             });
         }
         await (0, database_1.closeDb)();
@@ -395,6 +420,11 @@ async function bootstrap() {
         const addr = httpServer?.address();
         const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
         console.log(`Server running at http://localhost:${actualPort}`);
+        if (IS_DEV) {
+            console.log(IS_LIVE_RELOAD_ENABLED
+                ? '[dev] View cache disabled; live reload active (watching views/, public/css/, public/js/).'
+                : '[dev] View cache disabled.');
+        }
     });
     process.once('SIGTERM', () => {
         void gracefulShutdown('SIGTERM');

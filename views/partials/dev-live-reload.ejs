@@ -1,0 +1,67 @@
+<% if (typeof liveReloadEnabled !== 'undefined' && liveReloadEnabled === true) { %>
+<script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
+  (function () {
+    if (typeof window.EventSource !== 'function') return;
+
+    var initialBootId = null;
+    var es = null;
+
+    function hotSwapStylesheet(cssVersion) {
+      var links = document.querySelectorAll('link[rel="stylesheet"]');
+      var nextVersion = cssVersion || String(Date.now());
+      links.forEach(function (link) {
+        var href = link.getAttribute('href') || '';
+        if (href.indexOf('/css/style.css') !== 0) return;
+        var currentMatch = href.match(/[?&]v=(\d+)/);
+        if (currentMatch && currentMatch[1] === nextVersion) return;
+        link.setAttribute('href', '/css/style.css?v=' + nextVersion);
+      });
+    }
+
+    function connect() {
+      es = new window.EventSource('/__dev/reload');
+      es.onmessage = function (event) {
+        var payload;
+        try {
+          payload = JSON.parse(event.data);
+        } catch (err) {
+          return;
+        }
+        if (!payload || !payload.type) return;
+
+        if (payload.type === 'hello') {
+          if (initialBootId && payload.bootId && payload.bootId !== initialBootId) {
+            window.location.reload();
+            return;
+          }
+          initialBootId = payload.bootId || initialBootId;
+          if (payload.cssVersion) {
+            hotSwapStylesheet(payload.cssVersion);
+          }
+          return;
+        }
+
+        if (payload.type === 'css') {
+          hotSwapStylesheet(payload.cssVersion);
+          return;
+        }
+
+        if (payload.type === 'reload') {
+          window.location.reload();
+        }
+      };
+    }
+
+    function teardown() {
+      if (es) {
+        es.close();
+        es = null;
+      }
+    }
+
+    window.addEventListener('beforeunload', teardown);
+    window.addEventListener('pagehide', teardown);
+    connect();
+  })();
+</script>
+<% } %>

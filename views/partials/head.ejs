@@ -66,28 +66,41 @@
       try {
         var savedTheme = localStorage.getItem('insource-theme');
         var resolvedTheme;
+        var schemeMeta = document.querySelector('meta[name="color-scheme"]');
         if (savedTheme === 'winter' || savedTheme === 'insource-dark') {
           resolvedTheme = savedTheme;
+          if (schemeMeta) schemeMeta.setAttribute('content', savedTheme === 'winter' ? 'light' : 'dark');
         } else {
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           resolvedTheme = prefersDark ? 'insource-dark' : 'winter';
+          if (schemeMeta) schemeMeta.setAttribute('content', 'light dark');
         }
         document.documentElement.setAttribute('data-theme', resolvedTheme);
         document.documentElement.style.colorScheme = resolvedTheme === 'winter' ? 'light' : 'dark';
 
         var isErrorView = <%= isNoIndexPage ? 'true' : 'false' %>;
+        var isAdminView = <%= (typeof isAdminPage !== 'undefined' && isAdminPage) ? 'true' : 'false' %>;
         var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var forcePreloader = false;
+        try {
+          if (typeof window.URLSearchParams === 'function') {
+            forcePreloader = new window.URLSearchParams(window.location.search).get('preloader') === '1';
+          } else {
+            forcePreloader = /(?:^|[?&])preloader=1(?:&|$)/.test(window.location.search || '');
+          }
+        } catch (err) {}
         var seen = false;
         try {
           seen = sessionStorage.getItem('insource-preloaded') === '1';
         } catch (err) {}
-        if (!isErrorView && !reduced && !seen) {
+        if (!isErrorView && !isAdminView && !reduced && (forcePreloader || !seen)) {
           document.documentElement.setAttribute('data-preloader', 'active');
           window.setTimeout(function() {
-            if (document.documentElement.getAttribute('data-preloader') === 'active') {
+            var state = document.documentElement.getAttribute('data-preloader');
+            if (state === 'active' || state === 'exiting') {
               document.documentElement.removeAttribute('data-preloader');
             }
-          }, 3000);
+          }, 2500);
         }
       } catch (e) {}
     })();
@@ -168,7 +181,7 @@
   <% } %>
 
   <!-- Primary Stylesheet (Discovered Before Secondary Font Preloads for Faster FCP/LCP) -->
-  <link rel="stylesheet" href="/css/style.css?v=38">
+  <link rel="stylesheet" href="<%= typeof assetUrl === 'function' ? assetUrl('/css/style.css') : '/css/style.css?v=39' %>">
 
   <!-- Critical Font & LCP Hero Image Preloads -->
   <link rel="preload" href="/assets/_next/static/media/insource-s.p.356im7s17x643.woff" as="font" type="font/woff" crossorigin>
@@ -190,7 +203,7 @@
   <% } %>
 
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
-    <script nonce="<%= nonceVal %>" src="/js/analytics.js?v=2" defer></script>
+    <script nonce="<%= nonceVal %>" src="<%= typeof assetUrl === 'function' ? assetUrl('/js/analytics.js') : '/js/analytics.js?v=3' %>" defer></script>
     <% if (analytics.umamiWebsiteId && analytics.umamiScriptUrl) { %>
       <script nonce="<%= nonceVal %>" defer src="<%= analytics.umamiScriptUrl %>" data-website-id="<%= analytics.umamiWebsiteId %>"></script>
     <% } %>
@@ -210,41 +223,97 @@
   <script nonce="<%= nonceVal %>" src="/js/vendor/gsap.min.js" defer></script>
   <script nonce="<%= nonceVal %>" src="/js/vendor/ScrollTrigger.min.js" defer></script>
   <script nonce="<%= nonceVal %>" src="/js/vendor/lenis.min.js" defer></script>
-  <script nonce="<%= nonceVal %>" src="/js/animations.js?v=24" defer></script>
+  <script nonce="<%= nonceVal %>" src="<%= typeof assetUrl === 'function' ? assetUrl('/js/theme-transition.js') : '/js/theme-transition.js?v=1' %>" defer></script>
+  <script nonce="<%= nonceVal %>" src="<%= typeof assetUrl === 'function' ? assetUrl('/js/animations.js') : '/js/animations.js?v=25' %>" defer></script>
+  <%- include('./dev-live-reload') %>
 </head>
 <body class="bg-base-100 text-base-content font-sans antialiased overflow-x-clip min-h-screen flex flex-col selection:bg-primary selection:text-primary-content">
   <% if (typeof isAdminPage === 'undefined' || !isAdminPage) { %>
-    <!-- Signature First-Visit Editorial Curtain Preloader (Hidden unless html[data-preloader="active"]) -->
+    <!-- Signature Kinetic Geometric Brand Preloader (Hidden unless html[data-preloader="active"|"exiting"]) -->
     <div id="insource-preloader" aria-hidden="true">
-      <div class="preloader-glow"></div>
-      <div class="preloader-inner">
-        <div class="preloader-brand-wrap">
-          <div class="brand text-white" dir="ltr">
-            <img
-              src="/logo-small.png"
-              alt=""
-              width="128"
-              height="155"
-              decoding="sync"
-              class="brand-icon brand-icon-always-light"
-            />
-            <span class="brand-wordmark text-white" dir="ltr" translate="no">insource</span>
-          </div>
-          <p class="preloader-tagline">
-            <%= currentLocale === 'ar' ? 'عمليات تجربة العملاء والمبيعات والنمو' : 'Customer experience & growth operations' %>
-          </p>
+      <div class="preloader-lockup" dir="ltr">
+        <div class="preloader-icon-wrap">
+          <svg
+            class="preloader-mark-svg"
+            viewBox="0 0 1051 1270"
+            width="1051"
+            height="1270"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <mask id="preloader-mask-stem" maskUnits="userSpaceOnUse" x="-40" y="-40" width="1131" height="1350">
+                <path
+                  class="preloader-mask-path"
+                  data-mask-for="stem"
+                  d="M348 1290V580"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="260"
+                  stroke-linecap="butt"
+                  stroke-dasharray="2000"
+                  stroke-dashoffset="2000"
+                />
+              </mask>
+              <mask id="preloader-mask-arch" maskUnits="userSpaceOnUse" x="-40" y="-40" width="1131" height="1350">
+                <path
+                  class="preloader-mask-path"
+                  data-mask-for="arch"
+                  d="M445 480C560 440 735 430 855 535C950 618 962 740 962 880V1290"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="290"
+                  stroke-linecap="butt"
+                  stroke-dasharray="2000"
+                  stroke-dashoffset="2000"
+                />
+              </mask>
+              <mask id="preloader-mask-angled" maskUnits="userSpaceOnUse" x="-40" y="-40" width="1131" height="1350">
+                <path
+                  class="preloader-mask-path"
+                  data-mask-for="angled"
+                  d="M405 498L92 115"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="240"
+                  stroke-linecap="butt"
+                  stroke-dasharray="2000"
+                  stroke-dashoffset="2000"
+                />
+              </mask>
+            </defs>
+            <!-- Left i-stem vertical pillar -->
+            <g class="preloader-mark-stem" data-mark-part="stem" mask="url(#preloader-mask-stem)">
+              <path
+                d="M342.8 600C381.7 599.8 400.7 627.9 421.8 656.2C433.1 671.2 443.4 684.2 446.6 703.3C449 717.7 444.7 730.9 441.6 744.7C437.2 764.1 434 784.2 434 804V1131.4C434 1179.7 444 1243.7 387.7 1264.9C379.8 1267.9 372.5 1268.9 364.2 1269C326.1 1269.3 284.9 1274.2 260.6 1238.3C247.4 1218.9 248 1197.4 248 1174.8V895.5C248 849.5 246.5 803.2 251.1 757.6C252.2 746.7 254.1 735.8 255.9 725C264.4 673.6 277.5 600.4 342.8 600Z"
+                fill="currentColor"
+              />
+            </g>
+            <!-- Right curved n-arch -->
+            <g class="preloader-mark-arch" data-mark-part="arch" mask="url(#preloader-mask-arch)">
+              <path
+                d="M631.5 359C675.4 358.1 716.4 363.4 758.6 375.4C790.2 384.4 820 400.7 847.6 418.1C940.1 476 1003.6 574.7 1032.7 678.6C1056 762.1 1050 849.2 1050 934.9V1178C1050 1188.8 1051.2 1200.3 1048.9 1210.9C1041.7 1245.3 1012.1 1267.1 977.8 1268C958.5 1268.5 937 1270.2 918 1265.7C911.2 1264.1 904.8 1261 898.8 1257.4C856.4 1231.8 865 1179.8 865 1137.5V882.4C865 820.6 866.9 760.7 843.5 702.3C812.8 625.4 747.4 567.3 664.1 557.1C646.6 555 627.5 557.4 610.4 561C601.7 562.8 593.2 566.6 584.3 567.8C565 570.5 543.2 566.4 527.9 553.4C515.1 542.4 505.7 527.7 495.5 514.3C485.8 501.5 475 489.6 469.9 474.1C467.3 466.4 467 458.4 467 450.4C467 386 545.7 370.4 595.8 362.6C607.6 360.7 619.5 359.3 631.5 359Z"
+                fill="currentColor"
+              />
+            </g>
+            <!-- Upper-left angled stroke -->
+            <g class="preloader-mark-angled" data-mark-part="angled" mask="url(#preloader-mask-angled)">
+              <path
+                d="M177.2 144C194.9 143.9 213.3 151.1 226.5 163C236.8 172.3 243.8 185.2 252.5 195.9C283.8 234.7 313.3 275.4 343 315.4C357.4 334.8 377 353.9 383.7 377.7C396.1 422.3 360.2 468.5 314.1 468.6C276.7 468.7 257.3 441.9 237 414.6C208.4 376.1 178.9 338.3 150.2 299.8C135.3 279.9 114.1 259.7 107.6 235.1C95.7 190.7 130.9 144.2 177.2 144Z"
+                fill="currentColor"
+              />
+            </g>
+            <!-- Dot accents (crown dot + angled top-left dot) -->
+            <g class="preloader-mark-dot" data-mark-part="dot">
+              <ellipse class="preloader-dot-crown" cx="649" cy="205" rx="106.5" ry="103.5" fill="currentColor" />
+              <ellipse class="preloader-dot-accent" cx="68" cy="65.5" rx="67.5" ry="65" fill="currentColor" />
+            </g>
+          </svg>
         </div>
-
-        <div class="preloader-meter">
-          <div class="preloader-track">
-            <div id="insource-preloader-bar" class="preloader-bar"></div>
-          </div>
-          <div class="preloader-footer-row">
-            <span class="preloader-status-label">
-              <%= currentLocale === 'ar' ? 'جاري التهيئة' : 'Initializing' %>
-            </span>
-            <span id="insource-preloader-pct" dir="ltr" class="preloader-pct tabular-nums">00%</span>
-          </div>
+        <div class="preloader-wordmark-mask" dir="ltr">
+          <span class="brand-wordmark preloader-wordmark" dir="ltr" translate="no">insource</span>
         </div>
       </div>
     </div>
