@@ -2,19 +2,6 @@
 
 Insource EG is a bilingual English and Arabic business website built with Express, TypeScript, EJS, Tailwind CSS, and MongoDB. It includes public marketing pages, service and blog catalogs, a contact workflow, analytics, and a protected management console.
 
-## Features
-
-- English and Arabic pages with locale-aware routing
-- Responsive content for services, pricing, company information, and contact requests
-- Blog listing and bilingual article pages
-- MongoDB-backed content overrides and blog management
-- Contact lead inbox with status tracking and webhook support
-- Optional Google Sheets lead synchronization
-- Analytics dashboard with visit, engagement, and traffic data
-- Protected `/analytics/manage` administration console
-- SEO metadata, sitemap, robots.txt, OpenGraph routes, and static asset caching
-- Security headers, CSP nonce generation, rate limiting, CSRF protection, and session management
-
 ## Technology Stack
 
 - Node.js
