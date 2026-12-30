@@ -131,6 +131,7 @@
           </div>
 
           <form id="admin-login-form" action="/analytics/manage/login" method="POST" class="mt-7 space-y-5">
+            <input type="hidden" name="_clientFp" id="admin-login-client-fp" value="" />
             <fieldset class="fieldset gap-4 p-0">
               <legend class="fieldset-legend sr-only">Team Account Credentials</legend>
 
@@ -214,10 +215,42 @@
         });
       }
 
+      function collectClientFp() {
+        var fp = {
+          tz: '',
+          lang: navigator.language || '',
+          screen: (window.screen ? (window.screen.width + 'x' + window.screen.height) : ''),
+          viewport: window.innerWidth + 'x' + window.innerHeight,
+          cores: typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : undefined,
+          mem: typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : undefined,
+          platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+          webgl: '',
+          webdriver: Boolean(navigator.webdriver)
+        };
+        try { fp.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        try {
+          var c = document.createElement('canvas');
+          var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+          if (gl) {
+            var ext = gl.getExtension('WEBGL_debug_renderer_info');
+            if (ext) fp.webgl = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '').slice(0, 120);
+          }
+        } catch (e) {}
+        return JSON.stringify(fp);
+      }
+
+      var fpInput = document.getElementById('admin-login-client-fp');
+      if (fpInput) {
+        try { fpInput.value = collectClientFp(); } catch (e) {}
+      }
+
       var form = document.getElementById('admin-login-form');
       var submitBtn = document.getElementById('admin-login-submit');
       if (form && submitBtn) {
         form.addEventListener('submit', function () {
+          if (fpInput) {
+            try { fpInput.value = collectClientFp(); } catch (e) {}
+          }
           submitBtn.textContent = 'Signing in…';
           submitBtn.setAttribute('aria-busy', 'true');
         });

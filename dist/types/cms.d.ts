@@ -21,14 +21,72 @@ declare global {
         }
     }
 }
-export declare const SITE_SETTING_KEYS: readonly ['webhook_url', 'webhook_secret', 'google_sheet_url', 'google_sheet_id', 'google_sheet_tab', 'google_sheet_title', 'google_sa_email', 'google_sa_private_key_enc', 'umami_website_id', 'umami_script_url', 'ga4_measurement_id', 'spam_sensitivity', 'spam_blocked_keywords', 'spam_blocked_domains', 'spam_allowed_domains'];
+export declare const SITE_SETTING_KEYS: readonly ['webhook_url', 'webhook_secret', 'webhook_provider', 'webhook_events', 'webhook_chat_id', 'google_sheet_url', 'google_sheet_id', 'google_sheet_tab', 'google_sheet_title', 'google_sa_email', 'google_sa_private_key_enc', 'umami_website_id', 'umami_script_url', 'ga4_measurement_id', 'spam_sensitivity', 'spam_blocked_keywords', 'spam_blocked_domains', 'spam_allowed_domains', 'login_max_attempts', 'login_window_minutes', 'login_block_minutes'];
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
 export type GoogleServiceAccountSource = 'env' | 'db' | 'none';
 export declare const SPAM_SENSITIVITIES: readonly ['relaxed', 'balanced', 'strict'];
 export type SpamSensitivity = (typeof SPAM_SENSITIVITIES)[number];
+export declare const WEBHOOK_PROVIDERS: readonly ['custom', 'discord', 'slack', 'teams', 'telegram'];
+export type WebhookProvider = (typeof WEBHOOK_PROVIDERS)[number];
+export declare const WEBHOOK_EVENT_TYPES: readonly ['lead.created', 'form.blocked', 'auth.login_failed', 'auth.ip_blocked', 'auth.login_success'];
+export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+export interface WebhookChannel {
+    id: string;
+    name: string;
+    provider: WebhookProvider;
+    url: string;
+    secret: string;
+    chatId: string;
+    enabled: boolean;
+    events: WebhookEventType[];
+    lastStatus: 'never' | 'ok' | 'failed';
+    lastStatusCode: number | null;
+    lastError: string | null;
+    lastTriggeredAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+export interface WebhookChannelPublicDto {
+    id: string;
+    name: string;
+    provider: WebhookProvider;
+    url: string;
+    secretSet: boolean;
+    chatId: string;
+    enabled: boolean;
+    events: WebhookEventType[];
+    lastStatus: 'never' | 'ok' | 'failed';
+    lastStatusCode: number | null;
+    lastError: string | null;
+    lastTriggeredAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+export interface CreateWebhookChannelInput {
+    name: string;
+    provider?: WebhookProvider | 'auto' | undefined;
+    url: string;
+    secret?: string | undefined;
+    chatId?: string | undefined;
+    enabled?: boolean | undefined;
+    events?: WebhookEventType[] | undefined;
+}
+export interface UpdateWebhookChannelInput {
+    name?: string | undefined;
+    provider?: WebhookProvider | 'auto' | undefined;
+    url?: string | undefined;
+    secret?: string | undefined;
+    clearSecret?: boolean | undefined;
+    chatId?: string | undefined;
+    enabled?: boolean | undefined;
+    events?: WebhookEventType[] | undefined;
+}
 export interface SiteSettings {
     webhookUrl: string;
     webhookSecret: string;
+    webhookProvider: WebhookProvider;
+    webhookEvents: WebhookEventType[];
+    webhookChatId: string;
     googleSheetUrl: string;
     googleSheetId: string;
     googleSheetTab: string;
@@ -42,10 +100,16 @@ export interface SiteSettings {
     spamBlockedKeywords: string;
     spamBlockedDomains: string;
     spamAllowedDomains: string;
+    loginMaxAttempts: number;
+    loginWindowMinutes: number;
+    loginBlockMinutes: number;
 }
 export interface SiteSettingsPublicDto {
     webhookUrl: string;
     webhookSecretSet: boolean;
+    webhookProvider: WebhookProvider;
+    webhookEvents: WebhookEventType[];
+    webhookChatId: string;
     googleSheetUrl: string;
     googleSheetId: string;
     googleSheetTab: string;
@@ -60,10 +124,16 @@ export interface SiteSettingsPublicDto {
     spamBlockedKeywords: string;
     spamBlockedDomains: string;
     spamAllowedDomains: string;
+    loginMaxAttempts: number;
+    loginWindowMinutes: number;
+    loginBlockMinutes: number;
 }
 export interface UpdateSiteSettingsInput {
     webhookUrl?: string | undefined;
     webhookSecret?: string | undefined;
+    webhookProvider?: WebhookProvider | 'auto' | undefined;
+    webhookEvents?: WebhookEventType[] | undefined;
+    webhookChatId?: string | undefined;
     googleSheetUrl?: string | undefined;
     googleSheetTab?: string | undefined;
     googleServiceAccountJson?: string | undefined;
@@ -75,6 +145,9 @@ export interface UpdateSiteSettingsInput {
     spamBlockedKeywords?: string | undefined;
     spamBlockedDomains?: string | undefined;
     spamAllowedDomains?: string | undefined;
+    loginMaxAttempts?: number | undefined;
+    loginWindowMinutes?: number | undefined;
+    loginBlockMinutes?: number | undefined;
 }
 export interface AnalyticsConfig {
     umamiWebsiteId: string;
@@ -265,6 +338,8 @@ export interface WebhookTestResult {
     statusCode: number | null;
     latencyMs: number;
     error: string | null;
+    provider?: WebhookProvider | undefined;
+    message?: string | undefined;
 }
 export interface GoogleSheetTestResult {
     ok: boolean;
@@ -516,6 +591,183 @@ export interface AnalyticsSummary {
     recentFingerprints: AnalyticsFingerprintRecord[];
     topReferrers: AnalyticsReferrerMetric[];
     topClicks: AnalyticsClickMetric[];
+}
+export declare const SECURITY_ALERT_TYPES: readonly ['form_blocked', 'login_failed', 'login_success', 'ip_blocked', 'ip_unblocked'];
+export type SecurityAlertType = (typeof SECURITY_ALERT_TYPES)[number];
+export declare const SECURITY_ALERT_SEVERITIES: readonly ['info', 'warning', 'critical'];
+export type SecurityAlertSeverity = (typeof SECURITY_ALERT_SEVERITIES)[number];
+export interface ClientFingerprintPayload {
+    tz?: string | undefined;
+    lang?: string | undefined;
+    screen?: string | undefined;
+    viewport?: string | undefined;
+    cores?: number | undefined;
+    mem?: number | undefined;
+    platform?: string | undefined;
+    webgl?: string | undefined;
+    canvasHash?: string | undefined;
+    webdriver?: boolean | undefined;
+}
+export interface SecurityAlertRecord {
+    id: string;
+    eventType: SecurityAlertType;
+    severity: SecurityAlertSeverity;
+    title: string;
+    summary: string;
+    actor: string;
+    targetPath: string;
+    ip: string;
+    ipHash: string;
+    fingerprintHash: string;
+    countryCode: string;
+    countryName: string;
+    timezone: string;
+    browser: string;
+    browserVersion: string;
+    os: string;
+    osVersion: string;
+    deviceClass: DeviceClass;
+    screenRes: string;
+    webglRenderer: string;
+    userAgent: string;
+    riskScore: number;
+    reasons: string[];
+    metadata: Record<string, string | number | boolean | null>;
+    webhookNotified: boolean;
+    createdAt: string;
+}
+export interface BlockedIpRecord {
+    ip: string;
+    reason: string;
+    source: 'auto_login_bruteforce' | 'manual';
+    failedAttempts: number;
+    fingerprintHash: string;
+    countryCode: string;
+    countryName: string;
+    browser: string;
+    os: string;
+    blockedAt: string;
+    blockedUntil: string | null;
+    blockedBy: string;
+    active: boolean;
+    remainingSec: number | null;
+}
+export interface SecurityAlertsFilterQuery {
+    eventType?: SecurityAlertType | '' | undefined;
+    country?: string | undefined;
+    from?: string | undefined;
+    to?: string | undefined;
+    range?: string | undefined;
+    q?: string | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+}
+export interface SecurityAlertsPageResult {
+    alerts: SecurityAlertRecord[];
+    blockedIps: BlockedIpRecord[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    counts: {
+        total: number;
+        formBlocked: number;
+        loginFailed: number;
+        loginSuccess: number;
+        ipBlocked: number;
+        activeIpBlocks: number;
+    };
+    facets: {
+        countries: Array<{
+            code: string;
+            name: string;
+            count: number;
+        }>;
+    };
+}
+export interface TrafficVisitRecord {
+    visitId: string;
+    sessionId: string;
+    fingerprintHash: string;
+    ipHash: string;
+    path: string;
+    locale: Locale;
+    platform: string;
+    referrerHost: string;
+    utmSource: string;
+    deviceClass: DeviceClass;
+    browser: string;
+    browserVersion: string;
+    os: string;
+    osVersion: string;
+    countryCode: string;
+    countryName: string;
+    timezone: string;
+    screenRes: string;
+    viewportRes: string;
+    pixelRatio: number;
+    cpuCores: number | null;
+    deviceMemoryGb: number | null;
+    touchPoints: number | null;
+    languages: string;
+    webglRenderer: string;
+    canvasHash: string;
+    webdriver: boolean;
+    interactionCount: number;
+    jsVerified: boolean;
+    isBot: boolean;
+    botScore: number;
+    botCategory: BotCategory;
+    botSignals: string[];
+    userAgent: string;
+    durationSec: number;
+    maxScrollPct: number;
+    createdAt: string;
+    lastSeenAt: string;
+}
+export interface TrafficFilterQuery {
+    range?: string | undefined;
+    from?: string | undefined;
+    to?: string | undefined;
+    country?: string | undefined;
+    botCategory?: BotCategory | '' | undefined;
+    device?: DeviceClass | '' | undefined;
+    platform?: string | undefined;
+    locale?: Locale | '' | undefined;
+    browser?: string | undefined;
+    os?: string | undefined;
+    js?: 'verified' | 'no_js' | 'engaged' | '' | undefined;
+    q?: string | undefined;
+    sort?: 'newest' | 'risk_desc' | 'duration_desc' | 'scroll_desc' | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+}
+export interface TrafficInspectorResult {
+    visits: TrafficVisitRecord[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    stats: {
+        totalVisits: number;
+        uniqueFingerprints: number;
+        humanVisits: number;
+        humanPct: number;
+        botVisits: number;
+        jsVerifiedPct: number;
+        avgDurationSec: number;
+        avgScrollPct: number;
+    };
+    facets: {
+        countries: Array<{
+            code: string;
+            name: string;
+            count: number;
+        }>;
+        platforms: string[];
+        browsers: string[];
+        operatingSystems: string[];
+    };
 }
 export declare class AppError extends Error {
     readonly statusCode: number;

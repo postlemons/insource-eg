@@ -12,7 +12,9 @@ const analyticsService_1 = require("../services/analyticsService");
 const blogService_1 = require("../services/blogService");
 const cmsService_1 = require("../services/cmsService");
 const leadService_1 = require("../services/leadService");
+const securityService_1 = require("../services/securityService");
 const settingsService_1 = require("../services/settingsService");
+const webhookProviderService_1 = require("../services/webhookProviderService");
 const adminVisuals_1 = require("../utils/adminVisuals");
 const builtinImages_1 = require("../utils/builtinImages");
 function viewExists(relativeTemplate) {
@@ -69,9 +71,12 @@ function renderMinimalAdminShellHtml(username, csrfToken, nonce) {
   </header>
   <main>
     <section id="admin-tab-analytics">Analytics</section>
+    <section id="admin-tab-traffic">Traffic</section>
+    <section id="admin-tab-alerts">Alerts</section>
     <section id="admin-tab-content">Content</section>
     <section id="admin-tab-blog">Blog Manager</section>
     <section id="admin-tab-inbox">Contact Inbox &amp; Webhook</section>
+    <section id="admin-tab-integrations">Integrations</section>
   </main>
   <script nonce="${(0, blogService_1.escapeHtml)(nonce)}">window.__INSOURCE_CSRF__ = ${(0, blogService_1.safeJsonForHtmlScript)(csrfToken)};</script>
 </body>
@@ -99,12 +104,42 @@ exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, async (req, 
     const body = (req.body ?? {});
     const username = typeof body.username === 'string' ? body.username.trim() : '';
     const password = typeof body.password === 'string' ? body.password : '';
+    const rawClientFp = body._clientFp;
     const wantsJson = Boolean((req.headers.accept && req.headers.accept.includes('application/json')) ||
         req.is('application/json'));
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const clientIp = (0, securityService_1.getRequestClientIp)(req);
     if (!(0, auth_1.verifyAdminCredentials)(username, password)) {
         (0, auth_1.recordFailedLogin)(clientIp);
-        const errMsg = 'Invalid username or password.';
+        const failureOutcome = await (0, securityService_1.recordLoginFailureAndMaybeBlock)(req, username, rawClientFp);
+        if (failureOutcome.blocked) {
+            const mins = Math.max(1, Math.ceil(failureOutcome.retryAfterSec / 60));
+            const lockMsg = `Too many failed login attempts (${failureOutcome.attemptCount}/${failureOutcome.maxAttempts}). IP ${clientIp} has been temporarily blocked for ~${mins} min.`;
+            res.setHeader('Retry-After', String(failureOutcome.retryAfterSec));
+            if (wantsJson) {
+                res.status(429).json({
+                    ok: false,
+                    error: lockMsg,
+                    code: 'IP_BLOCKED',
+                    retryAfterSec: failureOutcome.retryAfterSec,
+                    blockedUntil: failureOutcome.blockedUntil,
+                });
+                return;
+            }
+            if (viewExists('pages/admin-login.ejs')) {
+                res.status(429).render('pages/admin-login', {
+                    title: 'Analytics & Management Login | Insource',
+                    errorMessage: lockMsg,
+                    adminBasePath: auth_1.ADMIN_BASE_PATH,
+                });
+                return;
+            }
+            res.status(429).send(renderMinimalAdminLoginHtml(lockMsg));
+            return;
+        }
+        const remaining = Math.max(0, failureOutcome.maxAttempts - failureOutcome.attemptCount);
+        const errMsg = remaining <= 2 && remaining > 0
+            ? `Invalid username or password (${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} left before temporary IP block).`
+            : 'Invalid username or password.';
         if (wantsJson) {
             res.status(401).json({ ok: false, error: errMsg, code: 'INVALID_CREDENTIALS' });
             return;
@@ -121,6 +156,9 @@ exports.adminRouter.post('/login', auth_1.loginRateLimitMiddleware, async (req, 
         return;
     }
     (0, auth_1.clearFailedLogins)(clientIp);
+    await (0, securityService_1.recordLoginSuccess)(req, username, rawClientFp).catch((err) => {
+        console.error('[security] Failed to record login success alert:', err);
+    });
     const session = await (0, auth_1.createAdminSession)(username);
     (0, auth_1.setSessionCookie)(req, res, session.cookieValue);
     if (wantsJson) {
@@ -151,12 +189,15 @@ exports.adminRouter.get('/', auth_1.requireAdminHtml, async (req, res) => {
     const username = req.adminUser?.username ?? 'admin';
     const csrfToken = req.adminSession?.csrfToken ?? '';
     if (viewExists('pages/admin.ejs')) {
-        const [sections, posts, leads, analytics, settings] = await Promise.all([
+        const [sections, posts, leads, analytics, settings, webhookChannels, securityAlerts, traffic] = await Promise.all([
             (0, cmsService_1.getEditableSections)(),
             (0, blogService_1.listAllPosts)(),
             (0, leadService_1.listLeads)(),
             (0, analyticsService_1.getAnalyticsSummary)(30),
             (0, settingsService_1.getSiteSettingsPublic)(),
+            (0, webhookProviderService_1.listWebhookChannels)(),
+            (0, securityService_1.querySecurityAlerts)({ range: '30d', page: 1, limit: 25 }),
+            (0, analyticsService_1.queryTrafficInspector)({ range: '30d', page: 1, limit: 25 }),
         ]);
         res.render('pages/admin', {
             title: 'Analytics & Management Console | Insource',
@@ -169,6 +210,10 @@ exports.adminRouter.get('/', auth_1.requireAdminHtml, async (req, res) => {
             leads,
             analytics,
             settings,
+            webhookChannels,
+            securityAlerts,
+            traffic,
+            currentClientIp: (0, securityService_1.getRequestClientIp)(req),
             visuals: {
                 countryFlag: adminVisuals_1.renderCountryFlagSvg,
                 platformIcon: adminVisuals_1.renderPlatformIconSvg,

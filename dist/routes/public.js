@@ -309,10 +309,12 @@ function createPublicRouter(locale) {
             }, {
                 referrerHost: (0, analyticsService_1.extractReferrerHost)(req.get('referer')),
                 deviceClass: (0, analyticsService_1.classifyDevice)(req.get('user-agent')),
+                req,
+                rawClientFp: body._clientFp,
             }, {
                 honeypotValue: readStr('websiteUrl'),
                 formToken: readStr('_formToken'),
-                clientIp: req.ip || req.socket.remoteAddress || '',
+                clientIp: req.get('cf-connecting-ip') || req.ip || req.socket.remoteAddress || '',
                 userAgent: req.get('user-agent') || '',
             });
             // Silent quarantine: never reveal spam detection to submitter so bots cannot adapt

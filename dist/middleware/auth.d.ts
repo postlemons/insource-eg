@@ -23,7 +23,7 @@ export declare function checkLoginRateLimit(ip: string): {
 };
 export declare function recordFailedLogin(ip: string): void;
 export declare function clearFailedLogins(ip: string): void;
-export declare function loginRateLimitMiddleware(req: Request, res: Response, next: NextFunction): void;
+export declare function loginRateLimitMiddleware(req: Request, res: Response, next: NextFunction): Promise<void>;
 export declare function adminSecurityHeaders(_req: Request, res: Response, next: NextFunction): void;
 export declare function requireAdminHtml(req: Request, res: Response, next: NextFunction): Promise<void>;
 export declare function requireAdminApi(req: Request, res: Response, next: NextFunction): Promise<void>;

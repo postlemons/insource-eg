@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import type { Request } from 'express';
 import type { Filter } from 'mongodb';
 import { getCollections } from '../db/database';
 import type { ContactLeadDoc } from '../db/database';
@@ -22,6 +23,7 @@ import type {
   SpamBulkScanResult,
   SpamEvaluationResult,
   UpdateLeadInput,
+  WebhookProvider,
   WebhookTestResult,
 } from '../types/cms';
 import { recordEvent } from './analyticsService';
@@ -30,6 +32,7 @@ import {
   syncLeadToGoogleSheet,
   testAndInitializeGoogleSheet,
 } from './googleSheetsService';
+import { checkIpBlockStatus, recordBlockedFormAlert } from './securityService';
 import {
   appendSpamBlockedDomain,
   cacheGoogleSheetMetadata,
@@ -41,9 +44,13 @@ import {
   extractEmailDomain,
   isFreeEmailProvider,
 } from './spamService';
+import {
+  deliverLeadToAllWebhooks,
+  listWebhookChannelsInternal,
+  testAdHocOrPrimaryWebhook,
+} from './webhookProviderService';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const WEBHOOK_TIMEOUT_MS = 3000;
 
 function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -85,83 +92,13 @@ function mapLeadDoc(doc: ContactLeadDoc): ContactLead {
   };
 }
 
-interface SingleTargetDeliveryResult {
-  ok: boolean;
-  statusCode: number | null;
-  error: string | null;
-}
-
-async function sendHttpWebhook(
-  lead: ContactLead,
-  webhookUrl: string,
-  webhookSecret: string,
-  attemptAt: string
-): Promise<SingleTargetDeliveryResult> {
-  const payload = {
-    event: 'insource.lead.created',
-    sentAt: attemptAt,
-    lead: {
-      id: lead.id,
-      referenceId: lead.referenceId,
-      locale: lead.locale,
-      fullName: lead.fullName,
-      email: lead.email,
-      company: lead.company,
-      phone: lead.phone,
-      focusArea: lead.focusArea,
-      monthlyVolume: lead.monthlyVolume,
-      message: lead.message,
-      sourcePage: lead.sourcePage,
-      status: lead.status,
-      createdAt: lead.createdAt,
-    },
-  };
-
-  const body = JSON.stringify(payload);
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json; charset=utf-8',
-    'User-Agent': 'Insource-Webhook/1.0',
-    'X-Insource-Event': 'insource.lead.created',
-    'X-Insource-Delivery': crypto.randomUUID(),
-  };
-
-  if (webhookSecret.trim().length > 0) {
-    const hmac = crypto.createHmac('sha256', webhookSecret.trim()).update(body, 'utf8').digest('hex');
-    headers['X-Insource-Signature-256'] = `sha256=${hmac}`;
+async function hasAnyLeadSyncDestination(settings: SiteSettings): Promise<boolean> {
+  if (isGoogleSheetSyncReady(settings)) return true;
+  if (isValidWebhookUrl(settings.webhookUrl) && settings.webhookEvents.includes('lead.created')) {
+    return true;
   }
-
-  try {
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers,
-      body,
-      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
-    });
-
-    if (response.ok) {
-      return { ok: true, statusCode: response.status, error: null };
-    }
-
-    let snippet = '';
-    try {
-      const text = await response.text();
-      snippet = text.replace(/\s+/g, ' ').trim().slice(0, 180);
-    } catch {
-      snippet = '';
-    }
-    return {
-      ok: false,
-      statusCode: response.status,
-      error: `HTTP ${response.status}${snippet ? `: ${snippet}` : ''}`.slice(0, 240),
-    };
-  } catch (err) {
-    const rawMsg = err instanceof Error ? err.message : String(err);
-    return {
-      ok: false,
-      statusCode: null,
-      error: rawMsg.trim().slice(0, 240) || 'Webhook delivery failed',
-    };
-  }
+  const channels = await listWebhookChannelsInternal();
+  return channels.some((ch) => ch.enabled && Boolean(ch.url) && ch.events.includes('lead.created'));
 }
 
 async function deliverLeadToConfiguredDestinations(
@@ -172,9 +109,9 @@ async function deliverLeadToConfiguredDestinations(
   const { contactLeads } = getCollections();
   const attemptAt = new Date().toISOString();
   const hasGoogleSheet = isGoogleSheetSyncReady(settings);
-  const hasWebhook = isValidWebhookUrl(settings.webhookUrl);
+  const hasAnyDest = await hasAnyLeadSyncDestination(settings);
 
-  if (!hasGoogleSheet && !hasWebhook) {
+  if (!hasAnyDest) {
     return false;
   }
 
@@ -197,19 +134,12 @@ async function deliverLeadToConfiguredDestinations(
     }
   }
 
-  if (hasWebhook) {
-    const hookRes = await sendHttpWebhook(
-      lead,
-      settings.webhookUrl,
-      settings.webhookSecret,
-      attemptAt
-    );
-    if (hookRes.statusCode !== null) {
-      lastStatusCode = hookRes.statusCode;
-    }
-    if (!hookRes.ok && hookRes.error) {
-      errors.push(hookRes.error);
-    }
+  const hookRes = await deliverLeadToAllWebhooks(lead, settings, attemptAt);
+  if (hookRes.lastStatusCode !== null) {
+    lastStatusCode = hookRes.lastStatusCode;
+  }
+  if (hookRes.errors.length > 0) {
+    errors.push(...hookRes.errors);
   }
 
   if (errors.length === 0) {
@@ -248,7 +178,12 @@ async function deliverLeadToConfiguredDestinations(
 
 export async function createLead(
   input: CreateLeadInput,
-  telemetry?: { referrerHost?: string | undefined; deviceClass?: DeviceClass | undefined },
+  telemetry?: {
+    referrerHost?: string | undefined;
+    deviceClass?: DeviceClass | undefined;
+    req?: Request | undefined;
+    rawClientFp?: unknown;
+  },
   spamSignals?: LeadSpamSignals
 ): Promise<ContactLead> {
   const fullName = input.fullName.trim();
@@ -308,7 +243,20 @@ export async function createLead(
     { recordIpHit: true }
   );
 
-  const hasAnySync = isGoogleSheetSyncReady(settings) || isValidWebhookUrl(settings.webhookUrl);
+  // Also quarantine submissions coming from actively blocked IPs
+  if (spamSignals?.clientIp) {
+    const ipBlock = await checkIpBlockStatus(spamSignals.clientIp);
+    if (ipBlock.blocked) {
+      spamEval.score = Math.min(100, spamEval.score + 70);
+      spamEval.isSpam = true;
+      spamEval.reasons = [
+        `Blocked IP address (${ipBlock.reason || 'Security block'})`,
+        ...spamEval.reasons,
+      ].slice(0, 6);
+    }
+  }
+
+  const hasAnySync = await hasAnyLeadSyncDestination(settings);
   const initialWebhookStatus = spamEval.isSpam
     ? 'skipped_spam'
     : hasAnySync
@@ -346,7 +294,7 @@ export async function createLead(
 
   await contactLeads.insertOne(doc);
 
-  // Silent quarantine: spam does NOT count as a conversion and does NOT sync to Google Sheets or Webhooks
+  // Silent quarantine: spam does NOT count as a conversion and does NOT sync to Google Sheets or CRM lead webhooks
   if (!spamEval.isSpam) {
     try {
       await recordEvent({
@@ -367,7 +315,21 @@ export async function createLead(
     return (await getLeadById(id)) ?? created;
   }
 
-  return mapLeadDoc(doc);
+  // Record blocked form security alert + dispatch security webhook warnings
+  const blockedLead = mapLeadDoc(doc);
+  try {
+    await recordBlockedFormAlert({
+      lead: blockedLead,
+      req: telemetry?.req,
+      rawClientFp: telemetry?.rawClientFp,
+      clientIp: spamSignals?.clientIp,
+      userAgent: spamSignals?.userAgent,
+    });
+  } catch (err) {
+    console.error('[security] Failed to record blocked form alert:', err);
+  }
+
+  return blockedLead;
 }
 
 export async function getLeadById(id: string): Promise<ContactLead | null> {
@@ -506,9 +468,9 @@ export async function updateLead(id: string, input: UpdateLeadInput): Promise<Co
   if (updated && !updated.isSpam) {
     const settings = await getSiteSettings();
     const hasGoogleSheet = isGoogleSheetSyncReady(settings);
-    const hasWebhook = isValidWebhookUrl(settings.webhookUrl);
+    const hasAnySync = await hasAnyLeadSyncDestination(settings);
 
-    if (restoredFromSpam && (hasGoogleSheet || hasWebhook) && updated.webhookStatus !== 'synced') {
+    if (restoredFromSpam && hasAnySync && updated.webhookStatus !== 'synced') {
       await deliverLeadToConfiguredDestinations(updated, settings, { checkExistingInSheet: true });
       updated = await getLeadById(existing.id);
     } else if (hasGoogleSheet) {
@@ -640,12 +602,11 @@ export async function retryLeadWebhook(id: string): Promise<ContactLead | null> 
   }
 
   const settings = await getSiteSettings();
-  const hasGoogleSheet = isGoogleSheetSyncReady(settings);
-  const hasWebhook = isValidWebhookUrl(settings.webhookUrl);
-  if (!hasGoogleSheet && !hasWebhook) {
+  const hasAnySync = await hasAnyLeadSyncDestination(settings);
+  if (!hasAnySync) {
     throw new AppError(
       400,
-      'No Google Sheet or Webhook URL is configured. Connect a Google Sheet link or save a webhook URL first.',
+      'No Google Sheet or Webhook is configured. Connect a Google Sheet link or configure a webhook first.',
       'SYNC_NOT_CONFIGURED'
     );
   }
@@ -656,12 +617,11 @@ export async function retryLeadWebhook(id: string): Promise<ContactLead | null> 
 
 export async function syncAllUnsyncedLeads(): Promise<BulkLeadSyncResult> {
   const settings = await getSiteSettings();
-  const hasGoogleSheet = isGoogleSheetSyncReady(settings);
-  const hasWebhook = isValidWebhookUrl(settings.webhookUrl);
-  if (!hasGoogleSheet && !hasWebhook) {
+  const hasAnySync = await hasAnyLeadSyncDestination(settings);
+  if (!hasAnySync) {
     throw new AppError(
       400,
-      'Connect your Google Sheet (and Service Account key) or save a webhook URL before syncing leads.',
+      'Connect your Google Sheet (and Service Account key) or configure a webhook before syncing leads.',
       'SYNC_NOT_CONFIGURED'
     );
   }
@@ -707,75 +667,14 @@ export async function testGoogleSheetConnection(): Promise<GoogleSheetTestResult
   return result;
 }
 
-export async function testWebhook(): Promise<WebhookTestResult> {
+export async function testWebhook(override?: {
+  url?: string | undefined;
+  provider?: WebhookProvider | 'auto' | undefined;
+  secret?: string | undefined;
+  chatId?: string | undefined;
+}): Promise<WebhookTestResult> {
   const settings = await getSiteSettings();
-  if (!isValidWebhookUrl(settings.webhookUrl)) {
-    throw new AppError(
-      400,
-      'Webhook URL is not configured. Save a valid http:// or https:// webhook URL first.',
-      'WEBHOOK_NOT_CONFIGURED'
-    );
-  }
-
-  const started = Date.now();
-  const sentAt = new Date(started).toISOString();
-  const payload = {
-    event: 'insource.webhook.test',
-    sentAt,
-    message: 'Test webhook delivery from Insource Admin',
-  };
-  const body = JSON.stringify(payload);
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json; charset=utf-8',
-    'User-Agent': 'Insource-Webhook/1.0',
-    'X-Insource-Event': 'insource.webhook.test',
-    'X-Insource-Delivery': crypto.randomUUID(),
-  };
-
-  if (settings.webhookSecret.trim().length > 0) {
-    const hmac = crypto
-      .createHmac('sha256', settings.webhookSecret.trim())
-      .update(body, 'utf8')
-      .digest('hex');
-    headers['X-Insource-Signature-256'] = `sha256=${hmac}`;
-  }
-
-  try {
-    const res = await fetch(settings.webhookUrl, {
-      method: 'POST',
-      headers,
-      body,
-      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
-    });
-
-    const latencyMs = Date.now() - started;
-    if (res.ok) {
-      return { ok: true, statusCode: res.status, latencyMs, error: null };
-    }
-
-    let snippet = '';
-    try {
-      snippet = (await res.text()).replace(/\s+/g, ' ').trim().slice(0, 180);
-    } catch {
-      snippet = '';
-    }
-
-    return {
-      ok: false,
-      statusCode: res.status,
-      latencyMs,
-      error: `HTTP ${res.status}${snippet ? `: ${snippet}` : ''}`.slice(0, 240),
-    };
-  } catch (err) {
-    const latencyMs = Date.now() - started;
-    const rawMsg = err instanceof Error ? err.message : String(err);
-    return {
-      ok: false,
-      statusCode: null,
-      latencyMs,
-      error: rawMsg.trim().slice(0, 240) || 'Test webhook request failed',
-    };
-  }
+  return testAdHocOrPrimaryWebhook(settings, override);
 }
 
 export function escapeCsvCell(raw: string | number | null | undefined): string {

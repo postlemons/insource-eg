@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.DEFAULT_LOGIN_BLOCK_MINUTES = exports.DEFAULT_LOGIN_WINDOW_MINUTES = exports.DEFAULT_LOGIN_MAX_ATTEMPTS = void 0;
 exports.validateWebhookUrl = validateWebhookUrl;
 exports.isValidWebhookUrl = isValidWebhookUrl;
 exports.validateUmamiScriptUrl = validateUmamiScriptUrl;
@@ -13,9 +14,19 @@ const database_1 = require("../db/database");
 const cms_1 = require("../types/cms");
 const googleSheetsService_1 = require("./googleSheetsService");
 const spamService_1 = require("./spamService");
+const webhookProviderService_1 = require("./webhookProviderService");
 const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
 const UMAMI_ID_REGEX = /^[A-Za-z0-9_-]{4,128}$/;
 const GA4_ID_REGEX = /^G-[A-Z0-9]{4,32}$/i;
+exports.DEFAULT_LOGIN_MAX_ATTEMPTS = 5;
+exports.DEFAULT_LOGIN_WINDOW_MINUTES = 15;
+exports.DEFAULT_LOGIN_BLOCK_MINUTES = 30;
+function parseBoundedInt(raw, fallback, min, max) {
+    const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? ''), 10);
+    if (!Number.isFinite(n))
+        return fallback;
+    return Math.max(min, Math.min(max, Math.round(n)));
+}
 function validateWebhookUrl(raw) {
     const trimmed = raw.trim();
     if (trimmed.length === 0) {
@@ -73,9 +84,18 @@ async function getSiteSettings() {
             map.set(doc.key, typeof doc.value === 'string' ? doc.value : '');
         }
     }
+    const webhookUrl = map.get('webhook_url') ?? '';
+    const storedProvider = map.get('webhook_provider') ?? '';
+    const webhookProvider = storedProvider
+        ? (0, webhookProviderService_1.normalizeWebhookProvider)(storedProvider, webhookUrl)
+        : (0, webhookProviderService_1.detectWebhookProviderFromUrl)(webhookUrl);
+    const webhookEvents = (0, webhookProviderService_1.normalizeWebhookEvents)(map.get('webhook_events') ?? '', webhookProvider);
     return {
-        webhookUrl: map.get('webhook_url') ?? '',
+        webhookUrl,
         webhookSecret: map.get('webhook_secret') ?? '',
+        webhookProvider,
+        webhookEvents,
+        webhookChatId: map.get('webhook_chat_id') ?? '',
         googleSheetUrl: map.get('google_sheet_url') ?? '',
         googleSheetId: map.get('google_sheet_id') ?? '',
         googleSheetTab: map.get('google_sheet_tab') ?? '',
@@ -89,6 +109,9 @@ async function getSiteSettings() {
         spamBlockedKeywords: map.get('spam_blocked_keywords') ?? '',
         spamBlockedDomains: map.get('spam_blocked_domains') ?? '',
         spamAllowedDomains: map.get('spam_allowed_domains') ?? '',
+        loginMaxAttempts: parseBoundedInt(map.get('login_max_attempts'), exports.DEFAULT_LOGIN_MAX_ATTEMPTS, 3, 50),
+        loginWindowMinutes: parseBoundedInt(map.get('login_window_minutes'), exports.DEFAULT_LOGIN_WINDOW_MINUTES, 5, 120),
+        loginBlockMinutes: parseBoundedInt(map.get('login_block_minutes'), exports.DEFAULT_LOGIN_BLOCK_MINUTES, 5, 1440),
     };
 }
 async function getSiteSettingsPublic() {
@@ -97,6 +120,9 @@ async function getSiteSettingsPublic() {
     return {
         webhookUrl: s.webhookUrl,
         webhookSecretSet: s.webhookSecret.length > 0,
+        webhookProvider: s.webhookProvider,
+        webhookEvents: s.webhookEvents,
+        webhookChatId: s.webhookChatId,
         googleSheetUrl: s.googleSheetUrl,
         googleSheetId: s.googleSheetId,
         googleSheetTab: s.googleSheetTab,
@@ -111,6 +137,9 @@ async function getSiteSettingsPublic() {
         spamBlockedKeywords: s.spamBlockedKeywords,
         spamBlockedDomains: s.spamBlockedDomains,
         spamAllowedDomains: s.spamAllowedDomains,
+        loginMaxAttempts: s.loginMaxAttempts,
+        loginWindowMinutes: s.loginWindowMinutes,
+        loginBlockMinutes: s.loginBlockMinutes,
     };
 }
 async function cacheGoogleSheetMetadata(title) {
@@ -150,8 +179,36 @@ async function updateSiteSettings(input) {
     const nowIso = new Date().toISOString();
     const updates = [];
     let shouldClearGoogleCache = false;
-    if (input.webhookUrl !== undefined) {
-        updates.push(['webhook_url', validateWebhookUrl(input.webhookUrl)]);
+    let resolvedProviderForEvents = (0, webhookProviderService_1.detectWebhookProviderFromUrl)(input.webhookUrl ?? '');
+    if (input.webhookUrl !== undefined || input.webhookProvider !== undefined) {
+        const current = await getSiteSettings();
+        const rawUrl = input.webhookUrl !== undefined ? input.webhookUrl : current.webhookUrl;
+        const provider = input.webhookProvider !== undefined && input.webhookProvider !== 'auto'
+            ? (0, webhookProviderService_1.normalizeWebhookProvider)(input.webhookProvider, rawUrl)
+            : input.webhookUrl !== undefined
+                ? (0, webhookProviderService_1.detectWebhookProviderFromUrl)(rawUrl)
+                : current.webhookProvider;
+        resolvedProviderForEvents = provider;
+        const cleanUrl = rawUrl.trim() ? (0, webhookProviderService_1.validateProviderEndpointUrl)(rawUrl, provider) : '';
+        if (input.webhookUrl !== undefined) {
+            updates.push(['webhook_url', cleanUrl]);
+        }
+        updates.push(['webhook_provider', cleanUrl ? provider : 'custom']);
+        if (!cleanUrl) {
+            updates.push(['webhook_events', '']);
+        }
+        else if (input.webhookEvents === undefined && input.webhookUrl !== undefined && provider !== current.webhookProvider) {
+            // Auto-select sensible default events when switching to Discord/Slack/Teams/Telegram vs Custom JSON
+            const autoEv = (0, webhookProviderService_1.normalizeWebhookEvents)('', provider);
+            updates.push(['webhook_events', autoEv.join(',')]);
+        }
+    }
+    if (input.webhookEvents !== undefined) {
+        const cleanEvents = (0, webhookProviderService_1.normalizeWebhookEvents)(input.webhookEvents, resolvedProviderForEvents);
+        updates.push(['webhook_events', cleanEvents.join(',')]);
+    }
+    if (input.webhookChatId !== undefined) {
+        updates.push(['webhook_chat_id', input.webhookChatId.trim().slice(0, 64)]);
     }
     if (input.webhookSecret !== undefined) {
         const trimmed = input.webhookSecret.trim();
@@ -226,6 +283,24 @@ async function updateSiteSettings(input) {
         updates.push([
             'spam_allowed_domains',
             sanitizeMultilineRuleText(input.spamAllowedDomains.toLowerCase(), 4000),
+        ]);
+    }
+    if (input.loginMaxAttempts !== undefined) {
+        updates.push([
+            'login_max_attempts',
+            String(parseBoundedInt(input.loginMaxAttempts, exports.DEFAULT_LOGIN_MAX_ATTEMPTS, 3, 50)),
+        ]);
+    }
+    if (input.loginWindowMinutes !== undefined) {
+        updates.push([
+            'login_window_minutes',
+            String(parseBoundedInt(input.loginWindowMinutes, exports.DEFAULT_LOGIN_WINDOW_MINUTES, 5, 120)),
+        ]);
+    }
+    if (input.loginBlockMinutes !== undefined) {
+        updates.push([
+            'login_block_minutes',
+            String(parseBoundedInt(input.loginBlockMinutes, exports.DEFAULT_LOGIN_BLOCK_MINUTES, 5, 1440)),
         ]);
     }
     if (updates.length > 0) {

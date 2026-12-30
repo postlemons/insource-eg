@@ -2387,12 +2387,432 @@ html.js-ready .sla-connector-path[data-sla-ready="true"].is-drawn {
     pointer-events: none;
 }
 
+/* Polished Admin Data Tables (Traffic Inspector & Security Alerts) */
+.dash-table-wrap {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(680px, 72vh);
+    border-radius: 1rem;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+    background-color: var(--color-base-100);
+}
+
+.dash-table-wrap:focus-visible {
+    outline: 2px solid #95eb4b;
+    outline-offset: 2px;
+}
+
+.dash-data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.dash-data-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 10;
+    background-color: color-mix(in oklab, var(--color-base-200) 88%, var(--color-base-100));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: color-mix(in oklab, var(--color-base-content) 64%, transparent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: start;
+    padding: 0.65rem 0.6rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 11%, transparent);
+    white-space: nowrap;
+}
+
+[data-theme="insource-dark"] .dash-data-table thead th {
+    background-color: rgba(17, 27, 22, 0.94);
+    border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+.dash-data-table tbody td {
+    padding: 0.75rem 0.6rem;
+    vertical-align: middle;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 8%, transparent);
+    transition: background-color 140ms ease;
+}
+
+[data-theme="insource-dark"] .dash-data-table tbody td {
+    border-bottom-color: rgba(255, 255, 255, 0.065);
+}
+
+.dash-data-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.dash-data-table tbody tr:hover td {
+    background-color: color-mix(in oklab, var(--color-base-content) 3.2%, transparent);
+}
+
+[data-theme="insource-dark"] .dash-data-table tbody tr:hover td {
+    background-color: rgba(149, 235, 75, 0.045);
+}
+
+.dash-data-table tbody tr[data-clickable-row] {
+    cursor: pointer;
+}
+
+/* Native Modal Dialog Scroll Containment (Modern Web Guidance) */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+/* ============================================================================
+   ZERO-CLS IN-PLACE SKELETON LOADING (Overview, Traffic Inspector, Alerts)
+   Styles real semantic elements in place via [aria-busy="true"] so layout
+   geometry never changes (0.000 CLS) on initial page load or date switching.
+   ============================================================================ */
+.dash-skeleton-scope {
+    --skeleton-tone: color-mix(in oklab, var(--color-base-100) 87%, var(--color-base-content) 13%);
+    --skeleton-highlight: color-mix(in oklab, var(--color-base-100) 97%, var(--color-base-content) 3%);
+}
+
+[data-theme="insource-dark"] .dash-skeleton-scope {
+    --skeleton-tone: color-mix(in oklab, var(--color-base-100) 88%, var(--color-base-content) 12%);
+    --skeleton-highlight: color-mix(in oklab, var(--color-base-100) 78%, #95eb4b 13%);
+}
+
+.dash-skeleton-scope .dash-insights-card {
+    --skeleton-tone: rgba(255, 255, 255, 0.14);
+    --skeleton-highlight: rgba(149, 235, 75, 0.28);
+}
+
+@keyframes dash-skeleton-sweep {
+    0% {
+        background-position: 180vw 0;
+    }
+    100% {
+        background-position: -180vw 0;
+    }
+}
+
+/* Soft reveal ONLY when exiting skeleton state (entering skeleton snaps at 0ms with zero ghosting) */
+@media (prefers-reduced-motion: no-preference) {
+    .dash-skeleton-scope:not([aria-busy="true"]) [data-skel],
+    .dash-skeleton-scope:not([aria-busy="true"]) .dash-funnel-bar-body,
+    .dash-skeleton-scope:not([aria-busy="true"]) .dash-hatch-fill,
+    .dash-skeleton-scope:not([aria-busy="true"]) #analytics-stepped-svg,
+    .dash-skeleton-scope:not([aria-busy="true"]) .dash-dot,
+    .dash-skeleton-scope:not([aria-busy="true"]) .dash-delta-pill,
+    .dash-skeleton-scope:not([aria-busy="true"]) .dash-glass-pill {
+        transition: opacity 180ms ease-out, background-color 180ms ease-out, color 160ms ease-out;
+    }
+}
+
+/* Instant 0ms mask while loading — prevents old numbers/SVGs from bleeding through */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"],
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] * {
+    transition: none !important;
+}
+
+/* Core in-place placeholder treatments scoped to JS-enabled + aria-busy="true" */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="metric"],
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="metric-block"],
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="inline"],
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="text"],
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="paragraph"] {
+    color: transparent !important;
+    user-select: none;
+    background-color: var(--skeleton-tone);
+    border-radius: 0.45rem;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="metric"] *,
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="metric-block"] *,
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="inline"] *,
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="text"] *,
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="paragraph"] * {
+    color: transparent !important;
+}
+
+/* Paint-only clip-path keeps block metrics proportional without changing box width */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="metric-block"] {
+    clip-path: inset(8% 36% 8% 0 round 0.5rem);
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="text"] {
+    clip-path: inset(12% 18% 12% 0 round 0.35rem);
+}
+
+/* Multi-line paragraph skeleton using Modern Web Guidance clip-path: shape() + fallbacks */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="paragraph"] {
+    --bar-height: 1.25cap;
+    --bar-radius: calc(var(--bar-height) / 4);
+    --bar-gap: calc(1lh - var(--bar-height));
+    --lines: 2;
+    min-block-size: calc(var(--lines) * 1lh);
+    overflow: hidden;
+    clip-path: shape(
+        from var(--bar-radius) calc(var(--bar-gap) / 2),
+        hline to calc(96% - var(--bar-radius)),
+        arc to 96% calc(var(--bar-gap) / 2 + var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+        vline to calc(var(--bar-gap) / 2 + var(--bar-height) - var(--bar-radius)),
+        arc to calc(96% - var(--bar-radius)) calc(var(--bar-gap) / 2 + var(--bar-height)) of var(--bar-radius) var(--bar-radius) cw,
+        hline to var(--bar-radius),
+        arc to 0 calc(var(--bar-gap) / 2 + var(--bar-height) - var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+        vline to calc(var(--bar-gap) / 2 + var(--bar-radius)),
+        arc to var(--bar-radius) calc(var(--bar-gap) / 2) of var(--bar-radius) var(--bar-radius) cw,
+        close,
+        move to var(--bar-radius) calc(1lh + var(--bar-gap) / 2),
+        hline to calc(72% - var(--bar-radius)),
+        arc to 72% calc(1lh + var(--bar-gap) / 2 + var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+        vline to calc(1lh + var(--bar-gap) / 2 + var(--bar-height) - var(--bar-radius)),
+        arc to calc(72% - var(--bar-radius)) calc(1lh + var(--bar-gap) / 2 + var(--bar-height)) of var(--bar-radius) var(--bar-radius) cw,
+        hline to var(--bar-radius),
+        arc to 0 calc(1lh + var(--bar-gap) / 2 + var(--bar-height) - var(--bar-radius)) of var(--bar-radius) var(--bar-radius) cw,
+        vline to calc(1lh + var(--bar-gap) / 2 + var(--bar-radius)),
+        arc to var(--bar-radius) calc(1lh + var(--bar-gap) / 2) of var(--bar-radius) var(--bar-radius) cw,
+        close
+    );
+}
+
+@supports not (clip-path: shape(from 0 0, close)) {
+    html.js-enabled .dash-skeleton-scope[aria-busy="true"] [data-skel="paragraph"] {
+        border-radius: 0.4rem;
+    }
+}
+
+/* Controls, pills, badges & chips keep exact size/padding/border-width */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+    .dash-delta-pill,
+    .dash-glass-pill,
+    .badge,
+    [data-skel="pill"],
+    #analytics-insight-dots button
+) {
+    color: transparent !important;
+    border-color: transparent !important;
+    background-image: none !important;
+    background-color: var(--skeleton-tone) !important;
+    user-select: none;
+    box-shadow: none !important;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+    .dash-delta-pill,
+    .dash-glass-pill,
+    .badge,
+    [data-skel="pill"]
+) * {
+    visibility: hidden;
+}
+
+/* Funnel stage numbers & hatched bars */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-funnel-grid .dash-funnel-col {
+    background: transparent !important;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-funnel-grid .dash-funnel-col .font-display {
+    color: transparent !important;
+    background-color: var(--skeleton-tone);
+    border-radius: 0.45rem;
+    clip-path: inset(8% 28% 8% 0 round 0.45rem);
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] .dash-funnel-bar-body {
+    background-image: none !important;
+    background-color: var(--skeleton-tone) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+}
+
+/* Daily hatched bar chart */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-daily-chart .dash-hatch-lime,
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-daily-chart .dash-hatch-sage {
+    background-image: none !important;
+    background-color: var(--skeleton-tone) !important;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-daily-chart span.font-mono {
+    color: transparent !important;
+    background-color: var(--skeleton-tone);
+    border-radius: 0.25rem;
+}
+
+/* Horizontal hatched breakdown bars */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] .dash-hatch-track {
+    background-color: var(--skeleton-tone) !important;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] .dash-hatch-track .dash-hatch-fill {
+    opacity: 0 !important;
+}
+
+/* Stepped reading depth chart frame */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-stepped-chart-wrap {
+    background-color: var(--skeleton-tone);
+    border-radius: 0.85rem;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] #analytics-stepped-chart-wrap svg {
+    opacity: 0 !important;
+}
+
+/* Weekday dot matrices */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] .dash-dot-matrix .dash-dot {
+    background-color: var(--skeleton-tone) !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+}
+
+/* Dynamic list cards & data tables (zero row shift!) */
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] .dash-mini-icon {
+    background-color: var(--skeleton-tone) !important;
+    border-color: transparent !important;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] .dash-mini-icon svg {
+    visibility: hidden;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+    #analytics-top-pages,
+    #analytics-top-countries,
+    #analytics-top-platforms,
+    #analytics-top-browsers,
+    #analytics-top-os,
+    #analytics-devices,
+    #analytics-bot-breakdown,
+    #analytics-bot-agents,
+    #analytics-top-referrers,
+    #analytics-top-clicks,
+    #analytics-top-sections,
+    #traffic-inspector-tbody,
+    #alerts-tbody
+) :is(td, td *, div > span, div > strong, div > a, p, button) {
+    color: transparent !important;
+    border-color: transparent !important;
+    user-select: none;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+    #analytics-top-pages,
+    #analytics-top-countries,
+    #analytics-top-platforms,
+    #analytics-top-browsers,
+    #analytics-top-os,
+    #analytics-devices,
+    #analytics-bot-breakdown,
+    #analytics-bot-agents,
+    #analytics-top-referrers,
+    #analytics-top-clicks,
+    #analytics-top-sections,
+    #traffic-inspector-tbody,
+    #alerts-tbody
+) svg {
+    opacity: 0 !important;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+    #analytics-top-pages td > *,
+    #traffic-inspector-tbody td > *,
+    #alerts-tbody td > *,
+    #analytics-bot-agents td > *
+) {
+    position: relative;
+}
+
+html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+    #traffic-inspector-tbody td .font-mono,
+    #traffic-inspector-tbody td .text-xs,
+    #traffic-inspector-tbody td .text-\[11px\],
+    #alerts-tbody td .font-mono,
+    #alerts-tbody td .text-xs,
+    #alerts-tbody td .text-\[11px\],
+    #alerts-tbody td p,
+    #alerts-tbody td button,
+    #analytics-top-pages td .text-sm,
+    #analytics-top-pages td.tabular-nums,
+    #analytics-bot-agents td .font-mono,
+    #analytics-bot-agents td.tabular-nums,
+    #analytics-top-countries .text-xs,
+    #analytics-top-platforms .text-xs,
+    #analytics-top-browsers .text-xs,
+    #analytics-top-os .text-xs,
+    #analytics-devices .text-xs,
+    #analytics-bot-breakdown .text-xs,
+    #analytics-top-referrers .text-xs,
+    #analytics-top-clicks .text-xs,
+    #analytics-top-sections .text-xs
+) {
+    background-color: var(--skeleton-tone);
+    border-radius: 0.35rem;
+}
+
+/* Synchronized viewport shimmer strictly under prefers-reduced-motion: no-preference */
+@media (prefers-reduced-motion: no-preference) {
+    html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+        [data-skel="metric"],
+        [data-skel="metric-block"],
+        [data-skel="inline"],
+        [data-skel="text"],
+        [data-skel="paragraph"],
+        [data-skel="pill"],
+        .dash-delta-pill,
+        .dash-glass-pill,
+        .badge,
+        #analytics-insight-dots button,
+        #analytics-funnel-grid .dash-funnel-col .font-display,
+        .dash-funnel-bar-body,
+        #analytics-daily-chart .dash-hatch-lime,
+        #analytics-daily-chart .dash-hatch-sage,
+        .dash-hatch-track,
+        #analytics-stepped-chart-wrap,
+        .dash-dot-matrix .dash-dot,
+        .dash-mini-icon,
+        #traffic-inspector-tbody td .font-mono,
+        #traffic-inspector-tbody td .text-xs,
+        #traffic-inspector-tbody td .text-\[11px\],
+        #alerts-tbody td .font-mono,
+        #alerts-tbody td .text-xs,
+        #alerts-tbody td .text-\[11px\],
+        #alerts-tbody td p,
+        #alerts-tbody td button,
+        #analytics-top-pages td .text-sm,
+        #analytics-top-countries .text-xs,
+        #analytics-top-platforms .text-xs,
+        #analytics-top-browsers .text-xs,
+        #analytics-top-os .text-xs,
+        #analytics-devices .text-xs,
+        #analytics-bot-breakdown .text-xs,
+        #analytics-top-referrers .text-xs,
+        #analytics-top-clicks .text-xs,
+        #analytics-top-sections .text-xs
+    ) {
+        background-image: linear-gradient(
+            110deg,
+            transparent 22%,
+            var(--skeleton-highlight) 50%,
+            transparent 78%
+        ) !important;
+        background-attachment: fixed;
+        background-size: 180vw 100%;
+        animation: dash-skeleton-sweep 1.65s linear infinite;
+    }
+}
+
+/* Forced colors (Windows High Contrast): system color + opt-out only on placeholders */
 @media (forced-colors: active) {
     .dash-card,
     .dash-subcard,
     .dash-glass-pill,
     .dash-delta-pill,
-    .dash-insights-card {
+    .dash-insights-card,
+    .dash-table-wrap {
         border: 1px solid CanvasText;
         box-shadow: none;
     }
@@ -2401,6 +2821,25 @@ html.js-ready .sla-connector-path[data-sla-ready="true"].is-drawn {
     .dash-hatch-fill,
     .dash-dot {
         border: 1px solid Highlight;
+    }
+
+    html.js-enabled .dash-skeleton-scope[aria-busy="true"] {
+        --skeleton-tone: GrayText;
+        --skeleton-highlight: GrayText;
+    }
+
+    html.js-enabled .dash-skeleton-scope[aria-busy="true"] :is(
+        [data-skel],
+        .dash-delta-pill,
+        .dash-glass-pill,
+        .badge,
+        .dash-funnel-bar-body,
+        .dash-hatch-track,
+        #analytics-stepped-chart-wrap,
+        .dash-dot,
+        .dash-mini-icon
+    ) {
+        forced-color-adjust: none;
     }
 }
 

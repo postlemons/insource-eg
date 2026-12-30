@@ -357,11 +357,13 @@ export function createPublicRouter(locale: Locale): Router {
         {
           referrerHost: extractReferrerHost(req.get('referer')),
           deviceClass: classifyDevice(req.get('user-agent')),
+          req,
+          rawClientFp: body._clientFp,
         },
         {
           honeypotValue: readStr('websiteUrl'),
           formToken: readStr('_formToken'),
-          clientIp: req.ip || req.socket.remoteAddress || '',
+          clientIp: req.get('cf-connecting-ip') || req.ip || req.socket.remoteAddress || '',
           userAgent: req.get('user-agent') || '',
         }
       );

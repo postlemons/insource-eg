@@ -1,4 +1,7 @@
 import type { AnalyticsConfig, SiteSettings, SiteSettingsPublicDto, UpdateSiteSettingsInput } from '../types/cms';
+export declare const DEFAULT_LOGIN_MAX_ATTEMPTS = 5;
+export declare const DEFAULT_LOGIN_WINDOW_MINUTES = 15;
+export declare const DEFAULT_LOGIN_BLOCK_MINUTES = 30;
 export declare function validateWebhookUrl(raw: string): string;
 export declare function isValidWebhookUrl(raw: string): boolean;
 export declare function validateUmamiScriptUrl(raw: string): string;

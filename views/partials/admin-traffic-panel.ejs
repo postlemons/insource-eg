@@ -1,0 +1,514 @@
+<%
+  const t = typeof traffic !== 'undefined' && traffic ? traffic : {
+    visits: [],
+    total: 0,
+    page: 1,
+    limit: 25,
+    totalPages: 1,
+    stats: {
+      totalVisits: 0,
+      uniqueFingerprints: 0,
+      humanVisits: 0,
+      humanPct: 0,
+      botVisits: 0,
+      jsVerifiedPct: 0,
+      avgDurationSec: 0,
+      avgScrollPct: 0
+    },
+    facets: { countries: [], platforms: [], browsers: [], operatingSystems: [] }
+  };
+  const v = typeof visuals !== 'undefined' && visuals ? visuals : null;
+  const visits = Array.isArray(t.visits) ? t.visits : [];
+  const countries = Array.isArray(t.facets && t.facets.countries) ? t.facets.countries : [];
+  const platforms = Array.isArray(t.facets && t.facets.platforms) ? t.facets.platforms : [];
+  const browsers = Array.isArray(t.facets && t.facets.browsers) ? t.facets.browsers : [];
+  const operatingSystems = Array.isArray(t.facets && t.facets.operatingSystems) ? t.facets.operatingSystems : [];
+
+  function fmtDur(secInput) {
+    const sec = Math.max(0, Math.round(Number(secInput || 0)));
+    if (sec === 0) return '0s';
+    const mins = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return mins > 0 ? (mins + 'm ' + (rem < 10 ? '0' : '') + rem + 's') : (rem + 's');
+  }
+  function fmtShortTime(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return iso;
+    }
+  }
+  function verdictBadge(cat) {
+    if (cat === 'suspected_bot') return { label: 'Suspected bot', cls: 'badge-error badge-soft' };
+    if (cat === 'ai_crawler') return { label: 'AI crawler', cls: 'badge-warning badge-soft' };
+    if (cat === 'verified_crawler') return { label: 'Verified bot', cls: 'badge-info badge-soft' };
+    return { label: 'Human', cls: 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0' };
+  }
+%>
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h2 id="traffic-table-heading" class="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.03em] text-base-content">
+          Traffic inspector
+        </h2>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#95eb4b]/15 text-[#233927] dark:text-[#95eb4b]">
+          <span class="inline-grid *:[grid-area:1/1]" aria-hidden="true">
+            <span class="status status-xs status-success animate-ping"></span>
+            <span class="status status-xs status-success"></span>
+          </span>
+          <span>Live fingerprints</span>
+        </span>
+      </div>
+      <p class="text-sm text-base-content/60 mt-1">
+        Inspect individual visitor sessions, country flags, device telemetry, JS verification, and bot risk scores with precision filters.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button
+        id="traffic-refresh-btn"
+        type="button"
+        class="btn btn-sm h-9 rounded-full btn-ghost border border-base-content/15 gap-1.5 text-xs font-medium"
+      >
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <a
+        id="traffic-export-csv-btn"
+        href="/api/admin/analytics/traffic/export.csv?range=30d"
+        class="btn btn-sm h-9 rounded-full btn-ghost border border-base-content/15 gap-1.5 text-xs font-medium"
+      >
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        <span>Export CSV</span>
+      </a>
+    </div>
+  </div>
+
+  <p id="traffic-loading-status" class="sr-only" role="status" aria-live="polite"></p>
+
+  <!-- Filtered KPI Strip -->
+  <div id="traffic-kpi-grid" data-traffic-skeleton class="dash-skeleton-scope grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Matching visits</p>
+      <p id="traffic-stat-total" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content">
+        <%= Number(t.stats.totalVisits || 0).toLocaleString('en-US') %>
+      </p>
+      <p id="traffic-stat-bots-sub" data-skel="text" class="text-[11px] text-base-content/55 mt-0.5 tabular-nums">
+        <%= Number(t.stats.botVisits || 0).toLocaleString('en-US') %> automated / crawler hits
+      </p>
+    </div>
+
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Unique fingerprints</p>
+      <p id="traffic-stat-fps" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content">
+        <%= Number(t.stats.uniqueFingerprints || 0).toLocaleString('en-US') %>
+      </p>
+      <p class="text-[11px] text-base-content/55 mt-0.5">Distinct client signatures</p>
+    </div>
+
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Human &amp; JS verified</p>
+      <p id="traffic-stat-human-pct" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]">
+        <%= Number(t.stats.humanPct || 0) %>%
+      </p>
+      <p id="traffic-stat-js-sub" data-skel="text" class="text-[11px] text-base-content/55 mt-0.5 tabular-nums">
+        <%= Number(t.stats.jsVerifiedPct || 0) %>% browser JS telemetry
+      </p>
+    </div>
+
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Avg. engagement</p>
+      <p id="traffic-stat-dwell" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-base-content">
+        <%= fmtDur(t.stats.avgDurationSec) %>
+      </p>
+      <p id="traffic-stat-scroll-sub" data-skel="text" class="text-[11px] text-base-content/55 mt-0.5 tabular-nums">
+        <%= Number(t.stats.avgScrollPct || 0) %>% average scroll depth
+      </p>
+    </div>
+  </div>
+
+  <!-- Precision Filter Workbench -->
+  <div class="dash-card p-4 sm:p-5 space-y-4">
+    <!-- Row 1: Date Range Pills + Exact Date Pickers + Search -->
+    <div class="flex flex-col xl:flex-row xl:items-center gap-3">
+      <div
+        id="traffic-range-pills"
+        role="group"
+        aria-label="Date range presets"
+        class="inline-flex items-center p-1 rounded-full bg-base-200/75 border border-base-content/10 overflow-x-auto max-w-full shrink-0"
+      >
+        <% [
+          { val: 'today', label: 'Today' },
+          { val: '24h', label: '24h' },
+          { val: '7d', label: '7d' },
+          { val: '30d', label: '30d' },
+          { val: '90d', label: '90d' },
+          { val: 'all', label: 'All' }
+        ].forEach(function (r) { %>
+          <button
+            type="button"
+            data-traffic-range="<%= r.val %>"
+            class="btn btn-xs h-7 rounded-full border-0 px-3 <%= r.val === '30d' ? 'bg-[#95eb4b] text-[#0b120e] font-semibold' : 'btn-ghost text-base-content/70 font-medium' %>"
+          >
+            <%= r.label %>
+          </button>
+        <% }); %>
+      </div>
+
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+        <label class="flex items-center gap-1.5 text-[11px] font-medium text-base-content/60">
+          <span>From</span>
+          <input
+            id="traffic-from-date"
+            type="date"
+            aria-label="Start date"
+            class="input input-xs h-8 rounded-lg bg-base-200/50 border-base-content/15 text-xs tabular-nums"
+          />
+        </label>
+        <label class="flex items-center gap-1.5 text-[11px] font-medium text-base-content/60">
+          <span>To</span>
+          <input
+            id="traffic-to-date"
+            type="date"
+            aria-label="End date"
+            class="input input-xs h-8 rounded-lg bg-base-200/50 border-base-content/15 text-xs tabular-nums"
+          />
+        </label>
+      </div>
+
+      <label class="input input-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 flex items-center gap-2 flex-1 min-w-[200px]">
+        <svg class="w-4 h-4 opacity-50 stroke-current fill-none shrink-0" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="traffic-search-input"
+          type="search"
+          placeholder="Search fingerprint, route, referrer, GPU, or user-agent…"
+          class="grow text-xs sm:text-sm"
+        />
+      </label>
+    </div>
+
+    <!-- Row 2: Country, Verdict, Device, Platform, Telemetry, Locale, Sort -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+      <select id="traffic-country-filter" aria-label="Filter by country" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="">All countries</option>
+        <% countries.forEach(function (c) { %>
+          <option value="<%= c.code %>"><%= c.code %> — <%= c.name %> (<%= c.count %>)</option>
+        <% }); %>
+        <option value="UNKNOWN">Unknown region</option>
+      </select>
+
+      <select id="traffic-verdict-filter" aria-label="Filter by traffic verdict" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="">All verdicts</option>
+        <option value="human">Likely human</option>
+        <option value="suspected_bot">Suspected bot</option>
+        <option value="verified_crawler">Verified crawler</option>
+        <option value="ai_crawler">AI crawler</option>
+      </select>
+
+      <select id="traffic-device-filter" aria-label="Filter by device" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="">All devices</option>
+        <option value="desktop">Desktop</option>
+        <option value="mobile">Mobile</option>
+        <option value="tablet">Tablet</option>
+        <option value="bot">Bot / Server</option>
+      </select>
+
+      <select id="traffic-platform-filter" aria-label="Filter by platform" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="">All sources</option>
+        <% platforms.forEach(function (p) { %>
+          <option value="<%= p %>"><%= p %></option>
+        <% }); %>
+      </select>
+
+      <select id="traffic-js-filter" aria-label="Filter by telemetry verification" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="">All telemetry</option>
+        <option value="verified">JS verified only</option>
+        <option value="engaged">Engaged (&gt;10s / &gt;25%)</option>
+        <option value="no_js">Server hit (No JS)</option>
+      </select>
+
+      <select id="traffic-locale-filter" aria-label="Filter by language" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="">EN &amp; AR</option>
+        <option value="en">English (EN)</option>
+        <option value="ar">Arabic (AR)</option>
+      </select>
+
+      <select id="traffic-sort-select" aria-label="Sort visits" class="select select-xs sm:select-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+        <option value="newest">Sort: Most recent</option>
+        <option value="risk_desc">Sort: Highest risk</option>
+        <option value="duration_desc">Sort: Longest dwell</option>
+        <option value="scroll_desc">Sort: Deepest scroll</option>
+      </select>
+    </div>
+
+    <!-- Optional Browser / OS Filters + Reset -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-base-content/8">
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="traffic-browser-filter" aria-label="Filter by browser" class="select select-xs h-8 w-auto min-w-[140px] rounded-lg bg-base-200/45 border-base-content/12 text-xs">
+          <option value="">Any browser</option>
+          <% browsers.forEach(function (b) { %>
+            <option value="<%= b %>"><%= b %></option>
+          <% }); %>
+        </select>
+
+        <select id="traffic-os-filter" aria-label="Filter by operating system" class="select select-xs h-8 w-auto min-w-[140px] rounded-lg bg-base-200/45 border-base-content/12 text-xs">
+          <option value="">Any OS</option>
+          <% operatingSystems.forEach(function (o) { %>
+            <option value="<%= o %>"><%= o %></option>
+          <% }); %>
+        </select>
+
+        <span id="traffic-active-filter-hint" class="text-[11px] text-base-content/50 hidden"></span>
+      </div>
+
+      <button
+        id="traffic-reset-filters-btn"
+        type="button"
+        class="btn btn-xs btn-ghost rounded-full text-xs text-base-content/65 hover:text-base-content"
+      >
+        Reset filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Polished Full-Width Data Table (Uniform Row Borders + Sticky Header + Click-to-Inspect) -->
+  <div id="traffic-table-card" data-traffic-skeleton class="dash-skeleton-scope dash-card p-0 overflow-hidden">
+    <div
+      tabindex="0"
+      role="region"
+      aria-labelledby="traffic-table-heading"
+      class="dash-table-wrap border-0 rounded-none"
+    >
+      <table class="dash-data-table min-w-[780px]">
+        <thead>
+          <tr>
+            <th>Visitor &amp; Time</th>
+            <th>Route &amp; Source</th>
+            <th>Browser &amp; OS</th>
+            <th>Telemetry &amp; Hardware</th>
+            <th>Region &amp; Engagement</th>
+            <th class="text-end">Verdict &amp; Risk</th>
+            <th class="w-9 text-end" aria-label="Inspect"></th>
+          </tr>
+        </thead>
+        <tbody id="traffic-inspector-tbody">
+          <% if (visits.length === 0) { %>
+            <tr>
+              <td colspan="7" class="text-center py-12 text-sm text-base-content/55">
+                No visits match the selected filters. Adjust the date range or browse your public site to capture live telemetry.
+              </td>
+            </tr>
+          <% } else { %>
+            <% visits.forEach(function (row) {
+                 const verdict = verdictBadge(row.botCategory);
+                 const hwParts = [];
+                 if (row.screenRes) hwParts.push(row.screenRes);
+                 if (row.cpuCores) hwParts.push(row.cpuCores + 'c');
+                 if (row.deviceMemoryGb) hwParts.push(row.deviceMemoryGb + 'GB');
+                 const locTitle = row.countryCode
+                   ? (row.countryCode + (row.timezone ? ' · ' + row.timezone : ''))
+                   : (row.timezone || 'Unknown');
+            %>
+              <tr data-clickable-row data-traffic-visit-id="<%= row.visitId %>">
+                <td>
+                  <div class="flex items-center gap-2 min-w-[130px]">
+                    <span class="dash-mini-icon shrink-0 <%= row.deviceClass === 'bot' ? 'bg-error/12 text-error' : 'bg-base-content/6 text-base-content/75' %>" aria-hidden="true">
+                      <%- v ? v.deviceIcon(row.deviceClass) : '' %>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono text-xs font-semibold text-base-content tabular-nums"><%= row.fingerprintHash %></span>
+                        <span class="badge badge-xs border-0 font-mono uppercase <%= row.locale === 'ar' ? 'bg-[#0f766e]/15 text-[#0f766e] dark:text-[#2dd4bf]' : 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b]' %>">
+                          <%= row.locale %>
+                        </span>
+                      </div>
+                      <div class="text-[11px] text-base-content/55 tabular-nums mt-0.5 whitespace-nowrap">
+                        <%= fmtShortTime(row.lastSeenAt) %> · <span class="uppercase text-[10px]"><%= row.deviceClass %></span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="min-w-[110px] max-w-[155px]">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-base-content/55 shrink-0" aria-hidden="true"><%- v ? v.routeIcon(row.path) : '' %></span>
+                      <span class="font-mono text-xs font-medium text-base-content truncate" title="<%= row.path %>"><%= row.path %></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-1 text-[11px] text-base-content/60">
+                      <span class="w-4 h-4 rounded-md inline-flex items-center justify-center bg-base-content/6 shrink-0" aria-hidden="true">
+                        <%- v ? v.platformIcon(row.platform) : '' %>
+                      </span>
+                      <span class="truncate"><%= row.platform %><%= row.referrerHost ? (' · ' + row.referrerHost) : '' %></span>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="flex items-center gap-2 min-w-[108px]">
+                    <span class="dash-mini-icon bg-base-content/6 shrink-0" aria-hidden="true">
+                      <%- v ? v.browserIcon(row.browser) : '' %>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-medium text-base-content truncate">
+                        <%= row.browser %><%= row.browserVersion ? (' ' + row.browserVersion) : '' %>
+                      </div>
+                      <div class="flex items-center gap-1 text-[11px] text-base-content/55 mt-0.5 truncate">
+                        <span class="w-3.5 h-3.5 inline-flex items-center justify-center opacity-75 shrink-0" aria-hidden="true">
+                          <%- v ? v.osIcon(row.os) : '' %>
+                        </span>
+                        <span><%= row.os %><%= row.osVersion ? (' ' + row.osVersion) : '' %></span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="min-w-[130px] max-w-[180px]">
+                    <div class="flex items-center gap-1.5">
+                      <% if (row.jsVerified) { %>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#95eb4b]/18 text-[#233927] dark:text-[#95eb4b] whitespace-nowrap shrink-0">
+                          <span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>
+                          JS verified
+                        </span>
+                      <% } else { %>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-base-content/8 text-base-content/65 whitespace-nowrap shrink-0">
+                          Server hit
+                        </span>
+                      <% } %>
+                      <% if (hwParts.length > 0) { %>
+                        <span class="font-mono text-[11px] text-base-content/75 tabular-nums truncate"><%= hwParts.join(' · ') %></span>
+                      <% } %>
+                    </div>
+                    <div class="text-[11px] text-base-content/50 truncate mt-1" title="<%= row.webglRenderer || row.userAgent %>">
+                      <%= row.webglRenderer || (row.jsVerified ? 'Standard browser context' : 'No client script executed') %>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="min-w-[110px] max-w-[155px]">
+                    <div class="flex items-center gap-1.5 text-xs font-medium text-base-content">
+                      <% if (row.countryCode) { %>
+                        <span class="shrink-0 inline-flex items-center" aria-hidden="true"><%- v ? v.countryFlag(row.countryCode) : '' %></span>
+                      <% } %>
+                      <span class="truncate" title="<%= row.countryName %>"><%= locTitle %></span>
+                    </div>
+                    <div class="text-[11px] text-base-content/55 tabular-nums mt-1">
+                      <% if (row.jsVerified) { %>
+                        <span><%= fmtDur(row.durationSec) %></span> · <span><%= row.maxScrollPct %>% scroll</span>
+                      <% } else { %>
+                        <span>Direct request</span>
+                      <% } %>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="text-end">
+                  <div class="inline-flex flex-col items-end gap-1">
+                    <span class="badge badge-xs font-semibold <%= verdict.cls %>"><%= verdict.label %></span>
+                    <% if (row.botScore > 0) { %>
+                      <%- v ? v.riskMeter(row.botScore) : ('<span class="font-mono text-[10px]">' + row.botScore + '</span>') %>
+                    <% } %>
+                    <% if (row.botSignals && row.botSignals.length > 0) { %>
+                      <span class="font-mono text-[10px] text-base-content/50 truncate max-w-[130px]" title="<%= row.botSignals.join(', ') %>"><%= row.botSignals[0] %></span>
+                    <% } %>
+                  </div>
+                </td>
+
+                <td class="text-end">
+                  <button
+                    type="button"
+                    data-traffic-inspect-btn="<%= row.visitId %>"
+                    aria-label="Inspect visit <%= row.fingerprintHash %>"
+                    class="btn btn-ghost btn-xs btn-circle text-base-content/55 hover:text-base-content"
+                  >
+                    <svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-base-content/10 bg-base-200/30 text-xs">
+      <div id="traffic-pagination-summary" class="text-base-content/65 tabular-nums">
+        Showing <%= visits.length > 0 ? ((t.page - 1) * t.limit + 1) : 0 %>–<%= (t.page - 1) * t.limit + visits.length %> of <%= Number(t.total || 0).toLocaleString('en-US') %> visits
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="traffic-limit-select" aria-label="Rows per page" class="select select-xs h-7 rounded-lg bg-base-100 border-base-content/15 text-xs">
+          <option value="25" selected>25 / page</option>
+          <option value="50">50 / page</option>
+          <option value="100">100 / page</option>
+        </select>
+        <div class="join">
+          <button id="traffic-prev-page" type="button" class="btn btn-xs join-item btn-ghost border border-base-content/15" <%= t.page <= 1 ? 'disabled' : '' %>>Prev</button>
+          <span id="traffic-page-indicator" class="btn btn-xs join-item btn-ghost border-y border-base-content/15 pointer-events-none tabular-nums font-mono">
+            <%= t.page %> / <%= t.totalPages %>
+          </span>
+          <button id="traffic-next-page" type="button" class="btn btn-xs join-item btn-ghost border border-base-content/15" <%= t.page >= t.totalPages ? 'disabled' : '' %>>Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Native Modal Dialog: Detailed Fingerprint Inspector (Modern Web Guidance) -->
+<dialog id="traffic-detail-modal" class="modal" closedby="any" aria-labelledby="traffic-detail-title">
+  <div class="modal-box max-w-2xl rounded-2xl border border-base-content/12 bg-base-100 p-6 space-y-5">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-[11px] font-mono uppercase tracking-wider text-base-content/50">Visitor Fingerprint Session</p>
+        <h3 id="traffic-detail-title" class="font-display text-xl font-semibold text-base-content font-mono tabular-nums mt-0.5">—</h3>
+        <p id="traffic-detail-subtitle" class="text-xs text-base-content/60 mt-1"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" aria-label="Close session inspector" class="btn btn-sm btn-circle btn-ghost">✕</button>
+      </form>
+    </div>
+
+    <div id="traffic-detail-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+
+    <div class="rounded-xl bg-base-200/45 border border-base-content/10 p-3.5 space-y-1.5">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-base-content/55">User-Agent &amp; Signals</p>
+      <p id="traffic-detail-ua" class="font-mono text-[11px] text-base-content/80 break-all leading-relaxed">—</p>
+      <div id="traffic-detail-signals" class="flex flex-wrap gap-1.5 pt-1"></div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-base-content/10">
+      <button
+        id="traffic-detail-filter-fp-btn"
+        type="button"
+        class="btn btn-sm rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold"
+      >
+        Show all visits by this fingerprint
+      </button>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm btn-ghost rounded-full">Close</button>
+      </form>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button type="submit">close</button></form>
+</dialog>

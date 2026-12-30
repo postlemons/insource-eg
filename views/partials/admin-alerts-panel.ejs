@@ -1,0 +1,410 @@
+<%
+  const sec = typeof securityAlerts !== 'undefined' && securityAlerts ? securityAlerts : {
+    alerts: [],
+    blockedIps: [],
+    total: 0,
+    page: 1,
+    limit: 25,
+    totalPages: 1,
+    counts: { total: 0, formBlocked: 0, loginFailed: 0, loginSuccess: 0, ipBlocked: 0, activeIpBlocks: 0 },
+    facets: { countries: [] }
+  };
+  const v = typeof visuals !== 'undefined' && visuals ? visuals : null;
+  const alerts = Array.isArray(sec.alerts) ? sec.alerts : [];
+  const blockedIps = Array.isArray(sec.blockedIps) ? sec.blockedIps : [];
+  const countries = Array.isArray(sec.facets && sec.facets.countries) ? sec.facets.countries : [];
+  const myIp = typeof currentClientIp === 'string' ? currentClientIp : '';
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return iso; }
+  }
+  function fmtRemaining(secLeft) {
+    if (secLeft === null || secLeft === undefined) return 'Permanent';
+    const m = Math.max(1, Math.ceil(secLeft / 60));
+    if (m < 60) return m + 'm left';
+    const h = Math.floor(m / 60);
+    const remM = m % 60;
+    return h + 'h ' + (remM > 0 ? remM + 'm ' : '') + 'left';
+  }
+  function eventSpec(t) {
+    if (t === 'ip_blocked') return { label: 'IP Blocked', cls: 'badge-error font-semibold' };
+    if (t === 'login_failed') return { label: 'Failed Login', cls: 'badge-error badge-soft font-semibold' };
+    if (t === 'form_blocked') return { label: 'Blocked Form', cls: 'badge-warning badge-soft font-semibold' };
+    if (t === 'login_success') return { label: 'Admin Sign-In', cls: 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold' };
+    return { label: 'IP Unblocked', cls: 'badge-info badge-soft font-semibold' };
+  }
+  const blockedIpSet = new Set(blockedIps.map(function (b) { return b.ip; }));
+%>
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <h2 id="alerts-table-heading" class="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.03em] text-base-content">
+        Security alerts &amp; access log
+      </h2>
+      <p class="text-sm text-base-content/60 mt-1">
+        Monitor blocked spam/bot forms, failed &amp; successful admin logins with browser fingerprints, and manage brute-force IP blocks.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button
+        id="alerts-refresh-btn"
+        type="button"
+        class="btn btn-sm h-9 rounded-full btn-ghost border border-base-content/15 gap-1.5 text-xs font-medium"
+      >
+        <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <button
+        id="alerts-open-integrations-btn"
+        type="button"
+        class="btn btn-sm h-9 rounded-full btn-ghost border border-base-content/15 text-xs font-medium text-base-content/80 hover:text-base-content"
+      >
+        Webhooks &amp; Lockout Rules →
+      </button>
+    </div>
+  </div>
+
+  <p id="alerts-loading-status" class="sr-only" role="status" aria-live="polite"></p>
+
+  <!-- 4 Summary KPI Cards -->
+  <div id="alerts-kpi-grid" data-alerts-skeleton class="dash-skeleton-scope grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Blocked forms (Spam/Bot)</p>
+      <p id="alerts-stat-forms" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums <%= sec.counts.formBlocked > 0 ? 'text-warning' : 'text-base-content' %>">
+        <%= Number(sec.counts.formBlocked || 0).toLocaleString('en-US') %>
+      </p>
+      <p class="text-[11px] text-base-content/55 mt-0.5">Silently quarantined submissions</p>
+    </div>
+
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Failed login attempts</p>
+      <p id="alerts-stat-failed" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums <%= sec.counts.loginFailed > 0 ? 'text-error' : 'text-base-content' %>">
+        <%= Number(sec.counts.loginFailed || 0).toLocaleString('en-US') %>
+      </p>
+      <p class="text-[11px] text-base-content/55 mt-0.5">Invalid admin auth attempts</p>
+    </div>
+
+    <div class="dash-card p-4">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-[11px] font-medium text-base-content/55">Active IP blocks</p>
+        <span class="badge badge-xs <%= sec.counts.activeIpBlocks > 0 ? 'badge-error' : 'badge-ghost' %> font-semibold">
+          <%= sec.counts.activeIpBlocks > 0 ? 'Enforcing' : 'Clear' %>
+        </span>
+      </div>
+      <p id="alerts-stat-blocks" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums <%= sec.counts.activeIpBlocks > 0 ? 'text-error' : 'text-base-content' %>">
+        <%= Number(sec.counts.activeIpBlocks || 0).toLocaleString('en-US') %>
+      </p>
+      <p class="text-[11px] text-base-content/55 mt-0.5">Auto brute-force &amp; manual bans</p>
+    </div>
+
+    <div class="dash-card p-4">
+      <p class="text-[11px] font-medium text-base-content/55">Successful logins</p>
+      <p id="alerts-stat-success" data-skel="metric-block" class="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-[#233927] dark:text-[#95eb4b]">
+        <%= Number(sec.counts.loginSuccess || 0).toLocaleString('en-US') %>
+      </p>
+      <p class="text-[11px] text-base-content/55 mt-0.5">Verified admin sessions</p>
+    </div>
+  </div>
+
+  <!-- Active IP Lockouts & Manual IP Block Panel -->
+  <div id="alerts-blocked-ips-card" class="dash-card p-5 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content flex items-center gap-2">
+          <span>Active IP blocks</span>
+          <span id="alerts-blocked-ips-badge" class="badge badge-xs font-mono tabular-nums <%= blockedIps.length > 0 ? 'badge-error' : 'badge-ghost' %>"><%= blockedIps.length %></span>
+        </h3>
+        <p class="text-xs text-base-content/60 mt-0.5">
+          Blocked IPs receive HTTP 429 on admin login and have public contact forms auto-quarantined. Your current IP: <code class="font-mono text-base-content/85"><%= myIp || 'unknown' %></code>
+        </p>
+      </div>
+    </div>
+
+    <div id="alerts-blocked-ips-list" class="space-y-2">
+      <% if (blockedIps.length === 0) { %>
+        <div class="rounded-xl border border-dashed border-base-content/12 px-4 py-3 text-xs text-base-content/55">
+          No IPs are currently blocked. Repeated failed login attempts automatically trigger a temporary IP lockout and webhook warning.
+        </div>
+      <% } else { %>
+        <% blockedIps.forEach(function (b) { %>
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/25 bg-error/6 px-4 py-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+              <% if (b.countryCode) { %>
+                <span aria-hidden="true"><%- v ? v.countryFlag(b.countryCode) : '' %></span>
+              <% } %>
+              <span class="font-mono font-semibold text-base-content"><%= b.ip %></span>
+              <span class="badge badge-xs badge-error font-semibold"><%= fmtRemaining(b.remainingSec) %></span>
+              <span class="badge badge-xs badge-ghost font-mono"><%= b.source === 'manual' ? 'Manual' : ('Auto · ' + b.failedAttempts + ' fails') %></span>
+              <span class="text-base-content/70 truncate max-w-[360px]"><%= b.reason %></span>
+            </div>
+            <button
+              type="button"
+              data-unblock-ip="<%= b.ip %>"
+              class="btn btn-xs rounded-full bg-base-100 border border-base-content/15 hover:border-[#95eb4b] text-base-content font-semibold shrink-0"
+            >
+              Unblock IP
+            </button>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+
+    <!-- Compact Manual IP Block Form -->
+    <form id="alerts-block-ip-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-3 border-t border-base-content/8 items-end">
+      <div class="sm:col-span-3">
+        <label for="alerts-block-ip-input" class="block text-[11px] font-medium text-base-content/65 mb-1">Block IP address</label>
+        <input
+          id="alerts-block-ip-input"
+          type="text"
+          placeholder="e.g. 203.0.113.42"
+          required
+          class="input input-xs sm:input-sm h-9 w-full rounded-xl bg-base-200/45 border-base-content/15 font-mono text-xs"
+        />
+      </div>
+      <div class="sm:col-span-3">
+        <label for="alerts-block-duration-select" class="block text-[11px] font-medium text-base-content/65 mb-1">Duration</label>
+        <select id="alerts-block-duration-select" class="select select-xs sm:select-sm h-9 w-full rounded-xl bg-base-200/45 border-base-content/15 text-xs">
+          <option value="30">30 minutes</option>
+          <option value="120">2 hours</option>
+          <option value="1440">24 hours</option>
+          <option value="10080">7 days</option>
+          <option value="0">Permanent</option>
+        </select>
+      </div>
+      <div class="sm:col-span-4">
+        <label for="alerts-block-reason-input" class="block text-[11px] font-medium text-base-content/65 mb-1">Reason (optional)</label>
+        <input
+          id="alerts-block-reason-input"
+          type="text"
+          placeholder="Brute-force bot or spam attacker"
+          class="input input-xs sm:input-sm h-9 w-full rounded-xl bg-base-200/45 border-base-content/15 text-xs"
+        />
+      </div>
+      <div class="sm:col-span-2">
+        <button
+          id="alerts-block-ip-btn"
+          type="submit"
+          class="btn btn-sm h-9 w-full rounded-full btn-error btn-soft font-semibold text-xs"
+        >
+          Block IP
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Alerts Filter Toolbar -->
+  <div class="dash-card p-4 sm:p-5 space-y-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div id="alerts-type-pills" class="inline-flex items-center p-1 rounded-full bg-base-200/75 border border-base-content/10 overflow-x-auto max-w-full">
+        <% [
+          { val: '', label: 'All events' },
+          { val: 'form_blocked', label: 'Blocked forms' },
+          { val: 'login_failed', label: 'Failed logins' },
+          { val: 'ip_blocked', label: 'IP lockouts' },
+          { val: 'login_success', label: 'Successful logins' }
+        ].forEach(function (pill, idx) { %>
+          <button
+            type="button"
+            data-alert-type-pill="<%= pill.val %>"
+            class="btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 <%= idx === 0 ? 'bg-[#95eb4b] text-[#0b120e] font-semibold' : 'btn-ghost text-base-content/70 font-medium' %>"
+          >
+            <%= pill.label %>
+          </button>
+        <% }); %>
+      </div>
+
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+        <select id="alerts-range-select" aria-label="Alert time range" class="select select-xs h-8 w-auto min-w-[130px] rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+          <option value="today">Today</option>
+          <option value="24h">Last 24h</option>
+          <option value="7d">Last 7 days</option>
+          <option value="30d" selected>Last 30 days</option>
+          <option value="90d">Last 90 days</option>
+          <option value="all">All time</option>
+        </select>
+
+        <select id="alerts-country-filter" aria-label="Filter alerts by country" class="select select-xs h-8 w-auto min-w-[140px] rounded-xl bg-base-200/50 border-base-content/15 text-xs">
+          <option value="">All countries</option>
+          <% countries.forEach(function (c) { %>
+            <option value="<%= c.code %>"><%= c.code %> — <%= c.name %> (<%= c.count %>)</option>
+          <% }); %>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-2.5">
+      <label class="input input-sm h-9 rounded-xl bg-base-200/50 border-base-content/15 flex items-center gap-2 flex-1">
+        <svg class="w-4 h-4 opacity-50 stroke-current fill-none shrink-0" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="alerts-search-input"
+          type="search"
+          placeholder="Search IP, fingerprint, username, spam email, or reason…"
+          class="grow text-xs sm:text-sm"
+        />
+      </label>
+
+      <div class="flex items-center gap-2">
+        <input id="alerts-from-date" type="date" aria-label="Alerts from date" class="input input-xs h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs tabular-nums" />
+        <input id="alerts-to-date" type="date" aria-label="Alerts to date" class="input input-xs h-9 rounded-xl bg-base-200/50 border-base-content/15 text-xs tabular-nums" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts Audit Table -->
+  <div id="alerts-table-card" data-alerts-skeleton class="dash-skeleton-scope dash-card p-0 overflow-hidden">
+    <div
+      tabindex="0"
+      role="region"
+      aria-labelledby="alerts-table-heading"
+      class="dash-table-wrap border-0 rounded-none"
+    >
+      <table class="dash-data-table min-w-[780px]">
+        <thead>
+          <tr>
+            <th>Event &amp; Time</th>
+            <th>Account / Sender</th>
+            <th>IP &amp; Location</th>
+            <th>Fingerprint &amp; Device</th>
+            <th>Details &amp; Risk</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="alerts-tbody">
+          <% if (alerts.length === 0) { %>
+            <tr>
+              <td colspan="6" class="text-center py-12 text-sm text-base-content/55">
+                No security alerts recorded for this period yet. Blocked spam forms, failed/successful sign-ins, and IP lockouts appear here automatically.
+              </td>
+            </tr>
+          <% } else { %>
+            <% alerts.forEach(function (al) {
+                 const spec = eventSpec(al.eventType);
+                 const isCurrentlyBlocked = blockedIpSet.has(al.ip);
+            %>
+              <tr data-alert-id="<%= al.id %>">
+                <td>
+                  <div class="space-y-1 min-w-[120px]">
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span class="badge badge-xs <%= spec.cls %>"><%= spec.label %></span>
+                      <% if (al.webhookNotified) { %>
+                        <span class="badge badge-xs badge-ghost text-[10px]" title="Delivered to configured webhook">Notified</span>
+                      <% } %>
+                    </div>
+                    <div class="text-[11px] text-base-content/55 tabular-nums whitespace-nowrap"><%= fmtTime(al.createdAt) %></div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="min-w-[120px] max-w-[175px]">
+                    <div class="text-xs font-semibold text-base-content truncate" title="<%= al.actor %>"><%= al.actor || '—' %></div>
+                    <div class="font-mono text-[11px] text-base-content/55 truncate mt-0.5"><%= al.targetPath %></div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="min-w-[125px] max-w-[165px]">
+                    <div class="flex items-center gap-1.5 font-mono text-xs font-semibold text-base-content">
+                      <% if (al.countryCode) { %>
+                        <span class="shrink-0" aria-hidden="true"><%- v ? v.countryFlag(al.countryCode) : '' %></span>
+                      <% } %>
+                      <span class="truncate"><%= al.ip %></span>
+                    </div>
+                    <div class="text-[11px] text-base-content/55 truncate mt-0.5">
+                      <%= al.countryCode ? al.countryName : 'Unknown region' %><%= al.timezone ? (' · ' + al.timezone) : '' %>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="flex items-center gap-2 min-w-[140px] max-w-[185px]">
+                    <span class="dash-mini-icon bg-base-content/6 shrink-0" aria-hidden="true">
+                      <%- v ? v.browserIcon(al.browser) : '' %>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="font-mono text-xs font-semibold text-base-content tabular-nums truncate">
+                        <%= al.fingerprintHash || '—' %>
+                      </div>
+                      <div class="text-[11px] text-base-content/55 truncate mt-0.5">
+                        <%= al.browser %> · <%= al.os %><%= al.screenRes ? (' · ' + al.screenRes) : '' %>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="min-w-[145px] max-w-[220px] space-y-1">
+                    <% if (al.riskScore > 0) { %>
+                      <div><%- v ? v.riskMeter(al.riskScore) : '' %></div>
+                    <% } %>
+                    <p class="text-xs text-base-content/80 line-clamp-2" title="<%= al.summary %>"><%= al.reasons && al.reasons.length > 0 ? al.reasons[0] : al.summary %></p>
+                  </div>
+                </td>
+
+                <td class="text-end whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <% if (al.fingerprintHash) { %>
+                      <button
+                        type="button"
+                        data-alert-trace-fp="<%= al.fingerprintHash %>"
+                        class="btn btn-xs h-7 btn-ghost rounded-full border border-base-content/15 text-[11px]"
+                        title="Inspect fingerprint in Traffic Inspector"
+                      >
+                        Trace FP
+                      </button>
+                    <% } %>
+                    <% if (al.ip && al.ip !== 'unknown') { %>
+                      <% if (isCurrentlyBlocked) { %>
+                        <button
+                          type="button"
+                          data-unblock-ip="<%= al.ip %>"
+                          class="btn btn-xs h-7 rounded-full bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b] font-semibold text-[11px]"
+                        >
+                          Unblock
+                        </button>
+                      <% } else { %>
+                        <button
+                          type="button"
+                          data-quick-block-ip="<%= al.ip %>"
+                          class="btn btn-xs h-7 btn-ghost rounded-full border border-error/25 text-error/85 hover:bg-error/10 text-[11px]"
+                        >
+                          Block IP
+                        </button>
+                      <% } %>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-base-content/10 bg-base-200/30 text-xs">
+      <div id="alerts-pagination-summary" class="text-base-content/65 tabular-nums">
+        Showing <%= alerts.length > 0 ? ((sec.page - 1) * sec.limit + 1) : 0 %>–<%= (sec.page - 1) * sec.limit + alerts.length %> of <%= Number(sec.total || 0).toLocaleString('en-US') %> events
+      </div>
+      <div class="join">
+        <button id="alerts-prev-page" type="button" class="btn btn-xs join-item btn-ghost border border-base-content/15" <%= sec.page <= 1 ? 'disabled' : '' %>>Prev</button>
+        <span id="alerts-page-indicator" class="btn btn-xs join-item btn-ghost border-y border-base-content/15 pointer-events-none tabular-nums font-mono">
+          <%= sec.page %> / <%= sec.totalPages %>
+        </span>
+        <button id="alerts-next-page" type="button" class="btn btn-xs join-item btn-ghost border border-base-content/15" <%= sec.page >= sec.totalPages ? 'disabled' : '' %>>Next</button>
+      </div>
+    </div>
+  </div>
+</div>

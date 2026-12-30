@@ -182,6 +182,67 @@ export interface AnalyticsClickDoc {
   createdAt: string;
 }
 
+export interface WebhookChannelDoc {
+  id: string;
+  name: string;
+  provider: 'custom' | 'discord' | 'slack' | 'teams' | 'telegram';
+  url: string;
+  secret: string;
+  chatId: string;
+  enabled: boolean;
+  events: string[];
+  lastStatus: 'never' | 'ok' | 'failed';
+  lastStatusCode: number | null;
+  lastError: string | null;
+  lastTriggeredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SecurityAlertDoc {
+  id: string;
+  eventType: 'form_blocked' | 'login_failed' | 'login_success' | 'ip_blocked' | 'ip_unblocked';
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  summary: string;
+  actor: string;
+  targetPath: string;
+  ip: string;
+  ipHash: string;
+  fingerprintHash: string;
+  countryCode: string;
+  timezone: string;
+  browser: string;
+  browserVersion: string;
+  os: string;
+  osVersion: string;
+  deviceClass: DeviceClass;
+  screenRes: string;
+  webglRenderer: string;
+  userAgent: string;
+  riskScore: number;
+  reasons: string[];
+  metadata: Record<string, string | number | boolean | null>;
+  webhookNotified: boolean;
+  createdAt: string;
+}
+
+export interface BlockedIpDoc {
+  ip: string;
+  reason: string;
+  source: 'auto_login_bruteforce' | 'manual';
+  failedAttempts: number;
+  fingerprintHash: string;
+  countryCode: string;
+  browser: string;
+  os: string;
+  blockedAt: string;
+  blockedUntil: string | null;
+  blockedBy: string;
+  unblockedAt: string | null;
+  active: boolean;
+}
+
 export interface MongoCollections {
   adminSessions: Collection<AdminSessionDoc>;
   siteSettings: Collection<SiteSettingDoc>;
@@ -192,6 +253,9 @@ export interface MongoCollections {
   analyticsVisits: Collection<AnalyticsVisitDoc>;
   analyticsSectionReads: Collection<AnalyticsSectionReadDoc>;
   analyticsClicks: Collection<AnalyticsClickDoc>;
+  webhookChannels: Collection<WebhookChannelDoc>;
+  securityAlerts: Collection<SecurityAlertDoc>;
+  blockedIps: Collection<BlockedIpDoc>;
 }
 
 let mongoClient: MongoClient | null = null;
@@ -225,6 +289,9 @@ function buildCollections(db: Db): MongoCollections {
     analyticsVisits: db.collection<AnalyticsVisitDoc>('analytics_visits'),
     analyticsSectionReads: db.collection<AnalyticsSectionReadDoc>('analytics_section_reads'),
     analyticsClicks: db.collection<AnalyticsClickDoc>('analytics_clicks'),
+    webhookChannels: db.collection<WebhookChannelDoc>('webhook_channels'),
+    securityAlerts: db.collection<SecurityAlertDoc>('security_alerts'),
+    blockedIps: db.collection<BlockedIpDoc>('blocked_ips'),
   };
 }
 
@@ -260,11 +327,27 @@ async function ensureIndexes(cols: MongoCollections): Promise<void> {
     cols.analyticsVisits.createIndex({ fingerprintHash: 1, createdAt: -1 }),
     cols.analyticsVisits.createIndex({ countryCode: 1, createdAt: -1 }),
     cols.analyticsVisits.createIndex({ isBot: 1, createdAt: -1 }),
+    cols.analyticsVisits.createIndex({ botCategory: 1, createdAt: -1 }),
+    cols.analyticsVisits.createIndex({ deviceClass: 1, createdAt: -1 }),
+    cols.analyticsVisits.createIndex({ platform: 1, createdAt: -1 }),
 
     cols.analyticsSectionReads.createIndex({ visitId: 1, sectionKey: 1 }, { unique: true }),
     cols.analyticsSectionReads.createIndex({ createdAt: -1, sectionKey: 1 }),
 
     cols.analyticsClicks.createIndex({ createdAt: -1, path: 1 }),
+
+    cols.webhookChannels.createIndex({ id: 1 }, { unique: true }),
+    cols.webhookChannels.createIndex({ enabled: 1, createdAt: -1 }),
+
+    cols.securityAlerts.createIndex({ id: 1 }, { unique: true }),
+    cols.securityAlerts.createIndex({ createdAt: -1 }),
+    cols.securityAlerts.createIndex({ eventType: 1, createdAt: -1 }),
+    cols.securityAlerts.createIndex({ ip: 1, eventType: 1, createdAt: -1 }),
+    cols.securityAlerts.createIndex({ fingerprintHash: 1, createdAt: -1 }),
+    cols.securityAlerts.createIndex({ countryCode: 1, createdAt: -1 }),
+
+    cols.blockedIps.createIndex({ ip: 1 }, { unique: true }),
+    cols.blockedIps.createIndex({ active: 1, blockedUntil: 1 }),
   ]);
 }
 

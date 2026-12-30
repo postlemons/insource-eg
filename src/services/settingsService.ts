@@ -15,10 +15,26 @@ import {
   validateAndExtractServiceAccountJson,
 } from './googleSheetsService';
 import { normalizeSpamSensitivity, parseRuleList } from './spamService';
+import {
+  detectWebhookProviderFromUrl,
+  normalizeWebhookEvents,
+  normalizeWebhookProvider,
+  validateProviderEndpointUrl,
+} from './webhookProviderService';
 
 const DEFAULT_UMAMI_SCRIPT_URL = 'https://cloud.umami.is/script.js';
 const UMAMI_ID_REGEX = /^[A-Za-z0-9_-]{4,128}$/;
 const GA4_ID_REGEX = /^G-[A-Z0-9]{4,32}$/i;
+
+export const DEFAULT_LOGIN_MAX_ATTEMPTS = 5;
+export const DEFAULT_LOGIN_WINDOW_MINUTES = 15;
+export const DEFAULT_LOGIN_BLOCK_MINUTES = 30;
+
+function parseBoundedInt(raw: string | number | undefined, fallback: number, min: number, max: number): number {
+  const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? ''), 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
 
 export function validateWebhookUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -93,9 +109,19 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     }
   }
 
+  const webhookUrl = map.get('webhook_url') ?? '';
+  const storedProvider = map.get('webhook_provider') ?? '';
+  const webhookProvider = storedProvider
+    ? normalizeWebhookProvider(storedProvider, webhookUrl)
+    : detectWebhookProviderFromUrl(webhookUrl);
+  const webhookEvents = normalizeWebhookEvents(map.get('webhook_events') ?? '', webhookProvider);
+
   return {
-    webhookUrl: map.get('webhook_url') ?? '',
+    webhookUrl,
     webhookSecret: map.get('webhook_secret') ?? '',
+    webhookProvider,
+    webhookEvents,
+    webhookChatId: map.get('webhook_chat_id') ?? '',
     googleSheetUrl: map.get('google_sheet_url') ?? '',
     googleSheetId: map.get('google_sheet_id') ?? '',
     googleSheetTab: map.get('google_sheet_tab') ?? '',
@@ -109,6 +135,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     spamBlockedKeywords: map.get('spam_blocked_keywords') ?? '',
     spamBlockedDomains: map.get('spam_blocked_domains') ?? '',
     spamAllowedDomains: map.get('spam_allowed_domains') ?? '',
+    loginMaxAttempts: parseBoundedInt(map.get('login_max_attempts'), DEFAULT_LOGIN_MAX_ATTEMPTS, 3, 50),
+    loginWindowMinutes: parseBoundedInt(map.get('login_window_minutes'), DEFAULT_LOGIN_WINDOW_MINUTES, 5, 120),
+    loginBlockMinutes: parseBoundedInt(map.get('login_block_minutes'), DEFAULT_LOGIN_BLOCK_MINUTES, 5, 1440),
   };
 }
 
@@ -118,6 +147,9 @@ export async function getSiteSettingsPublic(): Promise<SiteSettingsPublicDto> {
   return {
     webhookUrl: s.webhookUrl,
     webhookSecretSet: s.webhookSecret.length > 0,
+    webhookProvider: s.webhookProvider,
+    webhookEvents: s.webhookEvents,
+    webhookChatId: s.webhookChatId,
     googleSheetUrl: s.googleSheetUrl,
     googleSheetId: s.googleSheetId,
     googleSheetTab: s.googleSheetTab,
@@ -132,6 +164,9 @@ export async function getSiteSettingsPublic(): Promise<SiteSettingsPublicDto> {
     spamBlockedKeywords: s.spamBlockedKeywords,
     spamBlockedDomains: s.spamBlockedDomains,
     spamAllowedDomains: s.spamAllowedDomains,
+    loginMaxAttempts: s.loginMaxAttempts,
+    loginWindowMinutes: s.loginWindowMinutes,
+    loginBlockMinutes: s.loginBlockMinutes,
   };
 }
 
@@ -183,8 +218,39 @@ export async function updateSiteSettings(
   const updates: Array<[string, string]> = [];
   let shouldClearGoogleCache = false;
 
-  if (input.webhookUrl !== undefined) {
-    updates.push(['webhook_url', validateWebhookUrl(input.webhookUrl)]);
+  let resolvedProviderForEvents = detectWebhookProviderFromUrl(input.webhookUrl ?? '');
+
+  if (input.webhookUrl !== undefined || input.webhookProvider !== undefined) {
+    const current = await getSiteSettings();
+    const rawUrl = input.webhookUrl !== undefined ? input.webhookUrl : current.webhookUrl;
+    const provider =
+      input.webhookProvider !== undefined && input.webhookProvider !== 'auto'
+        ? normalizeWebhookProvider(input.webhookProvider, rawUrl)
+        : input.webhookUrl !== undefined
+          ? detectWebhookProviderFromUrl(rawUrl)
+          : current.webhookProvider;
+    resolvedProviderForEvents = provider;
+    const cleanUrl = rawUrl.trim() ? validateProviderEndpointUrl(rawUrl, provider) : '';
+    if (input.webhookUrl !== undefined) {
+      updates.push(['webhook_url', cleanUrl]);
+    }
+    updates.push(['webhook_provider', cleanUrl ? provider : 'custom']);
+    if (!cleanUrl) {
+      updates.push(['webhook_events', '']);
+    } else if (input.webhookEvents === undefined && input.webhookUrl !== undefined && provider !== current.webhookProvider) {
+      // Auto-select sensible default events when switching to Discord/Slack/Teams/Telegram vs Custom JSON
+      const autoEv = normalizeWebhookEvents('', provider);
+      updates.push(['webhook_events', autoEv.join(',')]);
+    }
+  }
+
+  if (input.webhookEvents !== undefined) {
+    const cleanEvents = normalizeWebhookEvents(input.webhookEvents, resolvedProviderForEvents);
+    updates.push(['webhook_events', cleanEvents.join(',')]);
+  }
+
+  if (input.webhookChatId !== undefined) {
+    updates.push(['webhook_chat_id', input.webhookChatId.trim().slice(0, 64)]);
   }
 
   if (input.webhookSecret !== undefined) {
@@ -281,6 +347,27 @@ export async function updateSiteSettings(
     updates.push([
       'spam_allowed_domains',
       sanitizeMultilineRuleText(input.spamAllowedDomains.toLowerCase(), 4000),
+    ]);
+  }
+
+  if (input.loginMaxAttempts !== undefined) {
+    updates.push([
+      'login_max_attempts',
+      String(parseBoundedInt(input.loginMaxAttempts, DEFAULT_LOGIN_MAX_ATTEMPTS, 3, 50)),
+    ]);
+  }
+
+  if (input.loginWindowMinutes !== undefined) {
+    updates.push([
+      'login_window_minutes',
+      String(parseBoundedInt(input.loginWindowMinutes, DEFAULT_LOGIN_WINDOW_MINUTES, 5, 120)),
+    ]);
+  }
+
+  if (input.loginBlockMinutes !== undefined) {
+    updates.push([
+      'login_block_minutes',
+      String(parseBoundedInt(input.loginBlockMinutes, DEFAULT_LOGIN_BLOCK_MINUTES, 5, 1440)),
     ]);
   }
 

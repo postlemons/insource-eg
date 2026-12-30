@@ -651,12 +651,204 @@ export async function runTier10Tests(page: CDPPage, ctx: SuiteContext): Promise<
         error: err.message,
       });
     }
+
+    // 10.7 Multi-Provider Webhooks (Discord/Slack), Brute-Force IP Lockout, Alerts Tab & Unblock
+    const t7Start = Date.now();
+    const createdChannelIds: string[] = [];
+    let adminAuthedForCleanup: { client: HttpClient; csrfToken: string } | null = null;
+    try {
+      const authed = await createAuthedHttpClient(ctx);
+      adminAuthedForCleanup = authed;
+
+      const discordMockUrl = mock.webhookUrl.replace('/hook', '/discord-alerts');
+      const slackMockUrl = mock.webhookUrl.replace('/hook', '/slack-alerts');
+
+      // Create Discord & Slack multi-provider channels subscribed to security + spam events
+      const createDiscord = await authed.client.postJson(
+        '/api/admin/webhooks',
+        {
+          name: 'Ops Discord Alerts',
+          provider: 'discord',
+          url: discordMockUrl,
+          events: ['form.blocked', 'auth.login_failed', 'auth.ip_blocked', 'auth.login_success'],
+        },
+        { 'x-csrf-token': authed.csrfToken }
+      );
+      const createSlack = await authed.client.postJson(
+        '/api/admin/webhooks',
+        {
+          name: 'Ops Slack Alerts',
+          provider: 'slack',
+          url: slackMockUrl,
+          events: ['auth.ip_blocked', 'form.blocked'],
+        },
+        { 'x-csrf-token': authed.csrfToken }
+      );
+      const dData = createDiscord.json<{ ok: boolean; channel?: { id: string; provider: string } }>();
+      const sData = createSlack.json<{ ok: boolean; channel?: { id: string; provider: string } }>();
+      if (createDiscord.status !== 201 || !dData.channel?.id || createSlack.status !== 201 || !sData.channel?.id) {
+        throw new Error(`Failed creating Discord/Slack channels: ${createDiscord.text} / ${createSlack.text}`);
+      }
+      createdChannelIds.push(dData.channel.id, sData.channel.id);
+
+      // Test Discord channel delivery -> verify Discord embeds schema
+      const testDiscordRes = await authed.client.postJson(
+        `/api/admin/webhooks/${dData.channel.id}/test`,
+        {},
+        { 'x-csrf-token': authed.csrfToken }
+      );
+      if (testDiscordRes.status !== 200 || !testDiscordRes.json<{ ok: boolean; result?: { ok: boolean } }>().result?.ok) {
+        throw new Error(`Discord channel test failed: ${testDiscordRes.text}`);
+      }
+      const discordTestHit = mock.hits.find((h) => h.url === '/discord-alerts' && Array.isArray(h.payload?.embeds));
+      if (!discordTestHit) {
+        throw new Error('Discord webhook delivery did not format payload with embeds[]');
+      }
+
+      // Configure lockout threshold to 3 attempts and trigger brute-force lockout from a fresh unauthed client
+      await authed.client.putJson(
+        '/api/admin/settings',
+        { loginMaxAttempts: 3, loginWindowMinutes: 15, loginBlockMinutes: 30 },
+        { 'x-csrf-token': authed.csrfToken }
+      );
+
+      const attacker = new HttpClient(ctx.baseUrl);
+      const fpStub = JSON.stringify({ tz: 'Africa/Cairo', screen: '1440x900', webgl: 'E2E GPU' });
+      let got429 = false;
+      for (let i = 0; i < 4; i++) {
+        const res = await attacker.postJson(
+          '/analytics/manage/login',
+          { username: 'attacker_e2e', password: 'wrong-password-' + i, _clientFp: fpStub },
+          { Accept: 'application/json' }
+        );
+        if (res.status === 429) {
+          const errJson = res.json<{ code?: string }>();
+          if (errJson.code === 'IP_BLOCKED') {
+            got429 = true;
+            break;
+          }
+        }
+      }
+      if (!got429) {
+        throw new Error('Brute-force login attempts did not trigger HTTP 429 IP_BLOCKED lockout');
+      }
+
+      // Verify Discord & Slack received formatted IP_BLOCKED warning embeds/attachments
+      const discordBlockHit = mock.hits.find(
+        (h) =>
+          h.url === '/discord-alerts' &&
+          h.headers['x-insource-event'] === 'insource.auth.ip_blocked' &&
+          Array.isArray(h.payload?.embeds) &&
+          String(h.payload.embeds[0]?.title || '').includes('IP Blocked')
+      );
+      const slackBlockHit = mock.hits.find(
+        (h) =>
+          h.url === '/slack-alerts' &&
+          h.headers['x-insource-event'] === 'insource.auth.ip_blocked' &&
+          Array.isArray(h.payload?.attachments)
+      );
+      if (!discordBlockHit || !slackBlockHit) {
+        throw new Error(
+          `Expected Discord embed + Slack attachment for auth.ip_blocked; discord=${Boolean(discordBlockHit)}, slack=${Boolean(slackBlockHit)}`
+        );
+      }
+
+      // Verify Alerts API & Alerts UI tab display blocked forms, failed logins, IP blocks, and successful logins with fingerprints
+      const alertsRes = await authed.client.get('/api/admin/security/alerts?range=30d');
+      const alertsJson = alertsRes.json<{
+        ok: boolean;
+        security?: {
+          blockedIps: Array<{ ip: string; active: boolean }>;
+          counts: { formBlocked: number; loginFailed: number; loginSuccess: number; activeIpBlocks: number };
+          alerts: Array<{ eventType: string; fingerprintHash: string; ip: string }>;
+        };
+      }>();
+      if (
+        alertsRes.status !== 200 ||
+        !alertsJson.security ||
+        alertsJson.security.counts.formBlocked < 1 ||
+        alertsJson.security.counts.loginFailed < 3 ||
+        alertsJson.security.counts.loginSuccess < 1 ||
+        alertsJson.security.counts.activeIpBlocks < 1 ||
+        !alertsJson.security.alerts.every((a) => Boolean(a.fingerprintHash))
+      ) {
+        throw new Error(`Security alerts summary missing expected events/fingerprints: ${JSON.stringify(alertsJson.security?.counts)}`);
+      }
+
+      const blockedIp = alertsJson.security.blockedIps[0]?.ip || '127.0.0.1';
+
+      // Verify Alerts UI tab renders & 1-click Unblock lifts the lockout!
+      await page.click('[data-admin-tab="alerts"]');
+      await page.waitForSelector('#alerts-tbody', 4000);
+      await page.sleep(400);
+      const alertsUiCheck = await page.evaluate<{ hasBlockedIp: boolean; rowsCount: number }>(`
+        (() => ({
+          hasBlockedIp: (document.getElementById('alerts-blocked-ips-list')?.textContent || '').includes(${JSON.stringify(blockedIp)}),
+          rowsCount: document.querySelectorAll('#alerts-tbody tr[data-alert-id]').length,
+        }))()
+      `);
+      if (!alertsUiCheck.hasBlockedIp || alertsUiCheck.rowsCount < 4) {
+        throw new Error(`Alerts UI tab check failed: ${JSON.stringify(alertsUiCheck)}`);
+      }
+
+      // Unblock via 1-click button and confirm login works again
+      await page.click(`[data-unblock-ip="${blockedIp}"]`);
+      await page.sleep(500);
+      const postUnblockLogin = await attacker.postJson(
+        '/analytics/manage/login',
+        { username: ctx.adminUser, password: ctx.adminPass, _clientFp: fpStub },
+        { Accept: 'application/json' }
+      );
+      if (postUnblockLogin.status !== 200) {
+        throw new Error(`Login after unblocking ${blockedIp} failed with HTTP ${postUnblockLogin.status}: ${postUnblockLogin.text}`);
+      }
+
+      // Restore default lockout threshold & remove test channels
+      await authed.client.putJson(
+        '/api/admin/settings',
+        { loginMaxAttempts: 5 },
+        { 'x-csrf-token': authed.csrfToken }
+      );
+      for (const chId of createdChannelIds) {
+        await authed.client.delete(`/api/admin/webhooks/${chId}`, { 'x-csrf-token': authed.csrfToken });
+      }
+
+      tests.push({
+        name: 'Tier 10.7: Multi-provider Discord/Slack webhooks, brute-force IP lockout (HTTP 429), Alerts tab fingerprints & 1-click Unblock',
+        passed: true,
+        durationMs: Date.now() - t7Start,
+        details: `Verified Discord embeds + Slack attachments, locked & unblocked ${blockedIp}, and audited ${alertsUiCheck.rowsCount} alert rows`,
+      });
+    } catch (err: any) {
+      // Ensure loopback is never left locked out if assertion fails
+      try {
+        if (adminAuthedForCleanup) {
+          await adminAuthedForCleanup.client.delete('/api/admin/security/blocked-ips/127.0.0.1', {
+            'x-csrf-token': adminAuthedForCleanup.csrfToken,
+          });
+          for (const chId of createdChannelIds) {
+            await adminAuthedForCleanup.client.delete(`/api/admin/webhooks/${chId}`, {
+              'x-csrf-token': adminAuthedForCleanup.csrfToken,
+            });
+          }
+        }
+      } catch {}
+      tests.push({
+        name: 'Tier 10.7: Multi-provider Discord/Slack webhooks, brute-force IP lockout (HTTP 429), Alerts tab fingerprints & 1-click Unblock',
+        passed: false,
+        durationMs: Date.now() - t7Start,
+        error: err.message,
+      });
+    }
   } finally {
     try {
       const authed = await createAuthedHttpClient(ctx);
+      await authed.client.delete('/api/admin/security/blocked-ips/127.0.0.1', {
+        'x-csrf-token': authed.csrfToken,
+      });
       await authed.client.putJson(
         '/api/admin/settings',
-        { webhookUrl: '', webhookSecret: '' },
+        { webhookUrl: '', webhookSecret: '', loginMaxAttempts: 5 },
         { 'x-csrf-token': authed.csrfToken }
       );
     } catch {}

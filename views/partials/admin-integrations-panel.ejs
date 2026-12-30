@@ -2,6 +2,9 @@
   const currentSettings = typeof settings !== 'undefined' && settings ? settings : {
     webhookUrl: '',
     webhookSecretSet: false,
+    webhookProvider: 'custom',
+    webhookEvents: ['lead.created'],
+    webhookChatId: '',
     googleSheetUrl: '',
     googleSheetId: '',
     googleSheetTab: '',
@@ -15,14 +18,28 @@
     spamSensitivity: 'balanced',
     spamBlockedKeywords: '',
     spamBlockedDomains: '',
-    spamAllowedDomains: ''
+    spamAllowedDomains: '',
+    loginMaxAttempts: 5,
+    loginWindowMinutes: 15,
+    loginBlockMinutes: 30
   };
+  const channels = typeof webhookChannels !== 'undefined' && Array.isArray(webhookChannels) ? webhookChannels : [];
+  const primaryProvider = currentSettings.webhookProvider || 'custom';
+  const primaryEvents = Array.isArray(currentSettings.webhookEvents) ? currentSettings.webhookEvents : ['lead.created'];
   const gsheetReady = Boolean(currentSettings.googleSheetId && currentSettings.googleServiceAccountConfigured);
   const gsheetPartial = Boolean(currentSettings.googleSheetId || currentSettings.googleServiceAccountConfigured);
   const umamiConfigured = Boolean(currentSettings.umamiWebsiteId && currentSettings.umamiWebsiteId.trim().length > 0);
   const ga4Configured = Boolean(currentSettings.ga4MeasurementId && currentSettings.ga4MeasurementId.trim().length > 0);
   const sensitivity = currentSettings.spamSensitivity || 'balanced';
   const sensitivityLabel = sensitivity === 'strict' ? 'Strict' : (sensitivity === 'relaxed' ? 'Relaxed' : 'Balanced');
+  const webhookActiveCount = (currentSettings.webhookUrl ? 1 : 0) + channels.filter(function (c) { return c.enabled; }).length;
+  const EVENT_LABELS = [
+    { key: 'lead.created', label: 'Qualified leads' },
+    { key: 'form.blocked', label: 'Blocked spam/bot forms' },
+    { key: 'auth.login_failed', label: 'Failed admin logins' },
+    { key: 'auth.ip_blocked', label: 'Brute-force IP blocks' },
+    { key: 'auth.login_success', label: 'Successful admin logins' }
+  ];
 %>
 <div class="space-y-8">
   <!-- Header & Quick Status Strip -->
@@ -507,95 +524,233 @@
     </div>
   </div>
 
-  <!-- 3. Custom Webhook (Optional — Zapier, Make, n8n, or Custom CRM Endpoint) -->
-  <div id="webhook-settings-card" class="dash-card p-5 sm:p-6 space-y-5">
+  <!-- 3. Login Brute-Force & IP Lockout Protection -->
+  <div id="login-security-card" class="dash-card p-5 sm:p-6 space-y-5">
     <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
       <div>
         <h3 class="font-display text-base font-semibold tracking-tight text-base-content">
-          Custom webhook <span class="text-xs font-normal text-base-content/55">(optional — Zapier, Make, n8n, or CRM)</span>
+          Admin login brute-force &amp; IP lockout
         </h3>
         <p class="text-xs text-base-content/60 mt-1">
-          Optional JSON POST delivery to an external automation endpoint (works independently or alongside Google Sheets; skips spam automatically).
+          Automatically blocks IPs that repeatedly submit wrong admin credentials, logs their fingerprint to the Alerts tab, and fires webhook warnings.
+        </p>
+      </div>
+      <span class="badge badge-sm bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b] font-semibold">
+        Auto-Lock Active
+      </span>
+    </div>
+
+    <form id="login-security-form" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+      <fieldset class="fieldset p-0">
+        <label for="login-max-attempts-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+          Failed attempts before IP block
+        </label>
+        <input
+          id="login-max-attempts-input"
+          name="loginMaxAttempts"
+          type="number"
+          min="3"
+          max="50"
+          value="<%= currentSettings.loginMaxAttempts || 5 %>"
+          class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 text-sm tabular-nums"
+        />
+        <p class="text-[11px] text-base-content/50 mt-1">Default: 5 attempts (min 3)</p>
+      </fieldset>
+
+      <fieldset class="fieldset p-0">
+        <label for="login-window-minutes-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+          Counting window (minutes)
+        </label>
+        <input
+          id="login-window-minutes-input"
+          name="loginWindowMinutes"
+          type="number"
+          min="5"
+          max="120"
+          value="<%= currentSettings.loginWindowMinutes || 15 %>"
+          class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 text-sm tabular-nums"
+        />
+        <p class="text-[11px] text-base-content/50 mt-1">Rolling failure window (default 15m)</p>
+      </fieldset>
+
+      <fieldset class="fieldset p-0">
+        <label for="login-block-minutes-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+          IP block duration (minutes)
+        </label>
+        <input
+          id="login-block-minutes-input"
+          name="loginBlockMinutes"
+          type="number"
+          min="5"
+          max="1440"
+          value="<%= currentSettings.loginBlockMinutes || 30 %>"
+          class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 text-sm tabular-nums"
+        />
+        <p class="text-[11px] text-base-content/50 mt-1">Auto-unblocks after expiry (or unblock anytime in Alerts)</p>
+      </fieldset>
+
+      <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button
+          id="save-login-security-btn"
+          type="submit"
+          class="btn btn-sm h-10 rounded-full bg-base-content text-base-100 hover:opacity-90 border-0 font-semibold px-6"
+        >
+          Save lockout rules
+        </button>
+        <button
+          id="integrations-open-alerts-btn"
+          type="button"
+          class="btn btn-ghost btn-xs rounded-full text-xs text-base-content/70 hover:text-base-content"
+        >
+          View blocked IPs &amp; login alerts →
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4. Multi-Provider Webhooks & Alert Channels (Discord, Slack, Teams, Telegram, Custom JSON) -->
+  <div id="webhook-settings-card" class="dash-card p-5 sm:p-6 space-y-6">
+    <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-base-content/10">
+      <div>
+        <h3 class="font-display text-base font-semibold tracking-tight text-base-content">
+          Webhooks &amp; alert providers <span class="text-xs font-normal text-base-content/55">(Discord, Slack, Teams, Telegram, Zapier / Make / n8n)</span>
+        </h3>
+        <p class="text-xs text-base-content/60 mt-1">
+          Auto-formats rich embeds for Discord, Slack, Microsoft Teams, and Telegram, or signed JSON for Zapier/Make/n8n. Connect multiple destinations and choose which lead or security alerts each channel receives.
         </p>
       </div>
       <span
         id="webhook-config-badge"
-        class="badge badge-sm font-medium <%= currentSettings.webhookUrl ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost border border-base-content/15 text-base-content/65' %>"
+        class="badge badge-sm font-medium <%= webhookActiveCount > 0 ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost border border-base-content/15 text-base-content/65' %>"
       >
-        <%= currentSettings.webhookUrl ? 'Endpoint Configured' : 'Not Configured' %>
+        <%= webhookActiveCount > 0 ? (webhookActiveCount + ' Active ' + (webhookActiveCount === 1 ? 'Endpoint' : 'Endpoints')) : 'Not Configured' %>
       </span>
     </div>
 
-    <form id="webhook-settings-form" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end" novalidate>
-      <fieldset class="fieldset lg:col-span-7 p-0">
-        <label for="webhook-url-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
-          Webhook endpoint URL
-        </label>
-        <input
-          id="webhook-url-input"
-          name="webhookUrl"
-          type="url"
-          inputmode="url"
-          autocomplete="off"
-          value="<%= currentSettings.webhookUrl || '' %>"
-          placeholder="https://hooks.zapier.com/... or custom endpoint"
-          class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary"
-        />
-        <p class="text-[11px] text-base-content/55 mt-1">
-          Clear the URL and save to disable webhook delivery.
-        </p>
-      </fieldset>
-
-      <fieldset class="fieldset lg:col-span-5 p-0">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <label for="webhook-secret-input" class="text-xs font-medium text-base-content/75">
-            Signing secret (optional)
+    <!-- Primary Webhook Endpoint (Auto-detects Discord / Slack / Teams / Telegram / Custom JSON) -->
+    <form id="webhook-settings-form" class="space-y-4" novalidate>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <fieldset class="fieldset lg:col-span-3 p-0">
+          <label for="webhook-provider-select" class="block text-xs font-medium text-base-content/75 mb-1.5">
+            Provider format
           </label>
-          <span
-            id="webhook-secret-status-badge"
-            class="badge badge-xs <%= currentSettings.webhookSecretSet ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/55' %>"
+          <select
+            id="webhook-provider-select"
+            name="webhookProvider"
+            class="select h-10 w-full rounded-xl bg-base-100 border-base-content/15 text-xs sm:text-sm"
           >
-            <%= currentSettings.webhookSecretSet ? 'Secret Set' : 'No Secret' %>
-          </span>
-        </div>
-        <div class="join w-full">
-          <input
-            id="webhook-secret-input"
-            name="webhookSecret"
-            type="password"
-            autocomplete="new-password"
-            value=""
-            placeholder="<%= currentSettings.webhookSecretSet ? 'Configured — leave blank to keep' : 'Optional HMAC-SHA256 secret' %>"
-            class="input h-10 join-item w-full rounded-s-xl bg-base-100 border-base-content/15 focus:border-primary"
-          />
-          <button
-            id="toggle-webhook-secret-btn"
-            type="button"
-            class="btn h-10 btn-outline join-item rounded-e-xl border-base-content/15 text-xs"
-            aria-label="Show or hide signing secret"
-          >
-            Show
-          </button>
-        </div>
-        <label class="label cursor-pointer justify-start gap-2 text-[11px] text-base-content/60 pt-1">
-          <input
-            id="webhook-secret-clear"
-            type="checkbox"
-            class="checkbox checkbox-xs"
-            <%= currentSettings.webhookSecretSet ? '' : 'disabled' %>
-          />
-          <span>Clear stored secret on next save</span>
-        </label>
-      </fieldset>
+            <option value="auto">Auto-detect from URL</option>
+            <option value="discord" <%= primaryProvider === 'discord' ? 'selected' : '' %>>Discord (Rich Embeds)</option>
+            <option value="slack" <%= primaryProvider === 'slack' ? 'selected' : '' %>>Slack (Block Kit)</option>
+            <option value="teams" <%= primaryProvider === 'teams' ? 'selected' : '' %>>Microsoft Teams</option>
+            <option value="telegram" <%= primaryProvider === 'telegram' ? 'selected' : '' %>>Telegram Bot</option>
+            <option value="custom" <%= primaryProvider === 'custom' ? 'selected' : '' %>>Custom JSON (Zapier/n8n/CRM)</option>
+          </select>
+        </fieldset>
 
-      <div class="lg:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
+        <fieldset class="fieldset lg:col-span-5 p-0">
+          <label for="webhook-url-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+            Primary webhook URL <span id="webhook-url-hint-label" class="text-base-content/50 font-normal">(or Telegram Bot Token)</span>
+          </label>
+          <input
+            id="webhook-url-input"
+            name="webhookUrl"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            value="<%= currentSettings.webhookUrl || '' %>"
+            placeholder="https://discord.com/api/webhooks/... · hooks.slack.com/... · custom URL"
+            class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 focus:border-primary text-xs sm:text-sm"
+          />
+        </fieldset>
+
+        <!-- Conditional Telegram Chat ID -->
+        <fieldset id="webhook-chat-id-wrap" class="fieldset lg:col-span-4 p-0 <%= primaryProvider === 'telegram' ? '' : 'hidden' %>">
+          <label for="webhook-chat-id-input" class="block text-xs font-medium text-base-content/75 mb-1.5">
+            Telegram Chat ID
+          </label>
+          <input
+            id="webhook-chat-id-input"
+            name="webhookChatId"
+            type="text"
+            autocomplete="off"
+            value="<%= currentSettings.webhookChatId || '' %>"
+            placeholder="e.g. -1001234567890"
+            class="input h-10 w-full rounded-xl bg-base-100 border-base-content/15 font-mono text-xs sm:text-sm"
+          />
+        </fieldset>
+
+        <!-- Signing Secret (Custom JSON provider) -->
+        <fieldset id="webhook-secret-wrap" class="fieldset lg:col-span-4 p-0 <%= primaryProvider === 'telegram' ? 'hidden' : '' %>">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="webhook-secret-input" class="text-xs font-medium text-base-content/75">
+              Signing secret <span class="text-base-content/50 font-normal">(Custom JSON)</span>
+            </label>
+            <span
+              id="webhook-secret-status-badge"
+              class="badge badge-xs <%= currentSettings.webhookSecretSet ? 'bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]' : 'badge-ghost text-base-content/55' %>"
+            >
+              <%= currentSettings.webhookSecretSet ? 'Secret Set' : 'No Secret' %>
+            </span>
+          </div>
+          <div class="join w-full">
+            <input
+              id="webhook-secret-input"
+              name="webhookSecret"
+              type="password"
+              autocomplete="new-password"
+              value=""
+              placeholder="<%= currentSettings.webhookSecretSet ? 'Configured — leave blank to keep' : 'Optional HMAC-SHA256 secret' %>"
+              class="input h-10 join-item w-full rounded-s-xl bg-base-100 border-base-content/15 focus:border-primary text-xs sm:text-sm"
+            />
+            <button
+              id="toggle-webhook-secret-btn"
+              type="button"
+              class="btn h-10 btn-outline join-item rounded-e-xl border-base-content/15 text-xs"
+              aria-label="Show or hide signing secret"
+            >
+              Show
+            </button>
+          </div>
+          <label class="label cursor-pointer justify-start gap-2 text-[11px] text-base-content/60 pt-1">
+            <input
+              id="webhook-secret-clear"
+              type="checkbox"
+              class="checkbox checkbox-xs"
+              <%= currentSettings.webhookSecretSet ? '' : 'disabled' %>
+            />
+            <span>Clear stored secret on next save</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <!-- Primary Event Subscriptions -->
+      <div class="rounded-xl bg-base-200/40 border border-base-content/10 p-3.5 space-y-2">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-base-content/55">Events delivered to primary webhook</p>
+        <div id="webhook-primary-events" class="flex flex-wrap gap-x-4 gap-y-2">
+          <% EVENT_LABELS.forEach(function (ev) { %>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-base-content/85">
+              <input
+                type="checkbox"
+                name="webhookEvents"
+                value="<%= ev.key %>"
+                class="checkbox checkbox-xs checkbox-primary"
+                <%= primaryEvents.includes(ev.key) ? 'checked' : '' %>
+              />
+              <span><%= ev.label %></span>
+            </label>
+          <% }); %>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div class="flex flex-wrap items-center gap-2.5">
           <button
             id="save-settings-btn"
             type="submit"
             class="btn btn-sm h-10 rounded-full bg-base-content text-base-100 hover:opacity-90 border-0 font-semibold px-6"
           >
-            Save webhook settings
+            Save primary webhook
           </button>
           <button
             id="test-webhook-btn"
@@ -606,12 +761,105 @@
           </button>
         </div>
         <p id="webhook-unsaved-hint" class="hidden text-xs text-warning font-medium">
-          Unsaved URL edits — save settings before testing.
+          Unsaved edits — click Test delivery to verify immediately, then Save to persist.
         </p>
       </div>
     </form>
 
     <div id="webhook-test-feedback" class="hidden" aria-live="polite"></div>
+
+    <!-- Additional Multi-Provider Webhook Channels -->
+    <div class="pt-5 border-t border-base-content/10 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 class="text-sm font-semibold text-base-content">Additional webhook channels</h4>
+          <p class="text-xs text-base-content/60">Route alerts to multiple services simultaneously (e.g., Discord for security alerts + Slack/n8n for sales leads).</p>
+        </div>
+        <span id="webhook-channels-count-badge" class="badge badge-sm badge-ghost font-mono tabular-nums"><%= channels.length %> channels</span>
+      </div>
+
+      <div id="webhook-channels-list" class="space-y-2.5">
+        <% if (channels.length === 0) { %>
+          <div class="rounded-xl border border-dashed border-base-content/12 px-4 py-3.5 text-xs text-base-content/55">
+            No extra channels added yet. Add a Discord, Slack, Microsoft Teams, Telegram, or Custom endpoint below.
+          </div>
+        <% } else { %>
+          <% channels.forEach(function (ch) { %>
+            <div data-webhook-channel-id="<%= ch.id %>" class="dash-subcard p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-semibold text-xs sm:text-sm text-base-content"><%= ch.name %></span>
+                  <span class="badge badge-xs font-mono uppercase bg-base-content/10 text-base-content border-0"><%= ch.provider %></span>
+                  <span class="badge badge-xs <%= ch.enabled ? 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold' : 'badge-ghost' %>"><%= ch.enabled ? 'Active' : 'Paused' %></span>
+                  <% if (ch.lastStatus === 'ok') { %>
+                    <span class="text-[11px] text-[#233927] dark:text-[#95eb4b] font-mono">Last HTTP <%= ch.lastStatusCode || 200 %></span>
+                  <% } else if (ch.lastStatus === 'failed') { %>
+                    <span class="text-[11px] text-error truncate max-w-[240px]" title="<%= ch.lastError || '' %>">Error: <%= ch.lastError || 'Failed' %></span>
+                  <% } %>
+                </div>
+                <p class="font-mono text-[11px] text-base-content/55 truncate max-w-[520px]"><%= ch.url %></p>
+                <div class="flex flex-wrap gap-1 pt-0.5">
+                  <% (ch.events || []).forEach(function (evKey) { %>
+                    <span class="badge badge-xs badge-ghost text-[10px] font-mono"><%= evKey %></span>
+                  <% }); %>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-channel-test-btn="<%= ch.id %>" class="btn btn-xs h-8 rounded-full btn-outline border-base-content/15">Test</button>
+                <button type="button" data-channel-toggle-btn="<%= ch.id %>" data-channel-enabled="<%= ch.enabled ? '1' : '0' %>" class="btn btn-xs h-8 rounded-full btn-ghost border border-base-content/15"><%= ch.enabled ? 'Pause' : 'Enable' %></button>
+                <button type="button" data-channel-delete-btn="<%= ch.id %>" class="btn btn-xs h-8 rounded-full btn-ghost border border-error/25 text-error">Remove</button>
+              </div>
+            </div>
+          <% }); %>
+        <% } %>
+      </div>
+
+      <!-- Add New Channel Form -->
+      <form id="webhook-channel-add-form" class="dash-subcard p-4 space-y-3.5" novalidate>
+        <p class="text-xs font-semibold text-base-content">Add another webhook provider</p>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-3">
+            <label for="new-channel-name" class="block text-[11px] font-medium text-base-content/65 mb-1">Channel name</label>
+            <input id="new-channel-name" type="text" placeholder="e.g. Ops Discord #alerts" class="input input-sm h-9 w-full rounded-xl bg-base-100 border-base-content/15 text-xs" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="new-channel-provider" class="block text-[11px] font-medium text-base-content/65 mb-1">Provider</label>
+            <select id="new-channel-provider" class="select select-sm h-9 w-full rounded-xl bg-base-100 border-base-content/15 text-xs">
+              <option value="auto">Auto-detect</option>
+              <option value="discord">Discord</option>
+              <option value="slack">Slack</option>
+              <option value="teams">Microsoft Teams</option>
+              <option value="telegram">Telegram Bot</option>
+              <option value="custom">Custom JSON</option>
+            </select>
+          </div>
+          <div class="sm:col-span-6">
+            <label for="new-channel-url" class="block text-[11px] font-medium text-base-content/65 mb-1">Webhook URL (or Telegram Bot Token)</label>
+            <input id="new-channel-url" type="url" required placeholder="https://discord.com/api/webhooks/..." class="input input-sm h-9 w-full rounded-xl bg-base-100 border-base-content/15 text-xs" />
+          </div>
+          <div id="new-channel-chat-id-wrap" class="sm:col-span-4 hidden">
+            <label for="new-channel-chat-id" class="block text-[11px] font-medium text-base-content/65 mb-1">Telegram Chat ID</label>
+            <input id="new-channel-chat-id" type="text" placeholder="-1001234567890" class="input input-sm h-9 w-full rounded-xl bg-base-100 border-base-content/15 font-mono text-xs" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Events:</span>
+          <% EVENT_LABELS.forEach(function (ev) { %>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-base-content/80">
+              <input type="checkbox" name="newChannelEvents" value="<%= ev.key %>" class="checkbox checkbox-xs checkbox-primary" checked />
+              <span><%= ev.label %></span>
+            </label>
+          <% }); %>
+        </div>
+
+        <div class="flex items-center justify-end pt-1">
+          <button id="add-webhook-channel-btn" type="submit" class="btn btn-sm h-9 rounded-full bg-[#95eb4b] hover:bg-[#82dc38] text-[#0b120e] border-0 font-semibold px-5">
+            + Add webhook channel
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- 4. External Analytics Tracking (Umami & GA4 — moved from Overview to keep metrics pure) -->

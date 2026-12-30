@@ -160,6 +160,64 @@ export interface AnalyticsClickDoc {
     label: string;
     createdAt: string;
 }
+export interface WebhookChannelDoc {
+    id: string;
+    name: string;
+    provider: 'custom' | 'discord' | 'slack' | 'teams' | 'telegram';
+    url: string;
+    secret: string;
+    chatId: string;
+    enabled: boolean;
+    events: string[];
+    lastStatus: 'never' | 'ok' | 'failed';
+    lastStatusCode: number | null;
+    lastError: string | null;
+    lastTriggeredAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+export interface SecurityAlertDoc {
+    id: string;
+    eventType: 'form_blocked' | 'login_failed' | 'login_success' | 'ip_blocked' | 'ip_unblocked';
+    severity: 'info' | 'warning' | 'critical';
+    title: string;
+    summary: string;
+    actor: string;
+    targetPath: string;
+    ip: string;
+    ipHash: string;
+    fingerprintHash: string;
+    countryCode: string;
+    timezone: string;
+    browser: string;
+    browserVersion: string;
+    os: string;
+    osVersion: string;
+    deviceClass: DeviceClass;
+    screenRes: string;
+    webglRenderer: string;
+    userAgent: string;
+    riskScore: number;
+    reasons: string[];
+    metadata: Record<string, string | number | boolean | null>;
+    webhookNotified: boolean;
+    createdAt: string;
+}
+export interface BlockedIpDoc {
+    ip: string;
+    reason: string;
+    source: 'auto_login_bruteforce' | 'manual';
+    failedAttempts: number;
+    fingerprintHash: string;
+    countryCode: string;
+    browser: string;
+    os: string;
+    blockedAt: string;
+    blockedUntil: string | null;
+    blockedBy: string;
+    unblockedAt: string | null;
+    active: boolean;
+}
 export interface MongoCollections {
     adminSessions: Collection<AdminSessionDoc>;
     siteSettings: Collection<SiteSettingDoc>;
@@ -170,6 +228,9 @@ export interface MongoCollections {
     analyticsVisits: Collection<AnalyticsVisitDoc>;
     analyticsSectionReads: Collection<AnalyticsSectionReadDoc>;
     analyticsClicks: Collection<AnalyticsClickDoc>;
+    webhookChannels: Collection<WebhookChannelDoc>;
+    securityAlerts: Collection<SecurityAlertDoc>;
+    blockedIps: Collection<BlockedIpDoc>;
 }
 export declare function getMongoUri(): string;
 export declare function getMongoDbName(): string;

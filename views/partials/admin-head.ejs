@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script nonce="<%= typeof cspNonce === 'string' ? cspNonce : '' %>">
     (function () {
+      document.documentElement.classList.add('js-enabled');
       try {
         var savedTheme = localStorage.getItem('insource-theme');
         var resolvedTheme;

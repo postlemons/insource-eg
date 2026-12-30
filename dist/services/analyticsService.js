@@ -18,6 +18,8 @@ exports.trackPublicPageview = trackPublicPageview;
 exports.parseBeaconPayload = parseBeaconPayload;
 exports.recordEngagementBeacon = recordEngagementBeacon;
 exports.getAnalyticsSummary = getAnalyticsSummary;
+exports.queryTrafficInspector = queryTrafficInspector;
+exports.exportTrafficInspectorCsv = exportTrafficInspectorCsv;
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const database_1 = require("../db/database");
 const EXCLUDED_PREFIXES = [
@@ -1927,5 +1929,406 @@ async function getAnalyticsSummary(daysInput = 30) {
         topReferrers,
         topClicks,
     };
+}
+function escapeTrafficRegex(input) {
+    return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function resolveTrafficDateRange(range, from, to) {
+    const out = {};
+    const fromClean = (from || '').trim();
+    const toClean = (to || '').trim();
+    if (fromClean && /^\d{4}-\d{2}-\d{2}$/.test(fromClean)) {
+        out.$gte = `${fromClean}T00:00:00.000Z`;
+    }
+    if (toClean && /^\d{4}-\d{2}-\d{2}$/.test(toClean)) {
+        out.$lte = `${toClean}T23:59:59.999Z`;
+    }
+    if (out.$gte || out.$lte)
+        return out;
+    const r = (range || '30d').trim().toLowerCase();
+    const now = Date.now();
+    if (r === 'all')
+        return null;
+    if (r === 'today') {
+        const d = new Date();
+        d.setUTCHours(0, 0, 0, 0);
+        return { $gte: d.toISOString() };
+    }
+    if (r === '24h')
+        return { $gte: new Date(now - 86_400_000).toISOString() };
+    if (r === '7d')
+        return { $gte: new Date(now - 7 * 86_400_000).toISOString() };
+    if (r === '90d')
+        return { $gte: new Date(now - 90 * 86_400_000).toISOString() };
+    return { $gte: new Date(now - 30 * 86_400_000).toISOString() };
+}
+function mapVisitToTrafficRecord(v) {
+    const code = (v.countryCode || '').trim().toUpperCase();
+    return {
+        visitId: v.visitId,
+        sessionId: v.sessionId || '',
+        fingerprintHash: v.fingerprintHash || '—',
+        ipHash: v.ipHash || '',
+        path: v.path || '/',
+        locale: v.locale === 'ar' ? 'ar' : 'en',
+        platform: v.platform || 'Direct',
+        referrerHost: v.referrerHost || '',
+        utmSource: v.utmSource || '',
+        deviceClass: v.deviceClass || 'desktop',
+        browser: v.browser || 'Unknown',
+        browserVersion: v.browserVersion || '',
+        os: v.os || 'Unknown',
+        osVersion: v.osVersion || '',
+        countryCode: code,
+        countryName: code ? getCountryName(code) : 'Unknown',
+        timezone: v.timezone || '',
+        screenRes: v.screenRes || '',
+        viewportRes: v.viewportRes || '',
+        pixelRatio: v.pixelRatio || 1,
+        cpuCores: v.cpuCores ?? null,
+        deviceMemoryGb: v.deviceMemoryGb ?? null,
+        touchPoints: v.touchPoints ?? null,
+        languages: v.languages || v.language || '',
+        webglRenderer: v.webglRenderer || '',
+        canvasHash: v.canvasHash || '',
+        webdriver: Boolean(v.webdriver),
+        interactionCount: Number.isFinite(v.interactionCount) ? v.interactionCount : 0,
+        jsVerified: true,
+        isBot: Boolean(v.isBot),
+        botScore: v.botScore ?? 0,
+        botCategory: v.botCategory || 'human',
+        botSignals: Array.isArray(v.botSignals) ? v.botSignals : [],
+        userAgent: v.userAgent || '',
+        durationSec: Math.round((v.durationMs || 0) / 1000),
+        maxScrollPct: v.maxScrollPct || 0,
+        createdAt: v.createdAt,
+        lastSeenAt: v.updatedAt || v.createdAt,
+    };
+}
+function mapEventToTrafficRecord(ev, idx) {
+    const code = (ev.countryCode || '').trim().toUpperCase();
+    const fp = ev.fingerprintHash || '—';
+    return {
+        visitId: `srv-${fp.slice(0, 8)}-${idx}`,
+        sessionId: '',
+        fingerprintHash: fp,
+        ipHash: ev.ipHash || '',
+        path: ev.path || '/',
+        locale: ev.locale === 'ar' ? 'ar' : 'en',
+        platform: ev.platform || 'Direct',
+        referrerHost: ev.referrerHost || '',
+        utmSource: ev.utmSource || '',
+        deviceClass: ev.deviceClass || 'desktop',
+        browser: ev.browser || 'Unknown',
+        browserVersion: ev.browserVersion || '',
+        os: ev.os || 'Unknown',
+        osVersion: ev.osVersion || '',
+        countryCode: code,
+        countryName: code ? getCountryName(code) : 'Unknown',
+        timezone: '',
+        screenRes: '',
+        viewportRes: '',
+        pixelRatio: 1,
+        cpuCores: null,
+        deviceMemoryGb: null,
+        touchPoints: null,
+        languages: ev.acceptLanguage || '',
+        webglRenderer: '',
+        canvasHash: '',
+        webdriver: false,
+        interactionCount: 0,
+        jsVerified: false,
+        isBot: Boolean(ev.isBot),
+        botScore: ev.botScore ?? 0,
+        botCategory: ev.botCategory || 'human',
+        botSignals: Array.isArray(ev.botSignals) ? ev.botSignals : [],
+        userAgent: ev.userAgent || '',
+        durationSec: 0,
+        maxScrollPct: 0,
+        createdAt: ev.createdAt,
+        lastSeenAt: ev.createdAt,
+    };
+}
+async function queryTrafficInspector(query = {}) {
+    const { analyticsVisits, analyticsEvents } = (0, database_1.getCollections)();
+    const limit = Math.min(100, Math.max(10, Number(query.limit) || 25));
+    const page = Math.max(1, Number(query.page) || 1);
+    const dateFilter = resolveTrafficDateRange(query.range, query.from, query.to);
+    const visitBaseFilter = {};
+    const eventBaseFilter = { eventType: 'pageview' };
+    if (dateFilter) {
+        visitBaseFilter.createdAt = dateFilter;
+        eventBaseFilter.createdAt = dateFilter;
+    }
+    const visitFilter = { ...visitBaseFilter };
+    const eventFilter = { ...eventBaseFilter };
+    if (query.country && query.country.trim()) {
+        const c = query.country.trim().toUpperCase();
+        if (c === 'UNKNOWN') {
+            visitFilter.countryCode = '';
+            eventFilter.countryCode = '';
+        }
+        else if (/^[A-Z]{2}$/.test(c)) {
+            visitFilter.countryCode = c;
+            eventFilter.countryCode = c;
+        }
+    }
+    if (query.botCategory) {
+        visitFilter.botCategory = query.botCategory;
+        eventFilter.botCategory = query.botCategory;
+    }
+    if (query.device) {
+        visitFilter.deviceClass = query.device;
+        eventFilter.deviceClass = query.device;
+    }
+    if (query.platform && query.platform.trim()) {
+        visitFilter.platform = query.platform.trim();
+        eventFilter.platform = query.platform.trim();
+    }
+    if (query.locale === 'en' || query.locale === 'ar') {
+        visitFilter.locale = query.locale;
+        eventFilter.locale = query.locale;
+    }
+    if (query.browser && query.browser.trim()) {
+        visitFilter.browser = query.browser.trim();
+        eventFilter.browser = query.browser.trim();
+    }
+    if (query.os && query.os.trim()) {
+        visitFilter.os = query.os.trim();
+        eventFilter.os = query.os.trim();
+    }
+    if (query.q && query.q.trim()) {
+        const rx = new RegExp(escapeTrafficRegex(query.q.trim()), 'i');
+        visitFilter.$or = [
+            { fingerprintHash: rx },
+            { path: rx },
+            { referrerHost: rx },
+            { platform: rx },
+            { browser: rx },
+            { os: rx },
+            { timezone: rx },
+            { webglRenderer: rx },
+            { userAgent: rx },
+            { utmSource: rx },
+        ];
+        eventFilter.$or = [
+            { fingerprintHash: rx },
+            { path: rx },
+            { referrerHost: rx },
+            { platform: rx },
+            { browser: rx },
+            { os: rx },
+            { userAgent: rx },
+            { utmSource: rx },
+        ];
+    }
+    const fetchVisits = query.js !== 'no_js';
+    const fetchEvents = query.js !== 'verified' && query.js !== 'engaged';
+    const [visitDocs, eventDocs, countryFacetV, countryFacetE, platformFacet, browserFacet, osFacet] = await Promise.all([
+        fetchVisits
+            ? analyticsVisits
+                .find(visitFilter, { projection: { _id: 0 } })
+                .sort({ createdAt: -1 })
+                .limit(800)
+                .toArray()
+            : Promise.resolve([]),
+        fetchEvents
+            ? analyticsEvents
+                .find(eventFilter, { projection: { _id: 0 } })
+                .sort({ createdAt: -1 })
+                .limit(800)
+                .toArray()
+            : Promise.resolve([]),
+        analyticsVisits
+            .aggregate([
+            { $match: visitBaseFilter },
+            { $group: { _id: { $ifNull: ['$countryCode', ''] }, count: { $sum: 1 } } },
+        ])
+            .toArray(),
+        analyticsEvents
+            .aggregate([
+            { $match: eventBaseFilter },
+            { $group: { _id: { $ifNull: ['$countryCode', ''] }, count: { $sum: 1 } } },
+        ])
+            .toArray(),
+        analyticsEvents.distinct('platform', eventBaseFilter),
+        analyticsEvents.distinct('browser', eventBaseFilter),
+        analyticsEvents.distinct('os', eventBaseFilter),
+    ]);
+    const records = visitDocs.map(mapVisitToTrafficRecord);
+    // Deduplicate server pageview events already upgraded into JS-verified visits
+    const visitKeyTimestamps = new Map();
+    for (const r of records) {
+        const k = `${r.fingerprintHash}|${r.path}`;
+        const ts = Date.parse(r.createdAt) || 0;
+        const arr = visitKeyTimestamps.get(k);
+        if (arr)
+            arr.push(ts);
+        else
+            visitKeyTimestamps.set(k, [ts]);
+    }
+    let srvIdx = 0;
+    for (const ev of eventDocs) {
+        const k = `${ev.fingerprintHash || '—'}|${ev.path || '/'}`;
+        const evTs = Date.parse(ev.createdAt) || 0;
+        const existingTs = visitKeyTimestamps.get(k);
+        if (existingTs && existingTs.some((t) => Math.abs(t - evTs) <= 180_000)) {
+            continue;
+        }
+        records.push(mapEventToTrafficRecord(ev, srvIdx++));
+    }
+    let filtered = records;
+    if (query.js === 'verified') {
+        filtered = filtered.filter((r) => r.jsVerified);
+    }
+    else if (query.js === 'no_js') {
+        filtered = filtered.filter((r) => !r.jsVerified);
+    }
+    else if (query.js === 'engaged') {
+        filtered = filtered.filter((r) => r.jsVerified && (r.durationSec >= 10 || r.maxScrollPct >= 25));
+    }
+    const sortMode = query.sort || 'newest';
+    filtered.sort((a, b) => {
+        if (sortMode === 'risk_desc') {
+            if (b.botScore !== a.botScore)
+                return b.botScore - a.botScore;
+        }
+        else if (sortMode === 'duration_desc') {
+            if (b.durationSec !== a.durationSec)
+                return b.durationSec - a.durationSec;
+        }
+        else if (sortMode === 'scroll_desc') {
+            if (b.maxScrollPct !== a.maxScrollPct)
+                return b.maxScrollPct - a.maxScrollPct;
+        }
+        return b.lastSeenAt.localeCompare(a.lastSeenAt);
+    });
+    // Compute live filtered stats
+    const total = filtered.length;
+    const uniqueFpSet = new Set();
+    let humanVisits = 0;
+    let botVisits = 0;
+    let jsVerifiedCount = 0;
+    let durSum = 0;
+    let durCount = 0;
+    let scrollSum = 0;
+    let scrollCount = 0;
+    for (const r of filtered) {
+        if (r.fingerprintHash && r.fingerprintHash !== '—')
+            uniqueFpSet.add(r.fingerprintHash);
+        if (r.botCategory === 'human' && !r.isBot)
+            humanVisits += 1;
+        else
+            botVisits += 1;
+        if (r.jsVerified) {
+            jsVerifiedCount += 1;
+            durSum += r.durationSec;
+            durCount += 1;
+            scrollSum += r.maxScrollPct;
+            scrollCount += 1;
+        }
+    }
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const pagedVisits = filtered.slice((safePage - 1) * limit, safePage * limit);
+    // Merge country facets
+    const countryMap = new Map();
+    for (const row of [...countryFacetV, ...countryFacetE]) {
+        const code = (row._id || '').trim().toUpperCase();
+        if (!code || !/^[A-Z]{2}$/.test(code))
+            continue;
+        countryMap.set(code, Math.max(countryMap.get(code) ?? 0, row.count));
+    }
+    const countries = Array.from(countryMap.entries())
+        .map(([code, count]) => ({ code, name: getCountryName(code), count }))
+        .sort((a, b) => b.count - a.count);
+    const cleanFacet = (arr) => Array.from(new Set(arr
+        .filter((x) => typeof x === 'string' && x.trim().length > 0)
+        .map((x) => x.trim()))).sort((a, b) => a.localeCompare(b));
+    return {
+        visits: pagedVisits,
+        total,
+        page: safePage,
+        limit,
+        totalPages,
+        stats: {
+            totalVisits: total,
+            uniqueFingerprints: uniqueFpSet.size,
+            humanVisits,
+            humanPct: total > 0 ? Math.round((humanVisits / total) * 100) : 0,
+            botVisits,
+            jsVerifiedPct: total > 0 ? Math.round((jsVerifiedCount / total) * 100) : 0,
+            avgDurationSec: durCount > 0 ? Math.round(durSum / durCount) : 0,
+            avgScrollPct: scrollCount > 0 ? Math.round(scrollSum / scrollCount) : 0,
+        },
+        facets: {
+            countries,
+            platforms: cleanFacet(platformFacet),
+            browsers: cleanFacet(browserFacet),
+            operatingSystems: cleanFacet(osFacet),
+        },
+    };
+}
+function escapeCsvCellSafe(raw) {
+    if (raw === null || raw === undefined)
+        return '""';
+    let str = typeof raw === 'number' ? String(raw) : String(raw);
+    if (/^[\t\r ]*[=+\-@]|^[\t\r]/.test(str)) {
+        str = `'${str}`;
+    }
+    return `"${str.replace(/"/g, '""')}"`;
+}
+async function exportTrafficInspectorCsv(query = {}) {
+    const result = await queryTrafficInspector({ ...query, page: 1, limit: 1000 });
+    const headers = [
+        'Timestamp',
+        'Fingerprint',
+        'Locale',
+        'Route',
+        'Platform',
+        'Referrer',
+        'Country Code',
+        'Country Name',
+        'Timezone',
+        'Device',
+        'Browser',
+        'OS',
+        'JS Verified',
+        'Screen',
+        'Dwell (sec)',
+        'Scroll (%)',
+        'Verdict',
+        'Bot Score',
+        'Bot Signals',
+        'User Agent',
+    ];
+    const rows = [headers.map((h) => escapeCsvCellSafe(h)).join(',')];
+    for (const v of result.visits) {
+        rows.push([
+            v.lastSeenAt,
+            v.fingerprintHash,
+            v.locale.toUpperCase(),
+            v.path,
+            v.platform,
+            v.referrerHost,
+            v.countryCode,
+            v.countryName,
+            v.timezone,
+            v.deviceClass,
+            `${v.browser}${v.browserVersion ? ` ${v.browserVersion}` : ''}`,
+            `${v.os}${v.osVersion ? ` ${v.osVersion}` : ''}`,
+            v.jsVerified ? 'Yes' : 'No',
+            v.screenRes,
+            v.durationSec,
+            v.maxScrollPct,
+            v.botCategory,
+            v.botScore,
+            v.botSignals.join('; '),
+            v.userAgent,
+        ]
+            .map((c) => escapeCsvCellSafe(c))
+            .join(','));
+    }
+    return `\uFEFF${rows.join('\r\n')}\r\n`;
 }
 //# sourceMappingURL=analyticsService.js.map

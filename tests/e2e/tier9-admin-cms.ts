@@ -164,17 +164,21 @@ export async function runTier9Tests(page: CDPPage, ctx: SuiteContext): Promise<T
       const uiState = await page.evaluate<{
         path: string;
         tabsExist: boolean;
+        hasWeirdIntegrationsDot: boolean;
         hasUploadInput: boolean;
       }>(`
         (() => ({
           path: window.location.pathname,
           tabsExist: Boolean(
             document.getElementById('admin-tab-analytics') &&
+            document.getElementById('admin-tab-traffic') &&
+            document.getElementById('admin-tab-alerts') &&
             document.getElementById('admin-tab-content') &&
             document.getElementById('admin-tab-blog') &&
             document.getElementById('admin-tab-inbox') &&
             document.getElementById('admin-tab-integrations')
           ),
+          hasWeirdIntegrationsDot: Boolean(document.getElementById('admin-nav-integrations-dot')),
           hasUploadInput: Boolean(
             document.getElementById('admin-media-file-input') ||
             document.getElementById('admin-media-upload-btn') ||
@@ -183,7 +187,7 @@ export async function runTier9Tests(page: CDPPage, ctx: SuiteContext): Promise<T
           ),
         }))()
       `);
-      if (uiState.path !== '/analytics/manage' || !uiState.tabsExist || uiState.hasUploadInput) {
+      if (uiState.path !== '/analytics/manage' || !uiState.tabsExist || uiState.hasWeirdIntegrationsDot || uiState.hasUploadInput) {
         throw new Error(`Admin dashboard shell check failed: ${JSON.stringify(uiState)}`);
       }
       if (page.getErrors().length > 0) {
@@ -191,14 +195,14 @@ export async function runTier9Tests(page: CDPPage, ctx: SuiteContext): Promise<T
       }
 
       tests.push({
-        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 5 tabs with zero upload UI',
+        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 7 tabs (incl. Traffic & Alerts) with zero upload UI & no dot on Integrations',
         passed: true,
         durationMs: Date.now() - t2Start,
-        details: 'Verified error banner on bad credentials and clean 5-tab stateless dashboard at /analytics/manage',
+        details: 'Verified 7 tabs, removed Integrations dot, and clean stateless dashboard at /analytics/manage',
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 5 tabs with zero upload UI',
+        name: 'Tier 9.2: Invalid/valid login at /analytics/manage/login loads 7 tabs (incl. Traffic & Alerts) with zero upload UI & no dot on Integrations',
         passed: false,
         durationMs: Date.now() - t2Start,
         error: err.message,

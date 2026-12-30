@@ -41,6 +41,9 @@ function buildCollections(db) {
         analyticsVisits: db.collection('analytics_visits'),
         analyticsSectionReads: db.collection('analytics_section_reads'),
         analyticsClicks: db.collection('analytics_clicks'),
+        webhookChannels: db.collection('webhook_channels'),
+        securityAlerts: db.collection('security_alerts'),
+        blockedIps: db.collection('blocked_ips'),
     };
 }
 async function ensureIndexes(cols) {
@@ -69,9 +72,22 @@ async function ensureIndexes(cols) {
         cols.analyticsVisits.createIndex({ fingerprintHash: 1, createdAt: -1 }),
         cols.analyticsVisits.createIndex({ countryCode: 1, createdAt: -1 }),
         cols.analyticsVisits.createIndex({ isBot: 1, createdAt: -1 }),
+        cols.analyticsVisits.createIndex({ botCategory: 1, createdAt: -1 }),
+        cols.analyticsVisits.createIndex({ deviceClass: 1, createdAt: -1 }),
+        cols.analyticsVisits.createIndex({ platform: 1, createdAt: -1 }),
         cols.analyticsSectionReads.createIndex({ visitId: 1, sectionKey: 1 }, { unique: true }),
         cols.analyticsSectionReads.createIndex({ createdAt: -1, sectionKey: 1 }),
         cols.analyticsClicks.createIndex({ createdAt: -1, path: 1 }),
+        cols.webhookChannels.createIndex({ id: 1 }, { unique: true }),
+        cols.webhookChannels.createIndex({ enabled: 1, createdAt: -1 }),
+        cols.securityAlerts.createIndex({ id: 1 }, { unique: true }),
+        cols.securityAlerts.createIndex({ createdAt: -1 }),
+        cols.securityAlerts.createIndex({ eventType: 1, createdAt: -1 }),
+        cols.securityAlerts.createIndex({ ip: 1, eventType: 1, createdAt: -1 }),
+        cols.securityAlerts.createIndex({ fingerprintHash: 1, createdAt: -1 }),
+        cols.securityAlerts.createIndex({ countryCode: 1, createdAt: -1 }),
+        cols.blockedIps.createIndex({ ip: 1 }, { unique: true }),
+        cols.blockedIps.createIndex({ active: 1, blockedUntil: 1 }),
     ]);
 }
 async function seedDefaults(cols) {

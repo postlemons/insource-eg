@@ -1119,6 +1119,33 @@
       e.preventDefault();
       clearError();
 
+      var fpHidden = form.querySelector('input[name="_clientFp"]');
+      if (fpHidden) {
+        try {
+          var fpObj = {
+            tz: '',
+            lang: navigator.language || '',
+            screen: window.screen ? (window.screen.width + 'x' + window.screen.height) : '',
+            viewport: window.innerWidth + 'x' + window.innerHeight,
+            cores: typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : undefined,
+            mem: typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : undefined,
+            platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+            webgl: '',
+            webdriver: Boolean(navigator.webdriver)
+          };
+          try { fpObj.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (err) {}
+          try {
+            var cv = document.createElement('canvas');
+            var gl = cv.getContext('webgl') || cv.getContext('experimental-webgl');
+            if (gl) {
+              var ext = gl.getExtension('WEBGL_debug_renderer_info');
+              if (ext) fpObj.webgl = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '').slice(0, 120);
+            }
+          } catch (err) {}
+          fpHidden.value = JSON.stringify(fpObj);
+        } catch (err) {}
+      }
+
       var rtl = isRtlDoc();
       var actionUrl = form.getAttribute('action') || '/contact';
       var submittingText =

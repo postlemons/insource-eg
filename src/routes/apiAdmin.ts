@@ -5,7 +5,11 @@ import {
   requireAdminApi,
   requireAdminCsrf,
 } from '../middleware/auth';
-import { getAnalyticsSummary } from '../services/analyticsService';
+import {
+  exportTrafficInspectorCsv,
+  getAnalyticsSummary,
+  queryTrafficInspector,
+} from '../services/analyticsService';
 import {
   createPost,
   deletePost,
@@ -30,22 +34,43 @@ import {
   updateLead,
 } from '../services/leadService';
 import {
+  blockIpManually,
+  querySecurityAlerts,
+  unblockIp,
+} from '../services/securityService';
+import {
   getSiteSettingsPublic,
   updateSiteSettings,
 } from '../services/settingsService';
 import {
+  createWebhookChannel,
+  deleteWebhookChannel,
+  listWebhookChannels,
+  testWebhookChannelById,
+  updateWebhookChannel,
+} from '../services/webhookProviderService';
+import {
   AppError,
   LEAD_STATUSES,
   LOCALES,
+  SECURITY_ALERT_TYPES,
   SPAM_SENSITIVITIES,
+  WEBHOOK_EVENT_TYPES,
+  WEBHOOK_PROVIDERS,
   WEBHOOK_SYNC_STATUSES,
 } from '../types/cms';
 import type {
   BlogPostInput,
+  BotCategory,
+  DeviceClass,
   LeadFilterQuery,
   LeadStatus,
   Locale,
+  SecurityAlertType,
   SpamSensitivity,
+  TrafficFilterQuery,
+  WebhookEventType,
+  WebhookProvider,
   WebhookSyncStatus,
 } from '../types/cms';
 
@@ -295,6 +320,219 @@ apiAdminRouter.get('/settings', async (_req: Request, res: Response): Promise<vo
   res.status(200).json({ ok: true, settings });
 });
 
+function parseOptionalNumber(obj: Record<string, unknown>, key: string): number | undefined {
+  const val = obj[key];
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string' && val.trim().length > 0) {
+    const parsed = Number(val);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
+function parseOptionalEvents(val: unknown): WebhookEventType[] | undefined {
+  if (!Array.isArray(val)) return undefined;
+  return val
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.trim())
+    .filter((v): v is WebhookEventType =>
+      (WEBHOOK_EVENT_TYPES as readonly string[]).includes(v)
+    );
+}
+
+function parseOptionalProvider(val: unknown): WebhookProvider | 'auto' | undefined {
+  if (typeof val !== 'string') return undefined;
+  const clean = val.trim().toLowerCase();
+  if (clean === 'auto') return 'auto';
+  if ((WEBHOOK_PROVIDERS as readonly string[]).includes(clean)) {
+    return clean as WebhookProvider;
+  }
+  return undefined;
+}
+
+function parseTrafficQuery(req: Request): TrafficFilterQuery {
+  const qStr = (k: string): string => {
+    const v = req.query[k];
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  const rawBot = qStr('botCategory');
+  const botCategory: BotCategory | '' =
+    rawBot === 'human' ||
+    rawBot === 'suspected_bot' ||
+    rawBot === 'verified_crawler' ||
+    rawBot === 'ai_crawler'
+      ? rawBot
+      : '';
+  const rawDev = qStr('device');
+  const device: DeviceClass | '' =
+    rawDev === 'desktop' || rawDev === 'mobile' || rawDev === 'tablet' || rawDev === 'bot'
+      ? rawDev
+      : '';
+  const rawLoc = qStr('locale');
+  const locale: Locale | '' = rawLoc === 'en' || rawLoc === 'ar' ? rawLoc : '';
+  const rawJs = qStr('js');
+  const js: 'verified' | 'no_js' | 'engaged' | '' =
+    rawJs === 'verified' || rawJs === 'no_js' || rawJs === 'engaged' ? rawJs : '';
+  const rawSort = qStr('sort');
+  const sort: TrafficFilterQuery['sort'] =
+    rawSort === 'risk_desc' || rawSort === 'duration_desc' || rawSort === 'scroll_desc'
+      ? rawSort
+      : 'newest';
+
+  const page = Math.max(1, Number.parseInt(qStr('page') || '1', 10) || 1);
+  const limit = Math.min(100, Math.max(10, Number.parseInt(qStr('limit') || '25', 10) || 25));
+
+  return {
+    range: qStr('range') || '30d',
+    from: qStr('from') || undefined,
+    to: qStr('to') || undefined,
+    country: qStr('country') || undefined,
+    botCategory,
+    device,
+    platform: qStr('platform') || undefined,
+    locale,
+    browser: qStr('browser') || undefined,
+    os: qStr('os') || undefined,
+    js,
+    q: qStr('q') || undefined,
+    sort,
+    page,
+    limit,
+  };
+}
+
+// =========================================================================
+// TRAFFIC INSPECTOR ROUTES
+// =========================================================================
+
+apiAdminRouter.get('/analytics/traffic', async (req: Request, res: Response): Promise<void> => {
+  const traffic = await queryTrafficInspector(parseTrafficQuery(req));
+  res.status(200).json({ ok: true, traffic });
+});
+
+apiAdminRouter.get(
+  '/analytics/traffic/export.csv',
+  async (req: Request, res: Response): Promise<void> => {
+    const csv = await exportTrafficInspectorCsv(parseTrafficQuery(req));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="insource-traffic.csv"');
+    res.status(200).send(csv);
+  }
+);
+
+// =========================================================================
+// SECURITY ALERTS & IP LOCKOUT ROUTES
+// =========================================================================
+
+apiAdminRouter.get('/security/alerts', async (req: Request, res: Response): Promise<void> => {
+  const qStr = (k: string): string => {
+    const v = req.query[k];
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  const rawType = qStr('eventType');
+  const eventType: SecurityAlertType | '' = (SECURITY_ALERT_TYPES as readonly string[]).includes(
+    rawType
+  )
+    ? (rawType as SecurityAlertType)
+    : '';
+  const page = Math.max(1, Number.parseInt(qStr('page') || '1', 10) || 1);
+  const limit = Math.min(100, Math.max(10, Number.parseInt(qStr('limit') || '25', 10) || 25));
+
+  const data = await querySecurityAlerts({
+    eventType,
+    country: qStr('country') || undefined,
+    range: qStr('range') || '30d',
+    from: qStr('from') || undefined,
+    to: qStr('to') || undefined,
+    q: qStr('q') || undefined,
+    page,
+    limit,
+  });
+  res.status(200).json({ ok: true, security: data });
+});
+
+apiAdminRouter.post('/security/blocked-ips', async (req: Request, res: Response): Promise<void> => {
+  const body = readBodyRecord(req);
+  const ip = readOptionalString(body, 'ip') ?? '';
+  const reason = readOptionalString(body, 'reason');
+  const durationMinutes = parseOptionalNumber(body, 'durationMinutes');
+  const record = await blockIpManually({
+    ip,
+    reason,
+    durationMinutes: durationMinutes ?? null,
+    adminUsername: req.adminUser?.username ?? 'admin',
+    req,
+  });
+  res.status(201).json({ ok: true, blockedIp: record });
+});
+
+apiAdminRouter.delete(
+  '/security/blocked-ips/:ip',
+  async (req: Request, res: Response): Promise<void> => {
+    const ip = decodeURIComponent(extractSingleParam(req.params.ip));
+    const unblocked = await unblockIp(ip, req.adminUser?.username ?? 'admin');
+    res.status(200).json({ ok: true, unblocked, ip });
+  }
+);
+
+// =========================================================================
+// MULTI-PROVIDER WEBHOOK CHANNELS CRUD
+// =========================================================================
+
+apiAdminRouter.get('/webhooks', async (_req: Request, res: Response): Promise<void> => {
+  const channels = await listWebhookChannels();
+  res.status(200).json({ ok: true, channels });
+});
+
+apiAdminRouter.post('/webhooks', async (req: Request, res: Response): Promise<void> => {
+  const body = readBodyRecord(req);
+  const channel = await createWebhookChannel({
+    name: readOptionalString(body, 'name') ?? '',
+    provider: parseOptionalProvider(body.provider),
+    url: readOptionalString(body, 'url') ?? '',
+    secret: readOptionalString(body, 'secret'),
+    chatId: readOptionalString(body, 'chatId'),
+    enabled: body.enabled !== false,
+    events: parseOptionalEvents(body.events),
+  });
+  res.status(201).json({ ok: true, channel });
+});
+
+apiAdminRouter.patch('/webhooks/:id', async (req: Request, res: Response): Promise<void> => {
+  const id = extractSingleParam(req.params.id);
+  const body = readBodyRecord(req);
+  const channel = await updateWebhookChannel(id, {
+    name: readOptionalString(body, 'name'),
+    provider: parseOptionalProvider(body.provider),
+    url: readOptionalString(body, 'url'),
+    secret: readOptionalString(body, 'secret'),
+    clearSecret: body.clearSecret === true,
+    chatId: readOptionalString(body, 'chatId'),
+    enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
+    events: parseOptionalEvents(body.events),
+  });
+  res.status(200).json({ ok: true, channel });
+});
+
+apiAdminRouter.delete('/webhooks/:id', async (req: Request, res: Response): Promise<void> => {
+  const id = extractSingleParam(req.params.id);
+  const deleted = await deleteWebhookChannel(id);
+  if (!deleted) {
+    throw new AppError(404, 'Webhook channel not found.', 'WEBHOOK_NOT_FOUND');
+  }
+  res.status(200).json({ ok: true, deleted: true });
+});
+
+apiAdminRouter.post('/webhooks/:id/test', async (req: Request, res: Response): Promise<void> => {
+  const id = extractSingleParam(req.params.id);
+  const { result, channel } = await testWebhookChannelById(id);
+  res.status(200).json({ ok: true, result, channel });
+});
+
+// =========================================================================
+// SETTINGS ROUTES
+// =========================================================================
+
 apiAdminRouter.put('/settings', async (req: Request, res: Response): Promise<void> => {
   const body = readBodyRecord(req);
   const rawSensitivity = readOptionalString(body, 'spamSensitivity');
@@ -314,6 +552,9 @@ apiAdminRouter.put('/settings', async (req: Request, res: Response): Promise<voi
   const settings = await updateSiteSettings({
     webhookUrl: readOptionalString(body, 'webhookUrl'),
     webhookSecret: readOptionalString(body, 'webhookSecret'),
+    webhookProvider: parseOptionalProvider(body.webhookProvider),
+    webhookEvents: parseOptionalEvents(body.webhookEvents),
+    webhookChatId: readOptionalString(body, 'webhookChatId'),
     googleSheetUrl: readOptionalString(body, 'googleSheetUrl'),
     googleSheetTab: readOptionalString(body, 'googleSheetTab'),
     googleServiceAccountJson: readOptionalString(body, 'googleServiceAccountJson'),
@@ -325,6 +566,9 @@ apiAdminRouter.put('/settings', async (req: Request, res: Response): Promise<voi
     spamBlockedKeywords: readOptionalString(body, 'spamBlockedKeywords'),
     spamBlockedDomains: readOptionalString(body, 'spamBlockedDomains'),
     spamAllowedDomains: readOptionalString(body, 'spamAllowedDomains'),
+    loginMaxAttempts: parseOptionalNumber(body, 'loginMaxAttempts'),
+    loginWindowMinutes: parseOptionalNumber(body, 'loginWindowMinutes'),
+    loginBlockMinutes: parseOptionalNumber(body, 'loginBlockMinutes'),
   });
   res.status(200).json({ ok: true, settings });
 });
@@ -338,8 +582,17 @@ apiAdminRouter.post(
   }
 );
 
-apiAdminRouter.post('/settings/test-webhook', async (_req: Request, res: Response): Promise<void> => {
-  const result = await testWebhook();
+apiAdminRouter.post('/settings/test-webhook', async (req: Request, res: Response): Promise<void> => {
+  const body = readBodyRecord(req);
+  const url = readOptionalString(body, 'url');
+  const provider = parseOptionalProvider(body.provider);
+  const secret = readOptionalString(body, 'secret');
+  const chatId = readOptionalString(body, 'chatId');
+  const hasOverride =
+    url !== undefined || provider !== undefined || secret !== undefined || chatId !== undefined;
+  const result = await testWebhook(
+    hasOverride ? { url, provider, secret, chatId } : undefined
+  );
   res.status(200).json({ ok: true, result });
 });
 

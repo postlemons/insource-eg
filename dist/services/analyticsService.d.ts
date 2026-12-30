@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { AnalyticsBeaconInput, AnalyticsClientFingerprintInput, AnalyticsEventType, AnalyticsSummary, BotCategory, DeviceClass, Locale } from '../types/cms';
+import type { AnalyticsBeaconInput, AnalyticsClientFingerprintInput, AnalyticsEventType, AnalyticsSummary, BotCategory, DeviceClass, Locale, TrafficFilterQuery, TrafficInspectorResult } from '../types/cms';
 export interface ParsedUserAgent {
     browser: string;
     browserVersion: string;
@@ -56,4 +56,6 @@ export declare function trackPublicPageview(req: Request, locale: Locale, pagePa
 export declare function parseBeaconPayload(raw: unknown): AnalyticsBeaconInput | null;
 export declare function recordEngagementBeacon(req: Request, rawBody: unknown): Promise<boolean>;
 export declare function getAnalyticsSummary(daysInput?: number): Promise<AnalyticsSummary>;
+export declare function queryTrafficInspector(query?: TrafficFilterQuery): Promise<TrafficInspectorResult>;
+export declare function exportTrafficInspectorCsv(query?: TrafficFilterQuery): Promise<string>;
 //# sourceMappingURL=analyticsService.d.ts.map

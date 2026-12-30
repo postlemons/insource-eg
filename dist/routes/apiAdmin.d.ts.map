@@ -1,1 +1,1 @@
-{"version":3,"file":"apiAdmin.d.ts","sourceRoot":"","sources":["../../src/routes/apiAdmin.ts"],"names":[],"mappings":"AAAA,OAAgB,EAAE,MAAM,EAAE,MAAM,SAAS,CAAC;AA+H1C,eAAO,MAAM,cAAc,EAAE,MAAyB,CAAC"}
+{"version":3,"file":"apiAdmin.d.ts","sourceRoot":"","sources":["../../src/routes/apiAdmin.ts"],"names":[],"mappings":"AAAA,OAAgB,EAAE,MAAM,EAAE,MAAM,SAAS,CAAC;AAwJ1C,eAAO,MAAM,cAAc,EAAE,MAAyB,CAAC"}

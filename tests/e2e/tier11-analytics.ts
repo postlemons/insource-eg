@@ -221,7 +221,7 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
             platformsText: document.getElementById('analytics-top-platforms')?.textContent || '',
             browsersText: document.getElementById('analytics-top-browsers')?.textContent || '',
             osText: document.getElementById('analytics-top-os')?.textContent || '',
-            fingerprintsText: document.getElementById('analytics-fingerprints-tbody')?.textContent || '',
+            fingerprintsText: document.getElementById('traffic-inspector-tbody')?.textContent || '',
           };
         })()
       `);
@@ -245,7 +245,7 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
         throw new Error('#analytics-top-platforms did not render LinkedIn');
       }
       if (!domStats.browsersText.trim() || !domStats.osText.trim() || !domStats.fingerprintsText.includes('/')) {
-        throw new Error('Visitor intelligence widgets (browsers/OS/fingerprints) did not render in DOM');
+        throw new Error('Visitor intelligence widgets (browsers/OS/traffic fingerprints) did not render in DOM');
       }
 
       const bentoCheck = await page.evaluate<{
@@ -279,15 +279,75 @@ export async function runTier11Tests(page: CDPPage, ctx: SuiteContext): Promise<
         throw new Error(`Redesigned Overview bento widgets failed check: ${JSON.stringify(bentoCheck)}`);
       }
 
+      // Verify zero-CLS in-place skeleton loading on Overview date-range switch (30d -> 7d)
+      const beforeHeights = await page.evaluate<number[]>(`
+        Array.from(document.querySelectorAll('#analytics-data-region .dash-card, #analytics-data-region .dash-insights-card'))
+          .slice(0, 6)
+          .map((el) => Math.round(el.getBoundingClientRect().height))
+      `);
+      await page.evaluate(`(() => {
+        const s = document.getElementById('analytics-days-select');
+        if (s) { s.value = '7'; s.dispatchEvent(new Event('change', { bubbles: true })); }
+      })()`);
+      await page.sleep(50);
+      const midSkeletonState = await page.evaluate<{ busy: string | null; heights: number[] }>(`({
+        busy: document.getElementById('analytics-data-region')?.getAttribute('aria-busy') || null,
+        heights: Array.from(document.querySelectorAll('#analytics-data-region .dash-card, #analytics-data-region .dash-insights-card'))
+          .slice(0, 6)
+          .map((el) => Math.round(el.getBoundingClientRect().height)),
+      })`);
+      if (midSkeletonState.busy !== 'true') {
+        throw new Error(`Expected #analytics-data-region aria-busy="true" during date change, got ${JSON.stringify(midSkeletonState)}`);
+      }
+      const heightShift = beforeHeights.some((h, idx) => Math.abs(h - (midSkeletonState.heights[idx] ?? h)) > 2);
+      if (heightShift) {
+        throw new Error(`Overview hero cards shifted height during skeleton: before=${JSON.stringify(beforeHeights)}, during=${JSON.stringify(midSkeletonState.heights)}`);
+      }
+      await page.sleep(450);
+      const afterSkeletonState = await page.evaluate<{ busy: string | null; period: string }>(`({
+        busy: document.getElementById('analytics-data-region')?.getAttribute('aria-busy') || null,
+        period: document.getElementById('analytics-period-label')?.textContent?.trim() || '',
+      })`);
+      if (afterSkeletonState.busy !== null || !afterSkeletonState.period.includes('7d')) {
+        throw new Error(`Skeleton did not cleanly settle to 7d metrics: ${JSON.stringify(afterSkeletonState)}`);
+      }
+
+      // Open dedicated Traffic Inspector tab & test filters + fingerprint detail modal + CSV export
+      await page.click('[data-admin-tab="traffic"]');
+      await page.sleep(450);
+      await page.waitForSelector('#traffic-inspector-tbody tr[data-traffic-visit-id]', 4000);
+      await page.select('#traffic-verdict-filter', 'verified_crawler');
+      await page.sleep(450);
+      const crawlerFilteredText = await page.evaluate<string>(
+        `document.getElementById('traffic-inspector-tbody')?.textContent || ''`
+      );
+      if (!crawlerFilteredText.includes('Verified bot')) {
+        throw new Error(`Traffic Inspector verdict filter failed: "${crawlerFilteredText.slice(0, 200)}"`);
+      }
+      await page.click('#traffic-reset-filters-btn');
+      await page.sleep(450);
+      await page.click('#traffic-inspector-tbody tr[data-traffic-visit-id]');
+      await page.sleep(250);
+      const modalOpen = await page.evaluate<boolean>(`Boolean(document.getElementById('traffic-detail-modal')?.open)`);
+      if (!modalOpen) {
+        throw new Error('Clicking a Traffic Inspector row did not open #traffic-detail-modal');
+      }
+      await page.evaluate(`document.getElementById('traffic-detail-modal')?.close()`);
+
+      const trafficCsvRes = await authed.client.get('/api/admin/analytics/traffic/export.csv?range=30d');
+      if (trafficCsvRes.status !== 200 || !trafficCsvRes.text.startsWith('\uFEFF') || !trafficCsvRes.text.includes('Fingerprint')) {
+        throw new Error(`Traffic CSV export invalid: status=${trafficCsvRes.status}`);
+      }
+
       tests.push({
-        name: 'Tier 11.2: /analytics/manage displays MongoDB views, bento funnel/dots/insights, icons, bots & fingerprints',
+        name: 'Tier 11.2: Overview bento metrics + dedicated Traffic Inspector tab (filters, detail modal & CSV export)',
         passed: true,
         durationMs: Date.now() - t2Start,
-        details: `Views=${after.totals.pageviews}, FPs=${after.totals.uniqueFingerprints}, Funnel=5 stages, Insights=ready`,
+        details: `Views=${after.totals.pageviews}, FPs=${after.totals.uniqueFingerprints}, Traffic filters + modal + CSV verified`,
       });
     } catch (err: any) {
       tests.push({
-        name: 'Tier 11.2: /analytics/manage displays MongoDB views, bento funnel/dots/insights, icons, bots & fingerprints',
+        name: 'Tier 11.2: Overview bento metrics + dedicated Traffic Inspector tab (filters, detail modal & CSV export)',
         passed: false,
         durationMs: Date.now() - t2Start,
         error: err.message,

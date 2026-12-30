@@ -67,8 +67,14 @@
   const safePosts = typeof posts !== 'undefined' && Array.isArray(posts) ? posts : [];
   const safeLeads = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [];
   const safeVisuals = typeof visuals !== 'undefined' && visuals ? visuals : null;
+  const safeWebhookChannels = typeof webhookChannels !== 'undefined' && Array.isArray(webhookChannels) ? webhookChannels : [];
+  const safeSecurityAlerts = typeof securityAlerts !== 'undefined' && securityAlerts ? securityAlerts : null;
+  const safeTraffic = typeof traffic !== 'undefined' && traffic ? traffic : null;
+  const safeCurrentClientIp = typeof currentClientIp === 'string' ? currentClientIp : '';
   const newLeadsCount = safeLeads.filter(function (l) { return l && l.status === 'New' && !l.isSpam; }).length;
-  const gsheetReady = Boolean(safeSettings.googleSheetId && safeSettings.googleServiceAccountConfigured);
+  const alertWarningCount = safeSecurityAlerts && safeSecurityAlerts.counts
+    ? (Number(safeSecurityAlerts.counts.activeIpBlocks || 0) + Number(safeSecurityAlerts.counts.loginFailed || 0) + Number(safeSecurityAlerts.counts.formBlocked || 0))
+    : 0;
   const userInitial = String(safeUser.username || 'A').trim().charAt(0).toUpperCase() || 'A';
 
   const bootstrapPayload = {
@@ -77,6 +83,10 @@
     user: safeUser,
     analytics: safeAnalytics,
     settings: safeSettings,
+    webhookChannels: safeWebhookChannels,
+    securityAlerts: safeSecurityAlerts,
+    traffic: safeTraffic,
+    currentClientIp: safeCurrentClientIp,
     sections: safeSections,
     builtinImages: safeBuiltinImages,
     posts: safePosts,
@@ -92,7 +102,7 @@
     Skip to dashboard content
   </a>
 
-  <div class="drawer lg:drawer-open min-h-screen bg-base-100">
+  <div class="drawer lg:drawer-open lg:grid-cols-[16rem_minmax(0,1fr)] min-h-screen bg-base-100">
     <input id="admin-drawer-toggle" type="checkbox" class="drawer-toggle" />
 
     <div class="drawer-content flex flex-col min-w-0">
@@ -163,6 +173,14 @@
           <%- include('../partials/admin-analytics-panel', { analytics: safeAnalytics, settings: safeSettings, visuals: safeVisuals }) %>
         </section>
 
+        <section id="admin-tab-traffic" data-admin-panel="traffic" role="tabpanel" aria-labelledby="tab-btn-traffic" class="hidden" hidden>
+          <%- include('../partials/admin-traffic-panel', { traffic: safeTraffic, visuals: safeVisuals }) %>
+        </section>
+
+        <section id="admin-tab-alerts" data-admin-panel="alerts" role="tabpanel" aria-labelledby="tab-btn-alerts" class="hidden" hidden>
+          <%- include('../partials/admin-alerts-panel', { securityAlerts: safeSecurityAlerts, currentClientIp: safeCurrentClientIp, visuals: safeVisuals }) %>
+        </section>
+
         <section id="admin-tab-content" data-admin-panel="content" role="tabpanel" aria-labelledby="tab-btn-content" class="hidden" hidden>
           <%- include('../partials/admin-content-panel', { sections: safeSections, builtinImages: safeBuiltinImages }) %>
         </section>
@@ -176,7 +194,7 @@
         </section>
 
         <section id="admin-tab-integrations" data-admin-panel="integrations" role="tabpanel" aria-labelledby="tab-btn-integrations" class="hidden" hidden>
-          <%- include('../partials/admin-integrations-panel', { settings: safeSettings }) %>
+          <%- include('../partials/admin-integrations-panel', { settings: safeSettings, webhookChannels: safeWebhookChannels }) %>
         </section>
       </main>
     </div>
@@ -216,6 +234,76 @@
                     </svg>
                     <span>Overview</span>
                   </span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-traffic"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="traffic"
+                  aria-selected="false"
+                  class="justify-between rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                      <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                      <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                      <path d="M2 12a10 10 0 0 1 18-6" />
+                      <path d="M2 16h.01" />
+                      <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                      <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                      <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+                      <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+                    </svg>
+                    <span>Traffic</span>
+                  </span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-alerts"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="alerts"
+                  aria-selected="false"
+                  class="justify-between rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                      <path d="M12 8v4" />
+                      <path d="M12 16h.01" />
+                    </svg>
+                    <span>Alerts</span>
+                  </span>
+                  <span
+                    id="admin-nav-alerts-count"
+                    class="badge badge-xs border-0 font-bold tabular-nums <%= alertWarningCount > 0 ? 'bg-error/15 text-error' : 'hidden' %>"
+                  ><%= alertWarningCount %></span>
+                </button>
+              </li>
+
+              <li role="presentation">
+                <button
+                  id="tab-btn-inbox"
+                  type="button"
+                  role="tab"
+                  data-admin-tab="inbox"
+                  aria-selected="false"
+                  class="justify-between rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="20" height="16" x="2" y="4" rx="2" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                    <span>Lead inbox</span>
+                  </span>
+                  <span id="admin-nav-new-leads-count" class="badge badge-xs bg-[#95eb4b] text-[#0b120e] border-0 font-bold tabular-nums"><%= newLeadsCount %></span>
                 </button>
               </li>
 
@@ -261,26 +349,6 @@
 
               <li role="presentation">
                 <button
-                  id="tab-btn-inbox"
-                  type="button"
-                  role="tab"
-                  data-admin-tab="inbox"
-                  aria-selected="false"
-                  class="justify-between rounded-xl px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 shrink-0 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect width="20" height="16" x="2" y="4" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                    <span>Lead inbox</span>
-                  </span>
-                  <span id="admin-nav-new-leads-count" class="badge badge-xs bg-[#95eb4b] text-[#0b120e] border-0 font-bold tabular-nums"><%= newLeadsCount %></span>
-                </button>
-              </li>
-
-              <li role="presentation">
-                <button
                   id="tab-btn-integrations"
                   type="button"
                   role="tab"
@@ -297,12 +365,6 @@
                     </svg>
                     <span>Integrations</span>
                   </span>
-                  <span
-                    id="admin-nav-integrations-dot"
-                    class="status status-sm shrink-0 <%= gsheetReady ? 'status-success' : 'status-neutral' %>"
-                    title="<%= gsheetReady ? 'Google Sheet connected' : 'Sync & protection settings' %>"
-                    aria-hidden="true"
-                  ></span>
                 </button>
               </li>
             </ul>
@@ -391,24 +453,34 @@
 
     <button
       type="button"
-      data-mobile-admin-tab="content"
+      data-mobile-admin-tab="traffic"
     >
       <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 20h9" />
-        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+        <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+        <path d="M2 12a10 10 0 0 1 18-6" />
+        <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
       </svg>
-      <span class="dock-label">Copy</span>
+      <span class="dock-label">Traffic</span>
     </button>
 
     <button
       type="button"
-      data-mobile-admin-tab="blog"
+      data-mobile-admin-tab="alerts"
+      class="relative"
     >
-      <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z" />
-      </svg>
-      <span class="dock-label">Journal</span>
+      <span class="relative inline-flex">
+        <svg class="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+          <path d="M12 8v4" />
+          <path d="M12 16h.01" />
+        </svg>
+        <span
+          id="admin-mobile-alerts-count"
+          class="absolute -top-1.5 -end-2.5 min-w-[16px] h-4 px-1 rounded-full bg-error text-error-content text-[10px] font-bold inline-flex items-center justify-center tabular-nums <%= alertWarningCount > 0 ? '' : 'hidden' %>"
+        ><%= alertWarningCount %></span>
+      </span>
+      <span class="dock-label">Alerts</span>
     </button>
 
     <button

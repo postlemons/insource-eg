@@ -1,9 +1,11 @@
 (function () {
   'use strict';
 
-  var ALLOWED_TABS = ['analytics', 'content', 'blog', 'inbox', 'integrations'];
+  var ALLOWED_TABS = ['analytics', 'traffic', 'alerts', 'content', 'blog', 'inbox', 'integrations'];
   var TAB_TITLES = {
     analytics: 'Overview & Analytics',
+    traffic: 'Traffic Inspector',
+    alerts: 'Security Alerts & Access Log',
     content: 'Site copy',
     blog: 'Journal',
     inbox: 'Lead inbox',
@@ -26,6 +28,10 @@
     leadsById: new Map(),
     savedWebhookUrl: '',
     webhookSecretSet: false,
+    webhookProvider: 'custom',
+    webhookEvents: ['lead.created'],
+    webhookChatId: '',
+    webhookChannels: [],
     savedGoogleSheetUrl: '',
     savedGoogleSheetId: '',
     savedGoogleSheetTab: '',
@@ -39,6 +45,11 @@
     spamBlockedKeywords: '',
     spamBlockedDomains: '',
     spamAllowedDomains: '',
+    loginMaxAttempts: 5,
+    loginWindowMinutes: 15,
+    loginBlockMinutes: 30,
+    currentClientIp: '',
+    trafficByVisitId: new Map(),
     activeLeadId: null,
     inboxSearchTimer: null,
     pickerCallback: null,
@@ -127,6 +138,108 @@
     window.setTimeout(function () {
       if (toastEl.parentNode === container) container.removeChild(toastEl);
     }, 4200);
+  }
+
+  function createSkeletonController(opts) {
+    var getTargets = opts && typeof opts.getTargets === 'function' ? opts.getTargets : function () { return []; };
+    var getStatusEl = opts && typeof opts.getStatusEl === 'function' ? opts.getStatusEl : function () { return null; };
+    var defaultMessage = (opts && opts.message) || 'Loading dashboard metrics…';
+    var minDwellMs = opts && typeof opts.minDwellMs === 'number' ? opts.minDwellMs : 220;
+    var seq = 0;
+    var statusTimer = null;
+    var lastAnnouncement = '';
+    var lockedNodes = [];
+
+    function prefersReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function unlockHeights() {
+      for (var i = 0; i < lockedNodes.length; i++) {
+        var entry = lockedNodes[i];
+        if (entry && entry.node) entry.node.style.minHeight = entry.prevMinHeight;
+      }
+      lockedNodes = [];
+    }
+
+    function lockHeights(targets) {
+      unlockHeights();
+      targets.forEach(function (root) {
+        if (!root) return;
+        var candidates = root.classList.contains('dash-card')
+          ? [root]
+          : Array.prototype.slice.call(root.querySelectorAll('.dash-card'));
+        candidates.forEach(function (node) {
+          var h = node.getBoundingClientRect().height;
+          if (h > 0) {
+            lockedNodes.push({ node: node, prevMinHeight: node.style.minHeight || '' });
+            node.style.minHeight = h.toFixed(2) + 'px';
+          }
+        });
+      });
+    }
+
+    function setBusy(busy, message) {
+      var targets = getTargets().filter(Boolean);
+      var statusEl = getStatusEl();
+      if (busy) {
+        lockHeights(targets);
+        targets.forEach(function (el) {
+          el.setAttribute('aria-busy', 'true');
+          el.setAttribute('aria-hidden', 'true');
+          el.inert = true;
+        });
+        if (statusEl) {
+          clearTimeout(statusTimer);
+          var msg = message || defaultMessage;
+          statusTimer = setTimeout(function () {
+            if (msg === lastAnnouncement) msg += '\u00A0';
+            lastAnnouncement = msg;
+            statusEl.textContent = msg;
+          }, 100);
+        }
+      } else {
+        targets.forEach(function (el) {
+          el.removeAttribute('aria-busy');
+          el.removeAttribute('aria-hidden');
+          el.inert = false;
+        });
+        if (statusEl) {
+          clearTimeout(statusTimer);
+          statusEl.textContent = '';
+        }
+        requestAnimationFrame(function () {
+          unlockHeights();
+        });
+      }
+    }
+
+    async function run(fetchFn, commitFn, message) {
+      var token = ++seq;
+      var started = Date.now();
+      var dwell = prefersReducedMotion() ? 0 : minDwellMs;
+      setBusy(true, message);
+      try {
+        var result = await fetchFn();
+        if (token !== seq) return result;
+        var elapsed = Date.now() - started;
+        if (dwell > elapsed) {
+          await new Promise(function (resolve) { setTimeout(resolve, dwell - elapsed); });
+        }
+        if (token !== seq) return result;
+        if (typeof commitFn === 'function') commitFn(result);
+        setBusy(false);
+        return result;
+      } catch (err) {
+        if (token === seq) setBusy(false);
+        throw err;
+      }
+    }
+
+    return {
+      setBusy: setBusy,
+      run: run
+    };
   }
 
   async function apiFetch(url, options) {
@@ -1454,12 +1567,31 @@
     applyAnalyticsVisibility();
   }
 
+  var analyticsSkeleton = createSkeletonController({
+    getTargets: function () { return [document.getElementById('analytics-data-region')]; },
+    getStatusEl: function () { return document.getElementById('analytics-loading-status'); },
+    message: 'Loading overview analytics metrics…',
+    minDwellMs: 240
+  });
+
   async function loadAnalytics(daysOverride) {
     var daysSelect = document.getElementById('analytics-days-select');
+    var refreshIcon = document.querySelector('#analytics-refresh-btn svg');
     var days = daysOverride || (daysSelect ? Number(daysSelect.value) : 30) || 30;
-    var data = await apiFetch('/api/admin/analytics?days=' + encodeURIComponent(String(days)));
-    renderAnalytics(data);
-    return data;
+    if (refreshIcon) refreshIcon.classList.add('animate-spin');
+    try {
+      return await analyticsSkeleton.run(
+        function () {
+          return apiFetch('/api/admin/analytics?days=' + encodeURIComponent(String(days)));
+        },
+        function (data) {
+          renderAnalytics(data);
+        },
+        'Loading analytics for the last ' + days + ' days…'
+      );
+    } finally {
+      if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+    }
   }
 
   function updateTrackingBadges(settings) {
@@ -3275,9 +3407,21 @@
     var spamTestRunBtn = document.getElementById('spam-test-run-btn');
     var spamTestResultEl = document.getElementById('spam-test-result');
 
+    var loginSecurityForm = document.getElementById('login-security-form');
+    var loginMaxAttemptsInput = document.getElementById('login-max-attempts-input');
+    var loginWindowInput = document.getElementById('login-window-minutes-input');
+    var loginBlockInput = document.getElementById('login-block-minutes-input');
+    var saveLoginSecurityBtn = document.getElementById('save-login-security-btn');
+    var integrationsOpenAlertsBtn = document.getElementById('integrations-open-alerts-btn');
+
     var webhookForm = document.getElementById('webhook-settings-form');
+    var webhookProviderSelect = document.getElementById('webhook-provider-select');
     var webhookUrlInput = document.getElementById('webhook-url-input');
+    var webhookChatIdWrap = document.getElementById('webhook-chat-id-wrap');
+    var webhookChatIdInput = document.getElementById('webhook-chat-id-input');
+    var webhookSecretWrap = document.getElementById('webhook-secret-wrap');
     var webhookSecretInput = document.getElementById('webhook-secret-input');
+    var webhookPrimaryEventsWrap = document.getElementById('webhook-primary-events');
     var toggleSecretBtn = document.getElementById('toggle-webhook-secret-btn');
     var clearSecretCheckbox = document.getElementById('webhook-secret-clear');
     var secretStatusBadge = document.getElementById('webhook-secret-status-badge');
@@ -3286,6 +3430,53 @@
     var testWebhookBtn = document.getElementById('test-webhook-btn');
     var unsavedHint = document.getElementById('webhook-unsaved-hint');
     var testFeedbackEl = document.getElementById('webhook-test-feedback');
+
+    var channelsListEl = document.getElementById('webhook-channels-list');
+    var channelsCountBadge = document.getElementById('webhook-channels-count-badge');
+    var addChannelForm = document.getElementById('webhook-channel-add-form');
+    var newChannelNameInput = document.getElementById('new-channel-name');
+    var newChannelProviderSelect = document.getElementById('new-channel-provider');
+    var newChannelUrlInput = document.getElementById('new-channel-url');
+    var newChannelChatIdWrap = document.getElementById('new-channel-chat-id-wrap');
+    var newChannelChatIdInput = document.getElementById('new-channel-chat-id');
+    var addChannelBtn = document.getElementById('add-webhook-channel-btn');
+
+    function detectProviderClient(rawUrl) {
+      var u = String(rawUrl || '').trim().toLowerCase();
+      if (!u) return 'custom';
+      if (u.indexOf('discord.com/api/webhooks/') !== -1 || u.indexOf('discordapp.com/api/webhooks/') !== -1) return 'discord';
+      if (u.indexOf('hooks.slack.com/') !== -1 || u.indexOf('hooks.slack-gov.com/') !== -1) return 'slack';
+      if (u.indexOf('.webhook.office.com') !== -1 || u.indexOf('.logic.azure.com') !== -1 || u.indexOf('.powerplatform.com') !== -1) return 'teams';
+      if (u.indexOf('api.telegram.org/bot') !== -1 || /^\d{5,20}:[a-z0-9_-]{20,120}$/i.test(u)) return 'telegram';
+      return 'custom';
+    }
+
+    function syncPrimaryProviderFields() {
+      var chosen = webhookProviderSelect ? webhookProviderSelect.value : 'auto';
+      var effective = chosen === 'auto'
+        ? detectProviderClient(webhookUrlInput ? webhookUrlInput.value : '')
+        : chosen;
+      var isTelegram = effective === 'telegram';
+      if (webhookChatIdWrap) webhookChatIdWrap.classList.toggle('hidden', !isTelegram);
+      if (webhookSecretWrap) webhookSecretWrap.classList.toggle('hidden', isTelegram);
+    }
+
+    function getCheckedPrimaryEvents() {
+      if (!webhookPrimaryEventsWrap) return ['lead.created'];
+      var out = [];
+      webhookPrimaryEventsWrap.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) {
+        if (cb.value) out.push(cb.value);
+      });
+      return out.length > 0 ? out : ['lead.created'];
+    }
+
+    function setCheckedPrimaryEvents(eventsArr) {
+      if (!webhookPrimaryEventsWrap) return;
+      var set = Array.isArray(eventsArr) ? eventsArr : ['lead.created'];
+      webhookPrimaryEventsWrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        cb.checked = set.indexOf(cb.value) !== -1;
+      });
+    }
 
     function updateGsheetUnsavedHint() {
       if (!gsheetUnsavedHint) return;
@@ -3314,10 +3505,6 @@
       }
 
       var ready = Boolean(state.savedGoogleSheetId && state.googleSaConfigured);
-      var navDot = document.getElementById('admin-nav-integrations-dot');
-      if (navDot) {
-        navDot.className = 'status status-sm shrink-0 ' + (ready ? 'status-success' : 'status-neutral');
-      }
 
       if (gsheetLockedTabLabel) gsheetLockedTabLabel.textContent = state.savedGoogleSheetTab || 'Insource Leads';
       if (gsheetLockedEmailLabel) gsheetLockedEmailLabel.textContent = state.googleSaEmail || '';
@@ -3390,6 +3577,9 @@
         state.spamBlockedKeywords = settingsObj.spamBlockedKeywords || '';
         state.spamBlockedDomains = settingsObj.spamBlockedDomains || '';
         state.spamAllowedDomains = settingsObj.spamAllowedDomains || '';
+        if (typeof settingsObj.loginMaxAttempts === 'number') state.loginMaxAttempts = settingsObj.loginMaxAttempts;
+        if (typeof settingsObj.loginWindowMinutes === 'number') state.loginWindowMinutes = settingsObj.loginWindowMinutes;
+        if (typeof settingsObj.loginBlockMinutes === 'number') state.loginBlockMinutes = settingsObj.loginBlockMinutes;
       }
       if (spamSensitivitySelect && document.activeElement !== spamSensitivitySelect) {
         spamSensitivitySelect.value = state.spamSensitivity;
@@ -3403,6 +3593,15 @@
       if (spamAllowedDomainsInput && document.activeElement !== spamAllowedDomainsInput) {
         spamAllowedDomainsInput.value = state.spamAllowedDomains;
       }
+      if (loginMaxAttemptsInput && document.activeElement !== loginMaxAttemptsInput) {
+        loginMaxAttemptsInput.value = String(state.loginMaxAttempts);
+      }
+      if (loginWindowInput && document.activeElement !== loginWindowInput) {
+        loginWindowInput.value = String(state.loginWindowMinutes);
+      }
+      if (loginBlockInput && document.activeElement !== loginBlockInput) {
+        loginBlockInput.value = String(state.loginBlockMinutes);
+      }
       if (spamSensitivityBadge) {
         var lbl = state.spamSensitivity === 'strict' ? 'Strict' : (state.spamSensitivity === 'relaxed' ? 'Relaxed' : 'Balanced');
         spamSensitivityBadge.textContent = 'Active · ' + lbl;
@@ -3410,10 +3609,13 @@
     }
 
     function updateWebhookBadges() {
-      var configured = Boolean(state.savedWebhookUrl);
+      var activeCount = (state.savedWebhookUrl ? 1 : 0) +
+        (Array.isArray(state.webhookChannels) ? state.webhookChannels.filter(function (c) { return c && c.enabled; }).length : 0);
       if (configBadge) {
-        configBadge.textContent = configured ? 'Endpoint Configured' : 'Not Configured';
-        configBadge.className = configured
+        configBadge.textContent = activeCount > 0
+          ? (activeCount + ' Active ' + (activeCount === 1 ? 'Endpoint' : 'Endpoints'))
+          : 'Not Configured';
+        configBadge.className = activeCount > 0
           ? 'badge badge-sm font-semibold bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b]'
           : 'badge badge-sm badge-ghost border border-base-content/15 text-base-content/70';
       }
@@ -3436,15 +3638,71 @@
         var dirty = webhookUrlInput.value.trim() !== state.savedWebhookUrl;
         unsavedHint.classList.toggle('hidden', !dirty);
       }
+      syncPrimaryProviderFields();
+    }
+
+    function renderWebhookChannelsList() {
+      var list = Array.isArray(state.webhookChannels) ? state.webhookChannels : [];
+      if (channelsCountBadge) {
+        channelsCountBadge.textContent = list.length + (list.length === 1 ? ' channel' : ' channels');
+      }
+      updateWebhookBadges();
+      if (!channelsListEl) return;
+      if (list.length === 0) {
+        channelsListEl.innerHTML =
+          '<div class="rounded-xl border border-dashed border-base-content/12 px-4 py-3.5 text-xs text-base-content/55">' +
+            'No extra channels added yet. Add a Discord, Slack, Microsoft Teams, Telegram, or Custom endpoint below.' +
+          '</div>';
+        return;
+      }
+      channelsListEl.innerHTML = list.map(function (ch) {
+        var statusNote = ch.lastStatus === 'ok'
+          ? '<span class="text-[11px] text-[#233927] dark:text-[#95eb4b] font-mono">Last HTTP ' + escapeHtml(String(ch.lastStatusCode || 200)) + '</span>'
+          : (ch.lastStatus === 'failed'
+              ? '<span class="text-[11px] text-error truncate max-w-[240px]" title="' + escapeHtml(ch.lastError || '') + '">Error: ' + escapeHtml(ch.lastError || 'Failed') + '</span>'
+              : '');
+        var evPills = (Array.isArray(ch.events) ? ch.events : []).map(function (evKey) {
+          return '<span class="badge badge-xs badge-ghost text-[10px] font-mono">' + escapeHtml(evKey) + '</span>';
+        }).join('');
+        return (
+          '<div data-webhook-channel-id="' + escapeHtml(ch.id) + '" class="dash-subcard p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">' +
+            '<div class="min-w-0 space-y-1">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="font-semibold text-xs sm:text-sm text-base-content">' + escapeHtml(ch.name) + '</span>' +
+                '<span class="badge badge-xs font-mono uppercase bg-base-content/10 text-base-content border-0">' + escapeHtml(ch.provider) + '</span>' +
+                '<span class="badge badge-xs ' + (ch.enabled ? 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold' : 'badge-ghost') + '">' + (ch.enabled ? 'Active' : 'Paused') + '</span>' +
+                statusNote +
+              '</div>' +
+              '<p class="font-mono text-[11px] text-base-content/55 truncate max-w-[520px]">' + escapeHtml(ch.url) + '</p>' +
+              '<div class="flex flex-wrap gap-1 pt-0.5">' + evPills + '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button type="button" data-channel-test-btn="' + escapeHtml(ch.id) + '" class="btn btn-xs h-8 rounded-full btn-outline border-base-content/15">Test</button>' +
+              '<button type="button" data-channel-toggle-btn="' + escapeHtml(ch.id) + '" data-channel-enabled="' + (ch.enabled ? '1' : '0') + '" class="btn btn-xs h-8 rounded-full btn-ghost border border-base-content/15">' + (ch.enabled ? 'Pause' : 'Enable') + '</button>' +
+              '<button type="button" data-channel-delete-btn="' + escapeHtml(ch.id) + '" class="btn btn-xs h-8 rounded-full btn-ghost border border-error/25 text-error">Remove</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     function applyAllSettings(settingsObj) {
       if (!settingsObj) return;
       state.savedWebhookUrl = settingsObj.webhookUrl || '';
       state.webhookSecretSet = Boolean(settingsObj.webhookSecretSet);
+      state.webhookProvider = settingsObj.webhookProvider || 'custom';
+      state.webhookEvents = Array.isArray(settingsObj.webhookEvents) ? settingsObj.webhookEvents : ['lead.created'];
+      state.webhookChatId = settingsObj.webhookChatId || '';
       if (webhookUrlInput && document.activeElement !== webhookUrlInput) {
         webhookUrlInput.value = state.savedWebhookUrl;
       }
+      if (webhookProviderSelect && document.activeElement !== webhookProviderSelect) {
+        webhookProviderSelect.value = state.webhookProvider;
+      }
+      if (webhookChatIdInput && document.activeElement !== webhookChatIdInput) {
+        webhookChatIdInput.value = state.webhookChatId;
+      }
+      setCheckedPrimaryEvents(state.webhookEvents);
       applyGoogleSheetState(settingsObj);
       applySpamSettingsState(settingsObj);
       updateWebhookBadges();
@@ -3784,13 +4042,77 @@
       });
     }
 
-    // Custom Webhook Form
+    // Login Brute-Force & IP Lockout Form
+    if (loginSecurityForm) {
+      loginSecurityForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!saveLoginSecurityBtn) return;
+        var origLabel = saveLoginSecurityBtn.textContent;
+        saveLoginSecurityBtn.disabled = true;
+        saveLoginSecurityBtn.textContent = 'Saving…';
+
+        var payload = {
+          loginMaxAttempts: loginMaxAttemptsInput ? Number(loginMaxAttemptsInput.value || 5) : 5,
+          loginWindowMinutes: loginWindowInput ? Number(loginWindowInput.value || 15) : 15,
+          loginBlockMinutes: loginBlockInput ? Number(loginBlockInput.value || 30) : 30
+        };
+
+        apiFetch('/api/admin/settings', { method: 'PUT', body: payload })
+          .then(function (data) {
+            if (data && data.settings) applySpamSettingsState(data.settings);
+            showToast('Login brute-force IP lockout settings saved.', 'success');
+          })
+          .catch(function (err) {
+            showToast(err.message || 'Could not save login lockout settings.', 'error');
+          })
+          .finally(function () {
+            saveLoginSecurityBtn.disabled = false;
+            saveLoginSecurityBtn.textContent = origLabel;
+          });
+      });
+    }
+
+    if (integrationsOpenAlertsBtn) {
+      integrationsOpenAlertsBtn.addEventListener('click', function () {
+        switchTab('alerts');
+      });
+    }
+
+    // Primary Multi-Provider Webhook Form (Auto-detects Discord, Slack, Teams, Telegram, Custom JSON)
+    if (webhookProviderSelect) {
+      webhookProviderSelect.addEventListener('change', function () {
+        syncPrimaryProviderFields();
+        var chosen = webhookProviderSelect.value;
+        if (chosen === 'discord' || chosen === 'slack' || chosen === 'teams' || chosen === 'telegram') {
+          setCheckedPrimaryEvents(['lead.created', 'form.blocked', 'auth.login_failed', 'auth.ip_blocked', 'auth.login_success']);
+        }
+      });
+    }
+
+    if (webhookUrlInput) {
+      webhookUrlInput.addEventListener('input', function () {
+        var detected = detectProviderClient(webhookUrlInput.value);
+        if (webhookProviderSelect && detected !== 'custom' && webhookProviderSelect.value !== detected) {
+          webhookProviderSelect.value = detected;
+          setCheckedPrimaryEvents(['lead.created', 'form.blocked', 'auth.login_failed', 'auth.ip_blocked', 'auth.login_success']);
+        }
+        updateWebhookBadges();
+      });
+    }
+
     if (webhookForm) {
       webhookForm.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!webhookUrlInput || !saveSettingsBtn) return;
 
-        var payload = { webhookUrl: webhookUrlInput.value.trim() };
+        var rawUrl = webhookUrlInput.value.trim();
+        var selectedProv = webhookProviderSelect ? webhookProviderSelect.value : 'auto';
+        var payload = {
+          webhookUrl: rawUrl,
+          webhookProvider: selectedProv,
+          webhookEvents: getCheckedPrimaryEvents(),
+          webhookChatId: webhookChatIdInput ? webhookChatIdInput.value.trim() : ''
+        };
         var secretVal = webhookSecretInput ? webhookSecretInput.value.trim() : '';
         if (secretVal.length > 0) {
           payload.webhookSecret = secretVal;
@@ -3802,14 +4124,11 @@
         apiFetch('/api/admin/settings', { method: 'PUT', body: payload })
           .then(function (data) {
             if (data && data.settings) {
-              state.savedWebhookUrl = data.settings.webhookUrl || '';
-              state.webhookSecretSet = Boolean(data.settings.webhookSecretSet);
-              webhookUrlInput.value = state.savedWebhookUrl;
+              applyAllSettings(data.settings);
             }
             if (webhookSecretInput) webhookSecretInput.value = '';
             if (clearSecretCheckbox) clearSecretCheckbox.checked = false;
-            updateWebhookBadges();
-            showToast('Webhook settings saved.', 'success');
+            showToast('Primary webhook settings saved.', 'success');
           })
           .catch(function (err) {
             showToast(err.message || 'Failed to save webhook settings.', 'error');
@@ -3820,8 +4139,6 @@
       });
     }
 
-    if (webhookUrlInput) webhookUrlInput.addEventListener('input', updateWebhookBadges);
-
     if (toggleSecretBtn && webhookSecretInput) {
       toggleSecretBtn.addEventListener('click', function () {
         var isHidden = webhookSecretInput.type === 'password';
@@ -3830,24 +4147,39 @@
       });
     }
 
+    // Ad-hoc + saved test delivery (supports testing pasted Discord/Slack/Teams/Telegram URLs immediately!)
     if (testWebhookBtn && testFeedbackEl) {
       testWebhookBtn.addEventListener('click', function () {
+        var currentUrl = webhookUrlInput ? webhookUrlInput.value.trim() : '';
+        var currentProv = webhookProviderSelect ? webhookProviderSelect.value : 'auto';
+        var currentChatId = webhookChatIdInput ? webhookChatIdInput.value.trim() : '';
+        var currentSecret = webhookSecretInput ? webhookSecretInput.value.trim() : '';
+
         testWebhookBtn.disabled = true;
         testFeedbackEl.className = 'alert alert-soft text-sm';
         testFeedbackEl.setAttribute('role', 'status');
         testFeedbackEl.textContent = 'Sending test webhook payload…';
 
-        apiFetch('/api/admin/settings/test-webhook', { method: 'POST', body: {} })
+        var body = {};
+        if (currentUrl) {
+          body.url = currentUrl;
+          body.provider = currentProv;
+          if (currentChatId) body.chatId = currentChatId;
+          if (currentSecret) body.secret = currentSecret;
+        }
+
+        apiFetch('/api/admin/settings/test-webhook', { method: 'POST', body: body })
           .then(function (data) {
             var r = data.result;
             if (r && r.ok) {
               testFeedbackEl.className = 'alert alert-soft alert-success text-sm';
-              testFeedbackEl.textContent = 'Webhook test succeeded · HTTP ' + r.statusCode + ' · ' + r.latencyMs + 'ms';
+              testFeedbackEl.textContent =
+                r.message || ('Webhook test succeeded · HTTP ' + r.statusCode + ' · ' + r.latencyMs + 'ms');
             } else {
               testFeedbackEl.className = 'alert alert-soft alert-error text-sm';
               testFeedbackEl.setAttribute('role', 'alert');
               var codePart = r && r.statusCode !== null ? ('HTTP ' + r.statusCode + ' · ') : '';
-              testFeedbackEl.textContent = 'Webhook test failed · ' + codePart + ((r && r.error) || 'Unknown error');
+              testFeedbackEl.textContent = 'Webhook test failed · ' + codePart + ((r && (r.error || r.message)) || 'Unknown error');
             }
           })
           .catch(function (err) {
@@ -3861,17 +4193,988 @@
       });
     }
 
+    // Additional Multi-Provider Webhook Channels CRUD
+    function syncNewChannelProviderUi() {
+      var prov = newChannelProviderSelect ? newChannelProviderSelect.value : 'auto';
+      var eff = prov === 'auto' ? detectProviderClient(newChannelUrlInput ? newChannelUrlInput.value : '') : prov;
+      if (newChannelChatIdWrap) newChannelChatIdWrap.classList.toggle('hidden', eff !== 'telegram');
+    }
+
+    if (newChannelProviderSelect) newChannelProviderSelect.addEventListener('change', syncNewChannelProviderUi);
+    if (newChannelUrlInput) {
+      newChannelUrlInput.addEventListener('input', function () {
+        var det = detectProviderClient(newChannelUrlInput.value);
+        if (newChannelProviderSelect && det !== 'custom' && newChannelProviderSelect.value === 'auto') {
+          newChannelProviderSelect.value = det;
+        }
+        syncNewChannelProviderUi();
+      });
+    }
+
+    if (addChannelForm) {
+      addChannelForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!newChannelUrlInput || !addChannelBtn) return;
+        var urlVal = newChannelUrlInput.value.trim();
+        if (!urlVal) {
+          showToast('Enter a webhook URL or Telegram bot token first.', 'warning');
+          return;
+        }
+        var evs = [];
+        addChannelForm.querySelectorAll('input[name="newChannelEvents"]:checked').forEach(function (cb) {
+          if (cb.value) evs.push(cb.value);
+        });
+        var payload = {
+          name: newChannelNameInput ? newChannelNameInput.value.trim() : '',
+          provider: newChannelProviderSelect ? newChannelProviderSelect.value : 'auto',
+          url: urlVal,
+          chatId: newChannelChatIdInput ? newChannelChatIdInput.value.trim() : '',
+          events: evs.length > 0 ? evs : ['lead.created', 'form.blocked', 'auth.login_failed', 'auth.ip_blocked', 'auth.login_success'],
+          enabled: true
+        };
+
+        var origLabel = addChannelBtn.textContent;
+        addChannelBtn.disabled = true;
+        addChannelBtn.textContent = 'Adding…';
+
+        apiFetch('/api/admin/webhooks', { method: 'POST', body: payload })
+          .then(function (data) {
+            if (data && data.channel) {
+              state.webhookChannels.push(data.channel);
+              renderWebhookChannelsList();
+            }
+            if (newChannelNameInput) newChannelNameInput.value = '';
+            if (newChannelUrlInput) newChannelUrlInput.value = '';
+            if (newChannelChatIdInput) newChannelChatIdInput.value = '';
+            if (newChannelProviderSelect) newChannelProviderSelect.value = 'auto';
+            syncNewChannelProviderUi();
+            showToast('Webhook channel added cleanly.', 'success');
+          })
+          .catch(function (err) {
+            showToast(err.message || 'Could not add webhook channel.', 'error');
+          })
+          .finally(function () {
+            addChannelBtn.disabled = false;
+            addChannelBtn.textContent = origLabel;
+          });
+      });
+    }
+
+    if (channelsListEl) {
+      channelsListEl.addEventListener('click', function (event) {
+        var testBtn = event.target.closest('[data-channel-test-btn]');
+        if (testBtn) {
+          var id = testBtn.getAttribute('data-channel-test-btn');
+          if (!id) return;
+          testBtn.disabled = true;
+          var origTxt = testBtn.textContent;
+          testBtn.textContent = 'Testing…';
+          apiFetch('/api/admin/webhooks/' + encodeURIComponent(id) + '/test', { method: 'POST', body: {} })
+            .then(function (data) {
+              if (data && data.channel) {
+                var idx = state.webhookChannels.findIndex(function (c) { return c.id === id; });
+                if (idx !== -1) state.webhookChannels[idx] = data.channel;
+                renderWebhookChannelsList();
+              }
+              var r = data && data.result;
+              showToast((r && (r.message || r.error)) || 'Webhook tested.', r && r.ok ? 'success' : 'error');
+            })
+            .catch(function (err) {
+              showToast(err.message || 'Webhook test failed.', 'error');
+            })
+            .finally(function () {
+              testBtn.disabled = false;
+              testBtn.textContent = origTxt;
+            });
+          return;
+        }
+
+        var toggleBtn = event.target.closest('[data-channel-toggle-btn]');
+        if (toggleBtn) {
+          var tId = toggleBtn.getAttribute('data-channel-toggle-btn');
+          var currentlyOn = toggleBtn.getAttribute('data-channel-enabled') === '1';
+          if (!tId) return;
+          toggleBtn.disabled = true;
+          apiFetch('/api/admin/webhooks/' + encodeURIComponent(tId), {
+            method: 'PATCH',
+            body: { enabled: !currentlyOn }
+          })
+            .then(function (data) {
+              if (data && data.channel) {
+                var idx = state.webhookChannels.findIndex(function (c) { return c.id === tId; });
+                if (idx !== -1) state.webhookChannels[idx] = data.channel;
+                renderWebhookChannelsList();
+              }
+              showToast(currentlyOn ? 'Webhook channel paused.' : 'Webhook channel enabled.', 'info');
+            })
+            .catch(function (err) {
+              showToast(err.message || 'Could not update channel.', 'error');
+              toggleBtn.disabled = false;
+            });
+          return;
+        }
+
+        var delBtn = event.target.closest('[data-channel-delete-btn]');
+        if (delBtn) {
+          var dId = delBtn.getAttribute('data-channel-delete-btn');
+          if (!dId) return;
+          openConfirmModal({
+            title: 'Remove Webhook Channel',
+            message: 'Stop delivering notifications to this webhook channel and remove it?',
+            confirmLabel: 'Remove Channel',
+            onConfirm: function () {
+              apiFetch('/api/admin/webhooks/' + encodeURIComponent(dId), { method: 'DELETE' })
+                .then(function () {
+                  state.webhookChannels = state.webhookChannels.filter(function (c) { return c.id !== dId; });
+                  renderWebhookChannelsList();
+                  showToast('Webhook channel removed.', 'info');
+                })
+                .catch(function (err) {
+                  showToast(err.message || 'Could not remove webhook channel.', 'error');
+                });
+            }
+          });
+        }
+      });
+    }
+
     updateWebhookBadges();
     applyGoogleSheetState(null);
     applySpamSettingsState(null);
+    renderWebhookChannelsList();
 
     state.tabHandlers.integrations = function () {
-      apiFetch('/api/admin/settings')
-        .then(function (d) {
-          if (d && d.settings) applyAllSettings(d.settings);
+      Promise.all([
+        apiFetch('/api/admin/settings'),
+        apiFetch('/api/admin/webhooks')
+      ])
+        .then(function (results) {
+          if (results[0] && results[0].settings) applyAllSettings(results[0].settings);
+          if (results[1] && Array.isArray(results[1].channels)) {
+            state.webhookChannels = results[1].channels;
+            renderWebhookChannelsList();
+          }
         })
         .catch(function () {});
     };
+  }
+
+  // =========================================================================
+  // 6. DEDICATED TRAFFIC INSPECTOR (#admin-tab-traffic)
+  // =========================================================================
+
+  var openTrafficForFingerprintFn = null;
+
+  function initTrafficInspectorController() {
+    var root = document.getElementById('admin-tab-traffic');
+    if (!root) return;
+
+    var refreshBtn = document.getElementById('traffic-refresh-btn');
+    var exportBtn = document.getElementById('traffic-export-csv-btn');
+    var rangePillsEl = document.getElementById('traffic-range-pills');
+    var fromDateInput = document.getElementById('traffic-from-date');
+    var toDateInput = document.getElementById('traffic-to-date');
+    var searchInput = document.getElementById('traffic-search-input');
+    var countrySelect = document.getElementById('traffic-country-filter');
+    var verdictSelect = document.getElementById('traffic-verdict-filter');
+    var deviceSelect = document.getElementById('traffic-device-filter');
+    var platformSelect = document.getElementById('traffic-platform-filter');
+    var jsSelect = document.getElementById('traffic-js-filter');
+    var localeSelect = document.getElementById('traffic-locale-filter');
+    var sortSelect = document.getElementById('traffic-sort-select');
+    var browserSelect = document.getElementById('traffic-browser-filter');
+    var osSelect = document.getElementById('traffic-os-filter');
+    var resetBtn = document.getElementById('traffic-reset-filters-btn');
+    var activeFilterHint = document.getElementById('traffic-active-filter-hint');
+    var tbody = document.getElementById('traffic-inspector-tbody');
+    var limitSelect = document.getElementById('traffic-limit-select');
+    var prevBtn = document.getElementById('traffic-prev-page');
+    var nextBtn = document.getElementById('traffic-next-page');
+    var pageIndicator = document.getElementById('traffic-page-indicator');
+    var pagSummary = document.getElementById('traffic-pagination-summary');
+
+    var detailModal = document.getElementById('traffic-detail-modal');
+    var detailTitle = document.getElementById('traffic-detail-title');
+    var detailSubtitle = document.getElementById('traffic-detail-subtitle');
+    var detailGrid = document.getElementById('traffic-detail-grid');
+    var detailUa = document.getElementById('traffic-detail-ua');
+    var detailSignals = document.getElementById('traffic-detail-signals');
+    var detailFilterFpBtn = document.getElementById('traffic-detail-filter-fp-btn');
+
+    var overviewOpenBtn = document.getElementById('overview-open-traffic-btn');
+    if (overviewOpenBtn) {
+      overviewOpenBtn.addEventListener('click', function () { switchTab('traffic'); });
+    }
+
+    var tf = {
+      range: '30d',
+      page: 1,
+      totalPages: 1,
+      limit: 25,
+      searchTimer: null,
+      activeDetailFp: ''
+    };
+
+    function syncRangePillsUi() {
+      if (!rangePillsEl) return;
+      var hasCustomDates = Boolean((fromDateInput && fromDateInput.value) || (toDateInput && toDateInput.value));
+      rangePillsEl.querySelectorAll('[data-traffic-range]').forEach(function (btn) {
+        var isActive = !hasCustomDates && btn.getAttribute('data-traffic-range') === tf.range;
+        btn.className = 'btn btn-xs h-7 rounded-full border-0 px-3 ' +
+          (isActive ? 'bg-[#95eb4b] text-[#0b120e] font-semibold' : 'btn-ghost text-base-content/70 font-medium');
+      });
+    }
+
+    function buildTrafficParams(forExport) {
+      var p = new URLSearchParams();
+      if (tf.range) p.set('range', tf.range);
+      if (fromDateInput && fromDateInput.value) p.set('from', fromDateInput.value);
+      if (toDateInput && toDateInput.value) p.set('to', toDateInput.value);
+      if (countrySelect && countrySelect.value) p.set('country', countrySelect.value);
+      if (verdictSelect && verdictSelect.value) p.set('botCategory', verdictSelect.value);
+      if (deviceSelect && deviceSelect.value) p.set('device', deviceSelect.value);
+      if (platformSelect && platformSelect.value) p.set('platform', platformSelect.value);
+      if (jsSelect && jsSelect.value) p.set('js', jsSelect.value);
+      if (localeSelect && localeSelect.value) p.set('locale', localeSelect.value);
+      if (browserSelect && browserSelect.value) p.set('browser', browserSelect.value);
+      if (osSelect && osSelect.value) p.set('os', osSelect.value);
+      if (sortSelect && sortSelect.value) p.set('sort', sortSelect.value);
+      if (searchInput && searchInput.value.trim()) p.set('q', searchInput.value.trim());
+      if (!forExport) {
+        p.set('page', String(tf.page));
+        p.set('limit', String(tf.limit));
+      }
+      return p.toString();
+    }
+
+    function syncTrafficExportHref() {
+      if (exportBtn) {
+        exportBtn.setAttribute('href', '/api/admin/analytics/traffic/export.csv?' + buildTrafficParams(true));
+      }
+      var activeCount = 0;
+      if (fromDateInput && fromDateInput.value) activeCount++;
+      if (toDateInput && toDateInput.value) activeCount++;
+      if (countrySelect && countrySelect.value) activeCount++;
+      if (verdictSelect && verdictSelect.value) activeCount++;
+      if (deviceSelect && deviceSelect.value) activeCount++;
+      if (platformSelect && platformSelect.value) activeCount++;
+      if (jsSelect && jsSelect.value) activeCount++;
+      if (localeSelect && localeSelect.value) activeCount++;
+      if (browserSelect && browserSelect.value) activeCount++;
+      if (osSelect && osSelect.value) activeCount++;
+      if (searchInput && searchInput.value.trim()) activeCount++;
+      if (activeFilterHint) {
+        activeFilterHint.textContent = activeCount > 0 ? (activeCount + ' active filter' + (activeCount === 1 ? '' : 's')) : '';
+        activeFilterHint.classList.toggle('hidden', activeCount === 0);
+      }
+    }
+
+    function populateDynamicSelect(sel, defaultLabel, items, isCountry) {
+      if (!sel || !Array.isArray(items)) return;
+      var currentVal = sel.value;
+      var html = '<option value="">' + escapeHtml(defaultLabel) + '</option>';
+      items.forEach(function (item) {
+        if (isCountry) {
+          html += '<option value="' + escapeHtml(item.code) + '">' + escapeHtml(item.code + ' — ' + item.name + ' (' + item.count + ')') + '</option>';
+        } else {
+          html += '<option value="' + escapeHtml(item) + '">' + escapeHtml(item) + '</option>';
+        }
+      });
+      if (isCountry) html += '<option value="UNKNOWN">Unknown region</option>';
+      sel.innerHTML = html;
+      if (currentVal) sel.value = currentVal;
+    }
+
+    function renderTrafficData(data) {
+      if (!data) return;
+      var visits = Array.isArray(data.visits) ? data.visits : [];
+      var stats = data.stats || {};
+      tf.page = Number(data.page || 1);
+      tf.totalPages = Math.max(1, Number(data.totalPages || 1));
+
+      state.trafficByVisitId.clear();
+      visits.forEach(function (row) { state.trafficByVisitId.set(row.visitId, row); });
+
+      var elTotal = document.getElementById('traffic-stat-total');
+      var elBotsSub = document.getElementById('traffic-stat-bots-sub');
+      var elFps = document.getElementById('traffic-stat-fps');
+      var elHumanPct = document.getElementById('traffic-stat-human-pct');
+      var elJsSub = document.getElementById('traffic-stat-js-sub');
+      var elDwell = document.getElementById('traffic-stat-dwell');
+      var elScrollSub = document.getElementById('traffic-stat-scroll-sub');
+
+      if (elTotal) elTotal.textContent = formatNumber(stats.totalVisits || 0);
+      if (elBotsSub) elBotsSub.textContent = formatNumber(stats.botVisits || 0) + ' automated / crawler hits';
+      if (elFps) elFps.textContent = formatNumber(stats.uniqueFingerprints || 0);
+      if (elHumanPct) elHumanPct.textContent = String(stats.humanPct || 0) + '%';
+      if (elJsSub) elJsSub.textContent = String(stats.jsVerifiedPct || 0) + '% browser JS telemetry';
+      if (elDwell) elDwell.textContent = formatDurationSec(stats.avgDurationSec || 0);
+      if (elScrollSub) elScrollSub.textContent = String(stats.avgScrollPct || 0) + '% average scroll depth';
+
+      if (data.facets) {
+        populateDynamicSelect(countrySelect, 'All countries', data.facets.countries, true);
+        populateDynamicSelect(platformSelect, 'All sources', data.facets.platforms, false);
+        populateDynamicSelect(browserSelect, 'Any browser', data.facets.browsers, false);
+        populateDynamicSelect(osSelect, 'Any OS', data.facets.operatingSystems, false);
+      }
+
+      if (pagSummary) {
+        var startIdx = visits.length > 0 ? ((tf.page - 1) * tf.limit + 1) : 0;
+        var endIdx = (tf.page - 1) * tf.limit + visits.length;
+        pagSummary.textContent = 'Showing ' + startIdx + '–' + endIdx + ' of ' + formatNumber(data.total || 0) + ' visits';
+      }
+      if (pageIndicator) pageIndicator.textContent = tf.page + ' / ' + tf.totalPages;
+      if (prevBtn) prevBtn.disabled = tf.page <= 1;
+      if (nextBtn) nextBtn.disabled = tf.page >= tf.totalPages;
+
+      if (!tbody) return;
+      if (visits.length === 0) {
+        tbody.innerHTML =
+          '<tr><td colspan="7" class="text-center py-12 text-sm text-base-content/55">No visits match the selected filters. Adjust the date range or clear filters.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = visits.map(function (row) {
+        var hwParts = [];
+        if (row.screenRes) hwParts.push(row.screenRes);
+        if (row.cpuCores) hwParts.push(row.cpuCores + 'c');
+        if (row.deviceMemoryGb) hwParts.push(row.deviceMemoryGb + 'GB');
+        var locTitle = row.countryCode
+          ? (row.countryCode + (row.timezone ? ' · ' + row.timezone : ''))
+          : (row.timezone || 'Unknown');
+        var jsChip = row.jsVerified
+          ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#95eb4b]/18 text-[#233927] dark:text-[#95eb4b] whitespace-nowrap shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>JS verified</span>'
+          : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-base-content/8 text-base-content/65 whitespace-nowrap shrink-0">Server hit</span>';
+        var sigLine = Array.isArray(row.botSignals) && row.botSignals.length > 0
+          ? '<span class="font-mono text-[10px] text-base-content/50 truncate max-w-[120px]" title="' + escapeHtml(row.botSignals.join(', ')) + '">' + escapeHtml(row.botSignals[0]) + '</span>'
+          : '';
+        return (
+          '<tr data-clickable-row data-traffic-visit-id="' + escapeHtml(row.visitId) + '">' +
+            '<td>' +
+              '<div class="flex items-center gap-2 min-w-[130px]">' +
+                '<span class="dash-mini-icon shrink-0 ' + (row.deviceClass === 'bot' ? 'bg-error/12 text-error' : 'bg-base-content/6 text-base-content/75') + '" aria-hidden="true">' + deviceIconSvg(row.deviceClass) + '</span>' +
+                '<div class="min-w-0">' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<span class="font-mono text-xs font-semibold text-base-content tabular-nums">' + escapeHtml(row.fingerprintHash) + '</span>' +
+                    '<span class="badge badge-xs border-0 font-mono uppercase ' + (row.locale === 'ar' ? 'bg-[#0f766e]/15 text-[#0f766e] dark:text-[#2dd4bf]' : 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b]') + '">' + escapeHtml(row.locale) + '</span>' +
+                  '</div>' +
+                  '<div class="text-[11px] text-base-content/55 tabular-nums mt-0.5 whitespace-nowrap">' + escapeHtml(formatDate(row.lastSeenAt, true)) + ' · <span class="uppercase text-[10px]">' + escapeHtml(row.deviceClass) + '</span></div>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="min-w-[110px] max-w-[155px]">' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="text-base-content/55 shrink-0" aria-hidden="true">' + routeIconSvg(row.path) + '</span>' +
+                  '<span class="font-mono text-xs font-medium text-base-content truncate" title="' + escapeHtml(row.path) + '">' + escapeHtml(row.path) + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5 mt-1 text-[11px] text-base-content/60">' +
+                  '<span class="w-4 h-4 rounded-md inline-flex items-center justify-center bg-base-content/6 shrink-0" aria-hidden="true">' + platformIconSvg(row.platform) + '</span>' +
+                  '<span class="truncate">' + escapeHtml(row.platform + (row.referrerHost ? (' · ' + row.referrerHost) : '')) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="flex items-center gap-2 min-w-[108px]">' +
+                '<span class="dash-mini-icon bg-base-content/6 shrink-0" aria-hidden="true">' + browserIconSvg(row.browser) + '</span>' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-medium text-base-content truncate">' + escapeHtml(row.browser + (row.browserVersion ? (' ' + row.browserVersion) : '')) + '</div>' +
+                  '<div class="flex items-center gap-1 text-[11px] text-base-content/55 mt-0.5 truncate">' +
+                    '<span class="w-3.5 h-3.5 inline-flex items-center justify-center opacity-75 shrink-0" aria-hidden="true">' + osIconSvg(row.os) + '</span>' +
+                    '<span>' + escapeHtml(row.os + (row.osVersion ? (' ' + row.osVersion) : '')) + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="min-w-[130px] max-w-[180px]">' +
+                '<div class="flex items-center gap-1.5">' +
+                  jsChip +
+                  (hwParts.length > 0 ? '<span class="font-mono text-[11px] text-base-content/75 tabular-nums truncate">' + escapeHtml(hwParts.join(' · ')) + '</span>' : '') +
+                '</div>' +
+                '<div class="text-[11px] text-base-content/50 truncate mt-1" title="' + escapeHtml(row.webglRenderer || row.userAgent) + '">' + escapeHtml(row.webglRenderer || (row.jsVerified ? 'Standard browser context' : 'No client script executed')) + '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="min-w-[110px] max-w-[155px]">' +
+                '<div class="flex items-center gap-1.5 text-xs font-medium text-base-content">' +
+                  (row.countryCode ? '<span class="shrink-0 inline-flex items-center" aria-hidden="true">' + countryFlagSvg(row.countryCode, row.countryName) + '</span>' : '') +
+                  '<span class="truncate" title="' + escapeHtml(row.countryName) + '">' + escapeHtml(locTitle) + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] text-base-content/55 tabular-nums mt-1">' +
+                  (row.jsVerified ? (escapeHtml(formatDurationSec(row.durationSec)) + ' · ' + escapeHtml(String(row.maxScrollPct)) + '% scroll') : 'Direct request') +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td class="text-end">' +
+              '<div class="inline-flex flex-col items-end gap-1">' +
+                '<span class="badge badge-xs font-semibold ' + botBadgeClass(row.botCategory) + '">' + escapeHtml(botShortLabel(row.botCategory)) + '</span>' +
+                (row.botScore > 0 ? riskMeterHtml(row.botScore) : '') +
+                sigLine +
+              '</div>' +
+            '</td>' +
+            '<td class="text-end">' +
+              '<button type="button" data-traffic-inspect-btn="' + escapeHtml(row.visitId) + '" aria-label="Inspect visit ' + escapeHtml(row.fingerprintHash) + '" class="btn btn-ghost btn-xs btn-circle text-base-content/55 hover:text-base-content">' +
+                '<svg class="w-4 h-4 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>' +
+              '</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function openTrafficDetail(visitId) {
+      var row = state.trafficByVisitId.get(visitId);
+      if (!row || !detailModal) return;
+      tf.activeDetailFp = row.fingerprintHash || '';
+      if (detailTitle) detailTitle.textContent = row.fingerprintHash || 'Unknown';
+      if (detailSubtitle) {
+        detailSubtitle.textContent = formatDate(row.lastSeenAt, true) + ' · ' + row.path + ' (' + row.locale.toUpperCase() + ')';
+      }
+      if (detailGrid) {
+        var kv = [
+          ['Region & Timezone', (row.countryCode ? (row.countryName + ' (' + row.countryCode + ')') : 'Unknown') + (row.timezone ? ' · ' + row.timezone : '')],
+          ['Source & Referrer', row.platform + (row.referrerHost ? (' · ' + row.referrerHost) : '') + (row.utmSource ? (' · utm=' + row.utmSource) : '')],
+          ['Browser & Engine', row.browser + (row.browserVersion ? (' ' + row.browserVersion) : '')],
+          ['OS & Device', row.os + (row.osVersion ? (' ' + row.osVersion) : '') + ' · ' + row.deviceClass],
+          ['Display & Hardware', (row.screenRes || 'No JS') + (row.viewportRes ? (' (vp ' + row.viewportRes + ')') : '') + (row.cpuCores ? (' · ' + row.cpuCores + ' cores') : '') + (row.deviceMemoryGb ? (' · ' + row.deviceMemoryGb + ' GB') : '')],
+          ['Engagement', row.jsVerified ? (formatDurationSec(row.durationSec) + ' dwell · ' + row.maxScrollPct + '% scroll · ' + row.interactionCount + ' interactions') : 'Server hit (JS telemetry not received)'],
+          ['WebGL Renderer', row.webglRenderer || '—'],
+          ['Canvas / Session Hash', (row.canvasHash || '—') + (row.sessionId ? (' · ' + row.sessionId.slice(0, 12)) : '')]
+        ];
+        detailGrid.innerHTML = kv.map(function (pair) {
+          return (
+            '<div class="rounded-xl bg-base-200/45 border border-base-content/8 p-3">' +
+              '<span class="block text-[10px] font-semibold uppercase tracking-wider text-base-content/50">' + escapeHtml(pair[0]) + '</span>' +
+              '<span class="block mt-0.5 text-xs font-medium text-base-content break-words">' + escapeHtml(pair[1]) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+      if (detailUa) detailUa.textContent = row.userAgent || '—';
+      if (detailSignals) {
+        var sigs = Array.isArray(row.botSignals) ? row.botSignals : [];
+        detailSignals.innerHTML = sigs.length > 0
+          ? sigs.map(function (s) { return '<span class="badge badge-xs badge-error badge-soft font-mono">' + escapeHtml(s) + '</span>'; }).join('')
+          : '<span class="badge badge-xs bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0">No bot anomalies detected</span>';
+      }
+      if (detailFilterFpBtn) {
+        detailFilterFpBtn.classList.toggle('hidden', !tf.activeDetailFp || tf.activeDetailFp === '—');
+      }
+      detailModal.showModal();
+    }
+
+    var trafficSkeleton = createSkeletonController({
+      getTargets: function () {
+        return Array.prototype.slice.call(document.querySelectorAll('[data-traffic-skeleton]'));
+      },
+      getStatusEl: function () { return document.getElementById('traffic-loading-status'); },
+      message: 'Loading traffic inspector visits…',
+      minDwellMs: 220
+    });
+
+    async function loadTraffic(resetPage) {
+      if (resetPage) tf.page = 1;
+      syncRangePillsUi();
+      syncTrafficExportHref();
+      var refreshIcon = document.querySelector('#traffic-refresh-btn svg');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      try {
+        await trafficSkeleton.run(
+          function () {
+            return apiFetch('/api/admin/analytics/traffic?' + buildTrafficParams(false));
+          },
+          function (res) {
+            if (res && res.traffic) renderTrafficData(res.traffic);
+          },
+          'Updating traffic inspector visits…'
+        );
+      } catch (err) {
+        showToast(err.message || 'Failed to load traffic inspector.', 'error');
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    openTrafficForFingerprintFn = function (fpHash) {
+      switchTab('traffic');
+      if (searchInput) searchInput.value = fpHash || '';
+      tf.range = 'all';
+      if (fromDateInput) fromDateInput.value = '';
+      if (toDateInput) toDateInput.value = '';
+      loadTraffic(true);
+    };
+
+    if (rangePillsEl) {
+      rangePillsEl.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-traffic-range]');
+        if (!btn) return;
+        tf.range = btn.getAttribute('data-traffic-range') || '30d';
+        if (fromDateInput) fromDateInput.value = '';
+        if (toDateInput) toDateInput.value = '';
+        loadTraffic(true);
+      });
+    }
+
+    [fromDateInput, toDateInput, countrySelect, verdictSelect, deviceSelect, platformSelect, jsSelect, localeSelect, sortSelect, browserSelect, osSelect].forEach(function (el) {
+      if (el) el.addEventListener('change', function () { loadTraffic(true); });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        clearTimeout(tf.searchTimer);
+        tf.searchTimer = setTimeout(function () { loadTraffic(true); }, 250);
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        tf.range = '30d';
+        if (fromDateInput) fromDateInput.value = '';
+        if (toDateInput) toDateInput.value = '';
+        if (searchInput) searchInput.value = '';
+        if (countrySelect) countrySelect.value = '';
+        if (verdictSelect) verdictSelect.value = '';
+        if (deviceSelect) deviceSelect.value = '';
+        if (platformSelect) platformSelect.value = '';
+        if (jsSelect) jsSelect.value = '';
+        if (localeSelect) localeSelect.value = '';
+        if (browserSelect) browserSelect.value = '';
+        if (osSelect) osSelect.value = '';
+        if (sortSelect) sortSelect.value = 'newest';
+        loadTraffic(true);
+      });
+    }
+
+    if (refreshBtn) refreshBtn.addEventListener('click', function () { loadTraffic(false); });
+    if (limitSelect) {
+      limitSelect.addEventListener('change', function () {
+        tf.limit = Number(limitSelect.value || 25);
+        loadTraffic(true);
+      });
+    }
+    if (prevBtn) prevBtn.addEventListener('click', function () { if (tf.page > 1) { tf.page -= 1; loadTraffic(false); } });
+    if (nextBtn) nextBtn.addEventListener('click', function () { if (tf.page < tf.totalPages) { tf.page += 1; loadTraffic(false); } });
+
+    if (tbody) {
+      tbody.addEventListener('click', function (event) {
+        var tr = event.target.closest('tr[data-traffic-visit-id]');
+        if (!tr) return;
+        openTrafficDetail(tr.getAttribute('data-traffic-visit-id'));
+      });
+    }
+
+    if (detailFilterFpBtn) {
+      detailFilterFpBtn.addEventListener('click', function () {
+        if (detailModal) detailModal.close();
+        if (tf.activeDetailFp && searchInput) {
+          searchInput.value = tf.activeDetailFp;
+          loadTraffic(true);
+        }
+      });
+    }
+
+    state.tabHandlers.traffic = function () {
+      loadTraffic(false);
+    };
+
+    // Hydrate visit map from SSR bootstrap
+    var boot = readBootstrapData();
+    if (boot && boot.traffic && Array.isArray(boot.traffic.visits)) {
+      boot.traffic.visits.forEach(function (v) { state.trafficByVisitId.set(v.visitId, v); });
+    }
+  }
+
+  // =========================================================================
+  // 7. DEDICATED SECURITY ALERTS & IP LOCKOUT TAB (#admin-tab-alerts)
+  // =========================================================================
+
+  function initSecurityAlertsController() {
+    var root = document.getElementById('admin-tab-alerts');
+    if (!root) return;
+
+    var refreshBtn = document.getElementById('alerts-refresh-btn');
+    var openIntegrationsBtn = document.getElementById('alerts-open-integrations-btn');
+    var blockedIpsList = document.getElementById('alerts-blocked-ips-list');
+    var blockedIpsBadge = document.getElementById('alerts-blocked-ips-badge');
+    var blockIpForm = document.getElementById('alerts-block-ip-form');
+    var blockIpInput = document.getElementById('alerts-block-ip-input');
+    var blockDurationSelect = document.getElementById('alerts-block-duration-select');
+    var blockReasonInput = document.getElementById('alerts-block-reason-input');
+    var blockIpBtn = document.getElementById('alerts-block-ip-btn');
+
+    var typePillsEl = document.getElementById('alerts-type-pills');
+    var rangeSelect = document.getElementById('alerts-range-select');
+    var countrySelect = document.getElementById('alerts-country-filter');
+    var searchInput = document.getElementById('alerts-search-input');
+    var fromDateInput = document.getElementById('alerts-from-date');
+    var toDateInput = document.getElementById('alerts-to-date');
+    var tbody = document.getElementById('alerts-tbody');
+    var pagSummary = document.getElementById('alerts-pagination-summary');
+    var prevBtn = document.getElementById('alerts-prev-page');
+    var nextBtn = document.getElementById('alerts-next-page');
+    var pageIndicator = document.getElementById('alerts-page-indicator');
+
+    var af = {
+      eventType: '',
+      page: 1,
+      totalPages: 1,
+      limit: 25,
+      searchTimer: null
+    };
+
+    function fmtRemainingSec(secLeft) {
+      if (secLeft === null || secLeft === undefined) return 'Permanent';
+      var m = Math.max(1, Math.ceil(secLeft / 60));
+      if (m < 60) return m + 'm left';
+      var h = Math.floor(m / 60);
+      var remM = m % 60;
+      return h + 'h ' + (remM > 0 ? remM + 'm ' : '') + 'left';
+    }
+
+    function alertBadgeSpec(t) {
+      if (t === 'ip_blocked') return { label: 'IP Blocked', cls: 'badge-error font-semibold' };
+      if (t === 'login_failed') return { label: 'Failed Login', cls: 'badge-error badge-soft font-semibold' };
+      if (t === 'form_blocked') return { label: 'Blocked Form', cls: 'badge-warning badge-soft font-semibold' };
+      if (t === 'login_success') return { label: 'Admin Sign-In', cls: 'bg-[#95eb4b]/20 text-[#233927] dark:text-[#95eb4b] border-0 font-semibold' };
+      return { label: 'IP Unblocked', cls: 'badge-info badge-soft font-semibold' };
+    }
+
+    function updateNavAlertsBadges(counts) {
+      if (!counts) return;
+      var warnTotal = Number(counts.activeIpBlocks || 0) + Number(counts.loginFailed || 0) + Number(counts.formBlocked || 0);
+      var deskBadge = document.getElementById('admin-nav-alerts-count');
+      var mobBadge = document.getElementById('admin-mobile-alerts-count');
+      if (deskBadge) {
+        deskBadge.textContent = String(warnTotal);
+        deskBadge.className = 'badge badge-xs border-0 font-bold tabular-nums ' + (warnTotal > 0 ? 'bg-error/15 text-error' : 'hidden');
+      }
+      if (mobBadge) {
+        mobBadge.textContent = String(warnTotal);
+        mobBadge.classList.toggle('hidden', warnTotal <= 0);
+      }
+    }
+
+    function renderAlertsData(sec) {
+      if (!sec) return;
+      var alerts = Array.isArray(sec.alerts) ? sec.alerts : [];
+      var blockedIps = Array.isArray(sec.blockedIps) ? sec.blockedIps : [];
+      var counts = sec.counts || {};
+      af.page = Number(sec.page || 1);
+      af.totalPages = Math.max(1, Number(sec.totalPages || 1));
+
+      updateNavAlertsBadges(counts);
+
+      var statForms = document.getElementById('alerts-stat-forms');
+      var statFailed = document.getElementById('alerts-stat-failed');
+      var statBlocks = document.getElementById('alerts-stat-blocks');
+      var statSuccess = document.getElementById('alerts-stat-success');
+      if (statForms) statForms.textContent = formatNumber(counts.formBlocked || 0);
+      if (statFailed) statFailed.textContent = formatNumber(counts.loginFailed || 0);
+      if (statBlocks) statBlocks.textContent = formatNumber(counts.activeIpBlocks || 0);
+      if (statSuccess) statSuccess.textContent = formatNumber(counts.loginSuccess || 0);
+
+      if (blockedIpsBadge) {
+        blockedIpsBadge.textContent = String(blockedIps.length);
+        blockedIpsBadge.className = 'badge badge-xs font-mono tabular-nums ' + (blockedIps.length > 0 ? 'badge-error' : 'badge-ghost');
+      }
+
+      if (blockedIpsList) {
+        if (blockedIps.length === 0) {
+          blockedIpsList.innerHTML =
+            '<div class="rounded-xl border border-dashed border-base-content/12 px-4 py-3 text-xs text-base-content/55">' +
+              'No IPs are currently blocked. Repeated failed login attempts automatically trigger a temporary IP lockout and webhook warning.' +
+            '</div>';
+        } else {
+          blockedIpsList.innerHTML = blockedIps.map(function (b) {
+            return (
+              '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/25 bg-error/6 px-4 py-3 text-xs">' +
+                '<div class="flex flex-wrap items-center gap-2.5 min-w-0">' +
+                  (b.countryCode ? '<span aria-hidden="true">' + countryFlagSvg(b.countryCode, b.countryName) + '</span>' : '') +
+                  '<span class="font-mono font-semibold text-base-content">' + escapeHtml(b.ip) + '</span>' +
+                  '<span class="badge badge-xs badge-error font-semibold">' + escapeHtml(fmtRemainingSec(b.remainingSec)) + '</span>' +
+                  '<span class="badge badge-xs badge-ghost font-mono">' + escapeHtml(b.source === 'manual' ? 'Manual' : ('Auto · ' + b.failedAttempts + ' fails')) + '</span>' +
+                  '<span class="text-base-content/70 truncate max-w-[360px]">' + escapeHtml(b.reason) + '</span>' +
+                '</div>' +
+                '<button type="button" data-unblock-ip="' + escapeHtml(b.ip) + '" class="btn btn-xs rounded-full bg-base-100 border border-base-content/15 hover:border-[#95eb4b] text-base-content font-semibold shrink-0">Unblock IP</button>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      if (countrySelect && sec.facets && Array.isArray(sec.facets.countries)) {
+        var curC = countrySelect.value;
+        countrySelect.innerHTML = '<option value="">All countries</option>' +
+          sec.facets.countries.map(function (c) {
+            return '<option value="' + escapeHtml(c.code) + '">' + escapeHtml(c.code + ' — ' + c.name + ' (' + c.count + ')') + '</option>';
+          }).join('');
+        if (curC) countrySelect.value = curC;
+      }
+
+      if (pagSummary) {
+        var startIdx = alerts.length > 0 ? ((af.page - 1) * af.limit + 1) : 0;
+        var endIdx = (af.page - 1) * af.limit + alerts.length;
+        pagSummary.textContent = 'Showing ' + startIdx + '–' + endIdx + ' of ' + formatNumber(sec.total || 0) + ' events';
+      }
+      if (pageIndicator) pageIndicator.textContent = af.page + ' / ' + af.totalPages;
+      if (prevBtn) prevBtn.disabled = af.page <= 1;
+      if (nextBtn) nextBtn.disabled = af.page >= af.totalPages;
+
+      var blockedMap = {};
+      blockedIps.forEach(function (b) { blockedMap[b.ip] = true; });
+
+      if (!tbody) return;
+      if (alerts.length === 0) {
+        tbody.innerHTML =
+          '<tr><td colspan="6" class="text-center py-12 text-sm text-base-content/55">No security alerts match the current filters.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = alerts.map(function (al) {
+        var spec = alertBadgeSpec(al.eventType);
+        var isBlocked = Boolean(blockedMap[al.ip]);
+        var detailText = Array.isArray(al.reasons) && al.reasons.length > 0 ? al.reasons[0] : al.summary;
+        var actionIpBtn = (al.ip && al.ip !== 'unknown')
+          ? (isBlocked
+              ? '<button type="button" data-unblock-ip="' + escapeHtml(al.ip) + '" class="btn btn-xs h-7 rounded-full bg-[#95eb4b]/20 border border-[#95eb4b]/45 text-[#233927] dark:text-[#95eb4b] font-semibold text-[11px]">Unblock</button>'
+              : '<button type="button" data-quick-block-ip="' + escapeHtml(al.ip) + '" class="btn btn-xs h-7 btn-ghost rounded-full border border-error/25 text-error/85 hover:bg-error/10 text-[11px]">Block IP</button>')
+          : '';
+        var traceBtn = al.fingerprintHash
+          ? '<button type="button" data-alert-trace-fp="' + escapeHtml(al.fingerprintHash) + '" class="btn btn-xs h-7 btn-ghost rounded-full border border-base-content/15 text-[11px]" title="Inspect fingerprint in Traffic Inspector">Trace FP</button>'
+          : '';
+        return (
+          '<tr data-alert-id="' + escapeHtml(al.id) + '">' +
+            '<td>' +
+              '<div class="space-y-1 min-w-[120px]">' +
+                '<div class="flex flex-wrap items-center gap-1">' +
+                  '<span class="badge badge-xs ' + spec.cls + '">' + escapeHtml(spec.label) + '</span>' +
+                  (al.webhookNotified ? '<span class="badge badge-xs badge-ghost text-[10px]" title="Delivered to webhook">Notified</span>' : '') +
+                '</div>' +
+                '<div class="text-[11px] text-base-content/55 tabular-nums whitespace-nowrap">' + escapeHtml(formatDate(al.createdAt, true)) + '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="min-w-[120px] max-w-[175px]">' +
+                '<div class="text-xs font-semibold text-base-content truncate" title="' + escapeHtml(al.actor) + '">' + escapeHtml(al.actor || '—') + '</div>' +
+                '<div class="font-mono text-[11px] text-base-content/55 truncate mt-0.5">' + escapeHtml(al.targetPath) + '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="min-w-[125px] max-w-[165px]">' +
+                '<div class="flex items-center gap-1.5 font-mono text-xs font-semibold text-base-content">' +
+                  (al.countryCode ? '<span class="shrink-0" aria-hidden="true">' + countryFlagSvg(al.countryCode, al.countryName) + '</span>' : '') +
+                  '<span class="truncate">' + escapeHtml(al.ip) + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] text-base-content/55 truncate mt-0.5">' + escapeHtml((al.countryCode ? al.countryName : 'Unknown region') + (al.timezone ? (' · ' + al.timezone) : '')) + '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="flex items-center gap-2 min-w-[140px] max-w-[185px]">' +
+                '<span class="dash-mini-icon bg-base-content/6 shrink-0" aria-hidden="true">' + browserIconSvg(al.browser) + '</span>' +
+                '<div class="min-w-0">' +
+                  '<div class="font-mono text-xs font-semibold text-base-content tabular-nums truncate">' + escapeHtml(al.fingerprintHash || '—') + '</div>' +
+                  '<div class="text-[11px] text-base-content/55 truncate mt-0.5">' + escapeHtml(al.browser + ' · ' + al.os + (al.screenRes ? (' · ' + al.screenRes) : '')) + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="min-w-[145px] max-w-[220px] space-y-1">' +
+                (al.riskScore > 0 ? '<div>' + riskMeterHtml(al.riskScore) + '</div>' : '') +
+                '<p class="text-xs text-base-content/80 line-clamp-2" title="' + escapeHtml(al.summary) + '">' + escapeHtml(detailText) + '</p>' +
+              '</div>' +
+            '</td>' +
+            '<td class="text-end whitespace-nowrap">' +
+              '<div class="inline-flex items-center justify-end gap-1.5">' + traceBtn + actionIpBtn + '</div>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    var alertsSkeleton = createSkeletonController({
+      getTargets: function () {
+        return Array.prototype.slice.call(document.querySelectorAll('[data-alerts-skeleton]'));
+      },
+      getStatusEl: function () { return document.getElementById('alerts-loading-status'); },
+      message: 'Loading security alerts…',
+      minDwellMs: 220
+    });
+
+    async function loadAlerts(resetPage) {
+      if (resetPage) af.page = 1;
+      var p = new URLSearchParams();
+      if (af.eventType) p.set('eventType', af.eventType);
+      if (rangeSelect && rangeSelect.value) p.set('range', rangeSelect.value);
+      if (countrySelect && countrySelect.value) p.set('country', countrySelect.value);
+      if (fromDateInput && fromDateInput.value) p.set('from', fromDateInput.value);
+      if (toDateInput && toDateInput.value) p.set('to', toDateInput.value);
+      if (searchInput && searchInput.value.trim()) p.set('q', searchInput.value.trim());
+      p.set('page', String(af.page));
+      p.set('limit', String(af.limit));
+
+      var refreshIcon = document.querySelector('#alerts-refresh-btn svg');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      try {
+        await alertsSkeleton.run(
+          function () {
+            return apiFetch('/api/admin/security/alerts?' + p.toString());
+          },
+          function (data) {
+            if (data && data.security) renderAlertsData(data.security);
+          },
+          'Updating security alerts…'
+        );
+      } catch (err) {
+        showToast(err.message || 'Failed to load security alerts.', 'error');
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function executeBlockIp(ip, durationMinutes, reason) {
+      apiFetch('/api/admin/security/blocked-ips', {
+        method: 'POST',
+        body: { ip: ip, durationMinutes: durationMinutes || null, reason: reason || '' }
+      })
+        .then(function () {
+          showToast('Blocked IP ' + ip + '.', 'warning');
+          if (blockIpInput) blockIpInput.value = '';
+          if (blockReasonInput) blockReasonInput.value = '';
+          loadAlerts(false);
+        })
+        .catch(function (err) {
+          showToast(err.message || 'Could not block IP.', 'error');
+        });
+    }
+
+    function executeUnblockIp(ip) {
+      apiFetch('/api/admin/security/blocked-ips/' + encodeURIComponent(ip), { method: 'DELETE' })
+        .then(function () {
+          showToast('Unblocked IP ' + ip + '.', 'success');
+          loadAlerts(false);
+        })
+        .catch(function (err) {
+          showToast(err.message || 'Could not unblock IP.', 'error');
+        });
+    }
+
+    if (openIntegrationsBtn) {
+      openIntegrationsBtn.addEventListener('click', function () { switchTab('integrations'); });
+    }
+    if (refreshBtn) refreshBtn.addEventListener('click', function () { loadAlerts(false); });
+
+    if (blockIpForm) {
+      blockIpForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var ip = blockIpInput ? blockIpInput.value.trim() : '';
+        if (!ip) return;
+        var durVal = blockDurationSelect ? Number(blockDurationSelect.value || 0) : 30;
+        var reason = blockReasonInput ? blockReasonInput.value.trim() : '';
+        if (state.currentClientIp && ip === state.currentClientIp) {
+          openConfirmModal({
+            title: 'Block Your Own Current IP?',
+            message: 'Warning: ' + ip + ' is your current IP address. Blocking it will prevent you from signing back in until unblocked.',
+            confirmLabel: 'Block Anyway',
+            onConfirm: function () { executeBlockIp(ip, durVal > 0 ? durVal : null, reason); }
+          });
+          return;
+        }
+        if (blockIpBtn) blockIpBtn.disabled = true;
+        apiFetch('/api/admin/security/blocked-ips', {
+          method: 'POST',
+          body: { ip: ip, durationMinutes: durVal > 0 ? durVal : null, reason: reason }
+        })
+          .then(function () {
+            showToast('Blocked IP ' + ip + '.', 'warning');
+            if (blockIpInput) blockIpInput.value = '';
+            if (blockReasonInput) blockReasonInput.value = '';
+            loadAlerts(false);
+          })
+          .catch(function (err) {
+            showToast(err.message || 'Could not block IP.', 'error');
+          })
+          .finally(function () {
+            if (blockIpBtn) blockIpBtn.disabled = false;
+          });
+      });
+    }
+
+    if (typePillsEl) {
+      typePillsEl.addEventListener('click', function (event) {
+        var btn = event.target.closest('[data-alert-type-pill]');
+        if (!btn) return;
+        af.eventType = btn.getAttribute('data-alert-type-pill') || '';
+        typePillsEl.querySelectorAll('[data-alert-type-pill]').forEach(function (el) {
+          var active = (el.getAttribute('data-alert-type-pill') || '') === af.eventType;
+          el.className = 'btn btn-xs sm:btn-sm h-8 rounded-full border-0 px-3.5 ' +
+            (active ? 'bg-[#95eb4b] text-[#0b120e] font-semibold' : 'btn-ghost text-base-content/70 font-medium');
+        });
+        loadAlerts(true);
+      });
+    }
+
+    [rangeSelect, countrySelect, fromDateInput, toDateInput].forEach(function (el) {
+      if (el) el.addEventListener('change', function () { loadAlerts(true); });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        clearTimeout(af.searchTimer);
+        af.searchTimer = setTimeout(function () { loadAlerts(true); }, 250);
+      });
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { if (af.page > 1) { af.page -= 1; loadAlerts(false); } });
+    if (nextBtn) nextBtn.addEventListener('click', function () { if (af.page < af.totalPages) { af.page += 1; loadAlerts(false); } });
+
+    root.addEventListener('click', function (event) {
+      var unblockBtn = event.target.closest('[data-unblock-ip]');
+      if (unblockBtn) {
+        var uIp = unblockBtn.getAttribute('data-unblock-ip');
+        if (uIp) executeUnblockIp(uIp);
+        return;
+      }
+
+      var quickBlockBtn = event.target.closest('[data-quick-block-ip]');
+      if (quickBlockBtn) {
+        var bIp = quickBlockBtn.getAttribute('data-quick-block-ip');
+        if (!bIp) return;
+        openConfirmModal({
+          title: 'Block IP Address (' + bIp + ')',
+          message: 'Block ' + bIp + ' for 24 hours? Admin login attempts from this IP will be rejected with HTTP 429 and contact forms auto-quarantined.',
+          confirmLabel: 'Block IP (24h)',
+          onConfirm: function () { executeBlockIp(bIp, 1440, 'Blocked from Security Alerts'); }
+        });
+        return;
+      }
+
+      var traceBtn = event.target.closest('[data-alert-trace-fp]');
+      if (traceBtn) {
+        var fp = traceBtn.getAttribute('data-alert-trace-fp');
+        if (fp && typeof openTrafficForFingerprintFn === 'function') {
+          openTrafficForFingerprintFn(fp);
+        }
+      }
+    });
+
+    state.tabHandlers.alerts = function () {
+      loadAlerts(false);
+    };
+  }
+
+  // Fallback for <dialog closedby="any"> on browsers without native closedBy (Modern Web Guidance)
+  function initDialogLightDismissFallback() {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    function isOutside(e, dialog) {
+      var r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    }
+    document.querySelectorAll('dialog[closedby="any"]').forEach(function (dialog) {
+      var pressedOutside = false;
+      dialog.addEventListener('pointerdown', function (e) { pressedOutside = isOutside(e, dialog); });
+      dialog.addEventListener('pointerup', function (e) { if (pressedOutside && isOutside(e, dialog)) dialog.close(); });
+    });
   }
 
   // =========================================================================
@@ -3889,6 +5192,9 @@
       if (typeof bootstrap.adminBasePath === 'string' && bootstrap.adminBasePath) {
         state.adminBasePath = bootstrap.adminBasePath;
       }
+      if (typeof bootstrap.currentClientIp === 'string') {
+        state.currentClientIp = bootstrap.currentClientIp;
+      }
       if (Array.isArray(bootstrap.sections)) setSectionsSnapshot(bootstrap.sections);
       if (Array.isArray(bootstrap.builtinImages)) state.builtinImages = bootstrap.builtinImages;
       if (Array.isArray(bootstrap.posts)) syncPostsState(bootstrap.posts);
@@ -3896,9 +5202,15 @@
         state.leads = bootstrap.leads;
         bootstrap.leads.forEach(function (l) { state.leadsById.set(l.id, l); });
       }
+      if (Array.isArray(bootstrap.webhookChannels)) {
+        state.webhookChannels = bootstrap.webhookChannels;
+      }
       if (bootstrap.settings) {
         state.savedWebhookUrl = bootstrap.settings.webhookUrl || '';
         state.webhookSecretSet = Boolean(bootstrap.settings.webhookSecretSet);
+        state.webhookProvider = bootstrap.settings.webhookProvider || 'custom';
+        state.webhookEvents = Array.isArray(bootstrap.settings.webhookEvents) ? bootstrap.settings.webhookEvents : ['lead.created'];
+        state.webhookChatId = bootstrap.settings.webhookChatId || '';
         state.savedGoogleSheetUrl = bootstrap.settings.googleSheetUrl || '';
         state.savedGoogleSheetId = bootstrap.settings.googleSheetId || '';
         state.savedGoogleSheetTab = bootstrap.settings.googleSheetTab || '';
@@ -3910,6 +5222,9 @@
         state.spamBlockedKeywords = bootstrap.settings.spamBlockedKeywords || '';
         state.spamBlockedDomains = bootstrap.settings.spamBlockedDomains || '';
         state.spamAllowedDomains = bootstrap.settings.spamAllowedDomains || '';
+        if (typeof bootstrap.settings.loginMaxAttempts === 'number') state.loginMaxAttempts = bootstrap.settings.loginMaxAttempts;
+        if (typeof bootstrap.settings.loginWindowMinutes === 'number') state.loginWindowMinutes = bootstrap.settings.loginWindowMinutes;
+        if (typeof bootstrap.settings.loginBlockMinutes === 'number') state.loginBlockMinutes = bootstrap.settings.loginBlockMinutes;
         populateTrackingForm(bootstrap.settings);
       }
       if (bootstrap.analytics) {
@@ -3919,7 +5234,10 @@
 
     initThemeToggle();
     initSharedModals();
+    initDialogLightDismissFallback();
     initAnalyticsAndTracking();
+    initTrafficInspectorController();
+    initSecurityAlertsController();
     initContentAndMedia();
     initBlogManager();
     initInboxController();
@@ -3930,6 +5248,9 @@
     };
 
     initTabs();
+    if (state.activeTab !== 'analytics') {
+      analyticsSkeleton.setBusy(false);
+    }
 
     apiFetch('/api/admin/session')
       .then(function (res) {

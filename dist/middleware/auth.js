@@ -24,6 +24,7 @@ exports.requireAdminHtml = requireAdminHtml;
 exports.requireAdminApi = requireAdminApi;
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const database_1 = require("../db/database");
+const securityService_1 = require("../services/securityService");
 const cookies_1 = require("./cookies");
 exports.ADMIN_BASE_PATH = '/analytics/manage';
 exports.ADMIN_LOGIN_PATH = `${exports.ADMIN_BASE_PATH}/login`;
@@ -291,25 +292,42 @@ function recordFailedLogin(ip) {
 function clearFailedLogins(ip) {
     failedAttemptsByIp.delete(ip);
 }
-function loginRateLimitMiddleware(req, res, next) {
-    const ip = getClientIp(req);
-    const check = checkLoginRateLimit(ip);
-    if (!check.allowed) {
-        res.setHeader('Retry-After', String(check.retryAfterSec));
-        if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
-            res.status(429).json({
-                ok: false,
-                error: 'Too many failed login attempts. Please wait and try again.',
-                code: 'RATE_LIMITED',
+async function loginRateLimitMiddleware(req, res, next) {
+    try {
+        const ip = (0, securityService_1.getRequestClientIp)(req);
+        const dbBlock = await (0, securityService_1.checkIpBlockStatus)(ip);
+        const memCheck = checkLoginRateLimit(ip);
+        if (dbBlock.blocked || !memCheck.allowed) {
+            const retryAfterSec = dbBlock.blocked ? dbBlock.retryAfterSec : memCheck.retryAfterSec;
+            const mins = Math.max(1, Math.ceil(retryAfterSec / 60));
+            const msg = dbBlock.blocked
+                ? dbBlock.blockedUntil
+                    ? `This IP address (${ip}) is temporarily blocked after repeated failed login attempts. Try again in ~${mins} min.`
+                    : `This IP address (${ip}) has been blocked by an administrator.`
+                : 'Too many failed login attempts. Please wait and try again.';
+            res.setHeader('Retry-After', String(retryAfterSec));
+            if (req.headers.accept?.includes('application/json') || req.is('application/json')) {
+                res.status(429).json({
+                    ok: false,
+                    error: msg,
+                    code: dbBlock.blocked ? 'IP_BLOCKED' : 'RATE_LIMITED',
+                    retryAfterSec,
+                    blockedUntil: dbBlock.blockedUntil,
+                });
+                return;
+            }
+            res.status(429).render('pages/admin-login', {
+                title: 'Analytics & Management Login | Insource',
+                errorMessage: msg,
+                adminBasePath: exports.ADMIN_BASE_PATH,
             });
             return;
         }
-        res
-            .status(429)
-            .send('Too many failed login attempts. Please wait before trying again.');
-        return;
+        next();
     }
-    next();
+    catch (err) {
+        next(err);
+    }
 }
 function adminSecurityHeaders(_req, res, next) {
     res.setHeader('X-Frame-Options', 'DENY');
